@@ -387,3 +387,191 @@ describe('Header', () => {
     expect(getByTestId('advertisement-bar-render').closest('.site-header__ad')).not.toBeNull();
   });
 });
+
+describe('Header — Theme Editor settings (group "header")', () => {
+  it('keeps the original Kamui header when no header setting is saved', () => {
+    state.theme = { settings: {} };
+    const { container, getByLabelText } = render(<Header />);
+    const header = container.querySelector('header.kamui-header')!;
+    // No styling hook at all, so the built-in stylesheet applies untouched.
+    expect(Array.from(header.attributes).some((a) => a.name.startsWith('data-kh-'))).toBe(false);
+    expect(header.getAttribute('style')).toBeNull();
+    const logo = container.querySelector('.site-header__brand img.kamui-brand__logo')!;
+    expect(logo.getAttribute('src')).toBe('/assets/kamui/icons/kamui-logo.webp');
+    expect(logo.classList.contains('kamui-brand__logo--fit')).toBe(false);
+    expect(container.querySelector('.kamui-brand__name')?.textContent).toBe('KAMUI STORE');
+    expect(container.querySelector('.kamui-brand__accent')?.textContent).toBe('STORE');
+    expect(container.querySelector('.kamui-brand__sub')?.textContent).toBe('كاموي ستور');
+    expect(container.querySelector('.kamui-menu-btn__label')?.textContent).toBe('القائمة');
+    expect(getByLabelText('تبديل المظهر')).toBeTruthy();
+    expect(getByLabelText('Search')).toBeTruthy();
+    expect(container.querySelector('salla-user-menu')).toBeTruthy();
+    expect(container.querySelector('salla-cart-summary')).toBeTruthy();
+  });
+
+  it('treats settings saved at their default values as unset', () => {
+    state.theme = {
+      settings: {
+        kamui_header_bg_light: '#FFFFFF',
+        kamui_header_bg_dark: '#1e1b22',
+        kamui_header_transparency: [{ value: 'glass' }],
+        kamui_header_blur: true,
+        kamui_header_border: true,
+        kamui_logo_size_desktop: 38,
+        kamui_logo_size_mobile: '30',
+        kamui_logo_source: 'kamui',
+      },
+    };
+    const { container } = render(<Header />);
+    const header = container.querySelector('header.kamui-header')!;
+    expect(Array.from(header.attributes).some((a) => a.name.startsWith('data-kh-'))).toBe(false);
+  });
+
+  it('hides search, account, cart, the theme toggle and the menu label when switched off', () => {
+    state.theme = {
+      settings: {
+        kamui_header_show_search: false,
+        kamui_header_show_account: false,
+        kamui_header_show_cart: false,
+        kamui_header_show_theme_toggle: false,
+        kamui_header_show_menu_label: false,
+      },
+    };
+    const { container, queryByLabelText, getByLabelText } = render(<Header />);
+    expect(queryByLabelText('Search')).toBeNull();
+    expect(queryByLabelText('تبديل المظهر')).toBeNull();
+    expect(container.querySelector('salla-user-menu')).toBeNull();
+    expect(container.querySelector('salla-cart-summary')).toBeNull();
+    expect(container.querySelector('.kamui-menu-btn__label')).toBeNull();
+    expect(getByLabelText('Menu').classList.contains('kamui-menu-btn--icon-only')).toBe(true);
+    // The Salla search modal stays mounted for the mobile bottom bar.
+    expect(container.querySelector('salla-search')).toBeTruthy();
+  });
+
+  it('uses an uploaded custom logo (and a dark-mode variant) when selected', () => {
+    state.theme = {
+      settings: {
+        kamui_logo_source: [{ value: 'custom' }],
+        kamui_logo_image: 'https://cdn.salla.sa/logo-light.png',
+        kamui_logo_image_dark: 'https://cdn.salla.sa/logo-dark.png',
+      },
+    };
+    const { container } = render(<Header />);
+    const imgs = container.querySelectorAll('.site-header__brand img.kamui-brand__logo');
+    expect(imgs).toHaveLength(2);
+    expect(imgs[0].getAttribute('src')).toBe('https://cdn.salla.sa/logo-light.png');
+    expect(imgs[0].className).toContain('kamui-brand__logo--fit');
+    expect(imgs[0].className).toContain('kamui-brand__logo--light');
+    expect(imgs[1].getAttribute('src')).toBe('https://cdn.salla.sa/logo-dark.png');
+    expect(imgs[1].className).toContain('kamui-brand__logo--dark');
+    expect(container.querySelector('header')!.hasAttribute('data-kh-logo-size')).toBe(true);
+  });
+
+  it('falls back to the Kamui artwork when "custom" has no image uploaded', () => {
+    state.theme = { settings: { kamui_logo_source: 'custom', kamui_logo_image: '' } };
+    const { container } = render(<Header />);
+    expect(container.querySelector('.site-header__brand img')?.getAttribute('src')).toBe(
+      '/assets/kamui/icons/kamui-logo.webp'
+    );
+  });
+
+  it("uses the store's Salla logo when selected", () => {
+    state.theme = { settings: { kamui_logo_source: 'store' } };
+    const { container } = render(<Header />);
+    expect(container.querySelector('.site-header__brand img')?.getAttribute('src')).toBe(
+      'logo.png'
+    );
+  });
+
+  it('renders the merchant brand text, or hides it', () => {
+    state.theme = {
+      settings: { kamui_brand_name: 'ACME', kamui_brand_accent: '', kamui_brand_subtitle: 'متجر' },
+    };
+    const { container, unmount } = render(<Header />);
+    expect(container.querySelector('.kamui-brand__name')?.textContent).toBe('ACME');
+    expect(container.querySelector('.kamui-brand__accent')).toBeNull();
+    expect(container.querySelector('.kamui-brand__sub')?.textContent).toBe('متجر');
+    unmount();
+
+    state.theme = { settings: { kamui_brand_text_visible: false } };
+    const hidden = render(<Header />);
+    expect(hidden.container.querySelector('.kamui-brand__text')).toBeNull();
+    // The link keeps its accessible store name.
+    expect(hidden.container.querySelector('.site-header__brand .sr-only')?.textContent).toBe('Acme');
+  });
+
+  it('exposes logo sizes, colours, transparency, blur and border as CSS hooks', () => {
+    state.theme = {
+      settings: {
+        kamui_logo_size_desktop: 200,
+        kamui_logo_size_mobile: '26',
+        kamui_header_bg_light: '#f5f0e6',
+        kamui_header_transparency: 'solid',
+        kamui_header_blur: false,
+        kamui_header_border: false,
+      },
+    };
+    const { container } = render(<Header />);
+    const header = container.querySelector('header') as HTMLElement;
+    expect(header.getAttribute('data-kh-bg')).toBe('solid');
+    expect(header.style.getPropertyValue('--kh-bg-light')).toBe('#f5f0e6');
+    expect(header.style.getPropertyValue('--kh-bg-dark')).toBe('#1e1b22');
+    expect(header.getAttribute('data-kh-blur')).toBe('off');
+    expect(header.getAttribute('data-kh-border')).toBe('off');
+    // Clamped to the documented 24–80px range.
+    expect(header.style.getPropertyValue('--kh-logo-d')).toBe('80px');
+    expect(header.style.getPropertyValue('--kh-logo-m')).toBe('26px');
+  });
+
+  it('ignores an invalid colour value', () => {
+    state.theme = { settings: { kamui_header_bg_light: 'red; background: url(x)' } };
+    const { container } = render(<Header />);
+    expect(container.querySelector('header')!.hasAttribute('data-kh-bg')).toBe(false);
+  });
+
+  it('does not pin the bar when header_is_sticky is off', () => {
+    state.theme = { settings: { header_is_sticky: false } };
+    const { container } = render(<Header />);
+    Object.defineProperty(window, 'scrollY', { value: 600, configurable: true });
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(container.querySelector('.site-header__bar.is-scrolled')).toBeNull();
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+  });
+
+  it('slides the pinned bar away while scrolling down when kamui_header_hide_on_scroll is on', () => {
+    state.theme = { settings: { kamui_header_hide_on_scroll: true } };
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    const { container } = render(<Header />);
+    expect(container.querySelector('header')!.hasAttribute('data-kh-hide-on-scroll')).toBe(true);
+    const scrollTo = (y: number) =>
+      act(() => {
+        Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+        window.dispatchEvent(new Event('scroll'));
+      });
+
+    scrollTo(400);
+    expect(container.querySelector('.site-header__bar.is-scrolled.is-scroll-hidden')).toBeTruthy();
+    scrollTo(300);
+    expect(container.querySelector('.site-header__bar.is-scrolled')).toBeTruthy();
+    expect(container.querySelector('.site-header__bar.is-scroll-hidden')).toBeNull();
+    scrollTo(0);
+  });
+
+  it('never hides the bar on scroll by default', () => {
+    state.theme = { settings: {} };
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    const { container } = render(<Header />);
+    act(() => {
+      Object.defineProperty(window, 'scrollY', { value: 500, configurable: true });
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(container.querySelector('.site-header__bar.is-scrolled')).toBeTruthy();
+    expect(container.querySelector('.site-header__bar.is-scroll-hidden')).toBeNull();
+    act(() => {
+      Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+      window.dispatchEvent(new Event('scroll'));
+    });
+  });
+});

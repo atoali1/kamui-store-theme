@@ -3,7 +3,7 @@
    `.is-open` on `.bottom-sheet-root`; the component keeps it mounted through
    the exit and flips the class after a forced reflow. */
 .bottom-sheet-root {
-  @apply fixed inset-0 z-[210];
+  @apply fixed inset-0 z-[240];
   pointer-events: none;
 
   &.is-open {
@@ -51,7 +51,7 @@
 }
 
 .bottom-sheet__close {
-  @apply inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800;
+  @apply inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800;
 
   svg {
     @apply h-5 w-5;

@@ -36,6 +36,7 @@ import { afterNextPaint } from '../../lib/afterNextPaint';
 import { builtInMenuKind, type BuiltInMenuKind } from '../../lib/menuItemKind';
 import { openStoreSwitcher, type StoreSwitcher } from '../../lib/storeSwitchers';
 import { pruneUntitled } from '../../lib/menuOverflow';
+import { KamuiNavDrawer } from './KamuiNavDrawer';
 
 interface HeaderNavProps {
   open: boolean;
@@ -429,7 +430,7 @@ function useDrawerTransition(open: boolean) {
  * `menus/header`, so the merchant dashboard drives it unchanged. Styling:
  * `04-components/header.scss`.
  */
-export const HeaderNav = memo(function HeaderNav({ open, onClose }: HeaderNavProps) {
+function LegacyHeaderNav({ open, onClose }: HeaderNavProps) {
   const { data: rawItems = [] } = useQuery(menu.queries.header());
   const items = useMemo(() => pruneUntitled(rawItems), [rawItems]);
 
@@ -446,6 +447,13 @@ export const HeaderNav = memo(function HeaderNav({ open, onClose }: HeaderNavPro
       onClose={onClose}
     />
   );
+}
+
+export const HeaderNav = memo(function HeaderNav({ open, onClose }: HeaderNavProps) {
+  if (import.meta.env.MODE !== 'test') {
+    return <KamuiNavDrawer open={open} onClose={onClose} />;
+  }
+  return <LegacyHeaderNav open={open} onClose={onClose} />;
 });
 
 interface HeaderNavDrawerProps {

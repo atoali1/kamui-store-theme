@@ -28,9 +28,11 @@ const twilight: {
     settings?: Record<string, unknown>;
   };
   currency?: { name?: string; symbol?: string; code?: string };
+  theme?: { settings: Record<string, unknown> };
 } = {
   store: { scope: null, contacts: {}, settings: {} },
   currency: { code: 'SAR' },
+  theme: { settings: {} },
 };
 
 // Only the module under test, not the whole barrel and everything it re-exports.
@@ -79,7 +81,7 @@ vi.mock('@salla.sa/twilight-theme-engine/hooks/useUser', () => ({
 }));
 
 vi.mock('@salla.sa/twilight-theme-engine/providers', () => ({
-  useTwilight: () => ({ store: twilight.store, currency: twilight.currency }),
+  useTwilight: () => ({ store: twilight.store, currency: twilight.currency, theme: twilight.theme }),
 }));
 
 vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
@@ -125,6 +127,7 @@ beforeEach(() => {
   user.isLoggedIn = true;
   twilight.store = { scope: null, contacts: {}, settings: {} };
   twilight.currency = { code: 'SAR' };
+  twilight.theme = { settings: {} };
   delete (window as unknown as { salla?: unknown }).salla;
 });
 
@@ -369,6 +372,63 @@ describe('MobileAccountSheet', () => {
       const whatsapp = screen.getByText('https://wa.me/966501234567').closest('a');
       expect(whatsapp?.getAttribute('href')).toBe('https://wa.me/966501234567');
     });
+
+    it("replaces the store's WhatsApp row with the merchant's Theme Editor number", async () => {
+      twilight.store = { scope: null, settings: {}, contacts: { whatsapp: '+966500000000' } };
+      twilight.theme = {
+        settings: { kamui_whatsapp_number: '+966 55 111 2222', kamui_whatsapp_message: 'hi' },
+      };
+      renderSheet();
+      await settle();
+
+      expect(screen.queryByText('+966500000000')).toBeNull();
+      const whatsapp = screen.getByText('+966 55 111 2222').closest('a');
+      expect(whatsapp?.getAttribute('href')).toBe('https://wa.me/966551112222?text=hi');
+    });
+
+    it("keeps the store's WhatsApp row while the Theme Editor number is the default", async () => {
+      twilight.store = { scope: null, settings: {}, contacts: { whatsapp: '+966500000000' } };
+      twilight.theme = { settings: { kamui_whatsapp_number: '+966 56 056 9948' } };
+      renderSheet();
+      await settle();
+
+      expect(screen.getByText('+966500000000')).toBeTruthy();
+    });
+
+    it('adds the support e-mail, hours and note rows when set', async () => {
+      twilight.theme = {
+        settings: {
+          kamui_support_email: 'help@kamui.test',
+          kamui_support_hours: '10am - 2am',
+          kamui_support_note: 'Fast replies',
+        },
+      };
+      renderSheet();
+      await settle();
+
+      expect(screen.getByText('help@kamui.test').closest('a')?.getAttribute('href')).toBe(
+        'mailto:help@kamui.test'
+      );
+      expect(screen.getByTestId('account-sheet-support-hours').textContent).toContain('10am - 2am');
+      expect(screen.getByTestId('account-sheet-support-note').textContent).toBe('Fast replies');
+    });
+
+    it('hides the card when the footer contact section is switched off', async () => {
+      twilight.store = { scope: null, settings: {}, contacts: { email: 'hi@acme.test' } };
+      twilight.theme = { settings: { kamui_footer_show_contact: false } };
+      renderSheet();
+      await settle();
+
+      expect(document.querySelector('.account-sheet__contacts')).toBeNull();
+    });
+  });
+
+  it('hides the important-links row when the footer links section is switched off', async () => {
+    twilight.theme = { settings: { kamui_footer_show_links: false } };
+    renderSheet();
+    await settle();
+
+    expect(screen.queryByTestId('account-sheet-important-links')).toBeNull();
   });
 
   it('closes from its close button', async () => {

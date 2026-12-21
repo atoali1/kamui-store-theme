@@ -401,3 +401,48 @@ describe('ProductDetails read more', () => {
     expect(document.activeElement).toBe(container.querySelector('#more-content'));
   });
 });
+
+describe('ProductDetails Theme Editor visibility', () => {
+  const full = () =>
+    makeProduct({
+      sku: 'SKU-1',
+      barcode: 'BC-1',
+      description: '<p>Text</p>',
+      rating: { stars: 4, count: 3 },
+    } as Partial<Product>);
+
+  it('shows every optional block by default', async () => {
+    const { container } = render(<ProductDetails product={full()} />);
+
+    await waitFor(() => expect(container.querySelector('.product__description')).toBeTruthy());
+    expect(container.querySelector('.product-details__rating')).toBeTruthy();
+    expect(container.querySelector('.product-details__title-actions')).toBeTruthy();
+    expect(container.textContent).toContain('pages.products.sku');
+  });
+
+  it('hides the blocks the merchant switched off', async () => {
+    const { container } = render(
+      <ProductDetails
+        product={full()}
+        show={{ rating: false, share: false, wishlist: false, description: false, sku: false }}
+      />
+    );
+
+    await waitFor(() => expect(container.querySelector('h1')).toBeTruthy());
+    expect(container.querySelector('.product__description')).toBeNull();
+    expect(container.querySelector('.product-details__rating')).toBeNull();
+    expect(container.querySelector('.product-details__title-actions')).toBeNull();
+    expect(container.textContent).not.toContain('pages.products.sku');
+    expect(container.textContent).not.toContain('pages.products.barcode');
+  });
+
+  it("adds a discount percentage from Salla's prices only when asked", async () => {
+    const onSale = makeProduct({ is_on_sale: true, sale_price: 80, regular_price: 100 });
+    const { container, rerender } = render(<ProductDetails product={onSale} />);
+    await waitFor(() => expect(container.querySelector('.product-price__now')).toBeTruthy());
+    expect(container.querySelector('.product-price__discount')).toBeNull();
+
+    rerender(<ProductDetails product={onSale} showDiscountPercent />);
+    expect(container.querySelector('.product-price__discount')?.textContent).toBe('-20%');
+  });
+});

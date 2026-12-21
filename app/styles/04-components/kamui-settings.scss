@@ -1,0 +1,456 @@
+/* Kamui Store — Theme Editor setting overrides (global + homepage blocks).
+   Each rule is gated on a data attribute, a modifier class or a CSS variable
+   that is only set when the merchant changes a setting from its default
+   (`app/lib/theme/kamuiGlobalSettings.ts`, `app/components/home/kamui/*`), so an
+   unconfigured store keeps the built-in Kamui design exactly. */
+
+/* =========================================================================
+   1. LAYOUT — content width, mobile gutter, section spacing
+   ========================================================================= */
+.kamui-container,
+.kamui-header__frame,
+.kamui-announcement__inner {
+  max-width: var(--kamui-container-max, 1280px);
+}
+
+@media (max-width: 639.98px) {
+  html[data-kamui-gutter] .kamui-container,
+  html[data-kamui-gutter] .kamui-header__frame {
+    padding-inline: var(--kamui-mobile-gutter);
+  }
+}
+
+/* Spacing between Kamui homepage blocks rendered by the engine's block list
+   (same rhythm as the built-in `.kamui-home` flex gap). */
+:root {
+  --kamui-section-gap: clamp(1.75rem, 3.2vw, 3rem);
+  --kamui-section-top: clamp(0.9rem, 2vw, 1.65rem);
+  --kamui-section-bottom: clamp(2.75rem, 5vw, 4.75rem);
+}
+
+@media (max-width: 767.98px) {
+  :root {
+    --kamui-section-gap: 1.35rem;
+    --kamui-section-top: 0.65rem;
+    --kamui-section-bottom: 2.25rem;
+  }
+}
+
+html[data-kamui-spacing='compact'] {
+  --kamui-section-gap: clamp(1rem, 2vw, 1.75rem);
+}
+
+html[data-kamui-spacing='relaxed'] {
+  --kamui-section-gap: clamp(2.5rem, 4.6vw, 4.25rem);
+}
+
+.kamui-home {
+  gap: var(--kamui-section-gap);
+}
+
+/* The homepage renders its blocks through the engine's block list inside
+   `.kamui-home--blocks`. Kamui blocks keep the built-in flex rhythm; other
+   (Salla/Raed) blocks keep their own margins, with the Kamui gap only where they
+   meet a Kamui block. */
+.kamui-home--blocks {
+  display: block;
+}
+
+.kamui-home--blocks > .kamui-block + .s-block,
+.kamui-home--blocks > .s-block + .kamui-block {
+  margin-top: var(--kamui-section-gap);
+}
+
+/* Same off-screen skip as `main > .s-block` (common.scss), one level deeper. */
+.kamui-home--blocks > .s-block:nth-of-type(n + 4)[style*='min-height'] {
+  content-visibility: auto;
+}
+
+/* =========================================================================
+   2. TYPOGRAPHY — heading scale & weight
+   ========================================================================= */
+html[data-kamui-heading-scale] {
+  .kamui-hero__title {
+    font-size: calc(clamp(1.18rem, 3.15vw, 2.75rem) * var(--kamui-heading-scale, 1));
+  }
+
+  .kamui-stage__heading {
+    font-size: calc(clamp(1.45rem, 3vw, 2.35rem) * var(--kamui-heading-scale, 1));
+  }
+
+  .kamui-rail__title {
+    font-size: calc(clamp(1.28rem, 2.1vw, 1.65rem) * var(--kamui-heading-scale, 1));
+  }
+
+  @media (max-width: 767.98px) {
+    .kamui-stage__heading {
+      font-size: calc(1.24rem * var(--kamui-heading-scale, 1));
+    }
+  }
+
+  @media (max-width: 639.98px) {
+    .kamui-hero__title {
+      font-size: calc(1.28rem * var(--kamui-heading-scale, 1));
+    }
+
+    .kamui-rail__title {
+      font-size: calc(1.04rem * var(--kamui-heading-scale, 1));
+    }
+  }
+}
+
+html[data-kamui-heading-weight='700'] :is(.kamui-hero__title, .kamui-stage__heading, .kamui-rail__title, .kamui-brand__name) {
+  font-weight: 700;
+}
+
+html[data-kamui-heading-weight='800'] :is(.kamui-hero__title, .kamui-stage__heading, .kamui-rail__title, .kamui-brand__name) {
+  font-weight: 800;
+}
+
+/* =========================================================================
+   3. SHAPE — buttons, borders
+   ========================================================================= */
+$kamui-buttons: '.kamui-hero__cta, .kamui-rail__all-link, .kamui-dev-card__btn, .kamui-morph-btn';
+
+html[data-kamui-buttons='rounded'] :is(#{$kamui-buttons}) {
+  border-radius: 12px;
+}
+
+html[data-kamui-buttons='square'] :is(#{$kamui-buttons}) {
+  border-radius: 4px;
+}
+
+$kamui-cards: '.kamui-hero, .kamui-poster-card, .kamui-ex-card, .kamui-dev-card, .kamui-promo__frame, .s-product-card-entry';
+
+html[data-kamui-borders='none'] :is(#{$kamui-cards}) {
+  border-color: transparent !important;
+}
+
+html[data-kamui-borders='strong'] :is(#{$kamui-cards}) {
+  border-color: color-mix(in srgb, var(--kamui-crimson) 34%, transparent) !important;
+}
+
+/* =========================================================================
+   4. MOTION — per-effect toggles (on top of `motion_intensity`)
+   ========================================================================= */
+html[data-kamui-scroll-progress='off'] .kamui-scroll-progress {
+  display: none;
+}
+
+html[data-kamui-parallax='off'] {
+  [data-parallax],
+  .kamui-hero__parallax {
+    transform: none !important;
+  }
+}
+
+html[data-kamui-reveal='off'] [data-reveal] {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+html[data-kamui-hover='off'] {
+  .kamui-specular::after {
+    display: none;
+  }
+
+  .kamui-magnetic {
+    transform: none !important;
+  }
+
+  .kamui-hero--animated:hover .kamui-hero__art,
+  .kamui-poster-card--animated:hover .kamui-poster-card__img {
+    transform: none;
+  }
+
+  .kamui-poster-card--animated:hover,
+  .kamui-ex-card:hover {
+    transform: none;
+  }
+}
+
+/* =========================================================================
+   5. HERO BANNER block
+   ========================================================================= */
+.kamui-hero[data-ratio] {
+  aspect-ratio: var(--kamui-hero-ratio);
+}
+
+.kamui-hero__art[data-position] {
+  object-position: var(--kamui-hero-position);
+}
+
+@media (max-width: 767.98px) {
+  /* The desktop ratio setting stops at the phone layout (6:5 by default). */
+  .kamui-hero[data-ratio] {
+    aspect-ratio: 6 / 5;
+  }
+
+  .kamui-hero[data-mobile-ratio] {
+    aspect-ratio: var(--kamui-hero-mobile-ratio);
+    min-height: 0;
+  }
+
+  .kamui-hero__art[data-mobile-position] {
+    object-position: var(--kamui-hero-mobile-position);
+  }
+}
+
+/* Light copy (for dark artwork) — the dark-mode palette, usable in either theme. */
+.kamui-hero--text-light {
+  .kamui-hero__kicker {
+    background: rgba(45, 39, 48, 0.92);
+    border-color: rgba(226, 59, 73, 0.36);
+    color: #f6edef;
+    box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.6);
+  }
+
+  .kamui-hero__kicker-dot {
+    background: #e23b49;
+    box-shadow: 0 0 0 3px rgba(226, 59, 73, 0.28);
+  }
+
+  .kamui-hero__title {
+    color: #f6edef;
+  }
+
+  .kamui-hero__title-accent {
+    background: linear-gradient(135deg, #ff7b86 0%, #e23b49 52%, #ff9aa3 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .kamui-hero__subtitle {
+    color: #b8adb7;
+  }
+}
+
+/* Copy alignment within the banner. */
+.kamui-hero--content-center .kamui-hero__content {
+  inset-inline: 0;
+  width: min(70%, 680px);
+  margin-inline: auto;
+  align-items: center;
+  text-align: center;
+}
+
+.kamui-hero--content-end .kamui-hero__content {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+@media (max-width: 767.98px) {
+  .kamui-hero--content-center .kamui-hero__content,
+  .kamui-hero--content-end .kamui-hero__content {
+    width: 100%;
+    margin-inline: 0;
+  }
+
+  .kamui-hero--content-end .kamui-hero__content {
+    align-items: flex-end;
+    text-align: end;
+  }
+}
+
+/* =========================================================================
+   6. SECTION STAGE & CATEGORY CARDS blocks
+   ========================================================================= */
+.kamui-stage.kamui-stage.kamui-stage--overlap-none .kamui-stage__overlap {
+  margin-top: 0;
+}
+
+.kamui-stage.kamui-stage.kamui-stage--overlap-small .kamui-stage__overlap {
+  margin-top: clamp(-3rem, -4vw, -1.4rem);
+}
+
+.kamui-stage.kamui-stage.kamui-stage--overlap-large .kamui-stage__overlap {
+  margin-top: clamp(-13rem, -13vw, -6.5rem);
+}
+
+.kamui-stage__art--mobile {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .kamui-stage__backdrop--has-mobile .kamui-stage__art--desktop {
+    display: none;
+  }
+
+  .kamui-stage__backdrop--has-mobile .kamui-stage__art--mobile {
+    display: block;
+  }
+}
+
+.kamui-poster-grid.kamui-poster-grid--cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.kamui-poster-grid.kamui-poster-grid--cols-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 640px) {
+  .kamui-poster-grid.kamui-poster-grid[data-cols-d] {
+    grid-template-columns: repeat(var(--kamui-cols-d), minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639.98px) {
+  .kamui-poster-grid.kamui-poster-grid--cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kamui-poster-grid.kamui-poster-grid[data-cols-m] {
+    grid-template-columns: repeat(var(--kamui-cols-m), minmax(0, 1fr));
+  }
+}
+
+.kamui-poster-grid[data-ratio] .kamui-poster-card {
+  aspect-ratio: var(--kamui-card-ratio);
+}
+
+/* =========================================================================
+   7. CAROUSELS — visible items, gap, item shape (EX gallery & product rails)
+   ========================================================================= */
+.kamui-carousel-sized {
+  --kamui-item-gap-eff: var(--kamui-item-gap, var(--kamui-gap));
+}
+
+.kamui-carousel-sized[data-gap] :is(.kamui-ex-carousel__viewport, .kamui-rail__track) {
+  gap: var(--kamui-item-gap);
+}
+
+$kamui-carousel-items: '.kamui-ex-card, .kamui-rail__slide';
+
+@media (min-width: 1024px) {
+  .kamui-carousel-sized[data-items-d] :is(#{$kamui-carousel-items}) {
+    flex: 0 0 calc((100% - (var(--kamui-items-d) - 1) * var(--kamui-item-gap-eff)) / var(--kamui-items-d));
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .kamui-carousel-sized[data-items-t] :is(#{$kamui-carousel-items}) {
+    flex: 0 0 calc((100% - (var(--kamui-items-t) - 1) * var(--kamui-item-gap-eff)) / var(--kamui-items-t));
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .kamui-carousel-sized[data-items-m] :is(#{$kamui-carousel-items}) {
+    flex: 0 0 calc((100% - (var(--kamui-items-m) - 1) * var(--kamui-item-gap-eff)) / var(--kamui-items-m));
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+.kamui-carousel-sized[data-ratio] .kamui-ex-card {
+  aspect-ratio: var(--kamui-item-ratio);
+}
+
+.kamui-ex-gallery--no-names .kamui-ex-card__caption,
+.kamui-ex-gallery--no-pill .kamui-ex-card__pill,
+.kamui-carousel--no-arrows :is(.kamui-carousel-btn, .kamui-rail__nav-btn) {
+  display: none;
+}
+
+/* Optional thin scroll indicator under product rails (off by default). */
+.kamui-rail__progress {
+  position: relative;
+  height: 4px;
+  margin-top: 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--kamui-charcoal) 10%, transparent);
+  overflow: hidden;
+}
+
+.kamui-rail__progress-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--kamui-charcoal), var(--kamui-crimson));
+  transition: width 0.2s ease;
+}
+
+/* =========================================================================
+   8. PROMOTIONAL BANNER block
+   ========================================================================= */
+.kamui-promo {
+  position: relative;
+  z-index: 2;
+}
+
+.kamui-promo--overlap-small {
+  margin-top: clamp(-2.5rem, -3vw, -1rem);
+}
+
+.kamui-promo--overlap-medium {
+  margin-top: clamp(-5rem, -6vw, -2rem);
+}
+
+.kamui-promo--overlap-large {
+  margin-top: clamp(-8rem, -9vw, -3rem);
+}
+
+.kamui-promo__frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--kamui-radius-xl);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: var(--kamui-pearl);
+  aspect-ratio: var(--kamui-promo-ratio, auto);
+  isolation: isolate;
+  text-decoration: none;
+}
+
+.kamui-promo--shadow .kamui-promo__frame {
+  box-shadow: var(--kamui-shadow-soft);
+}
+
+.kamui-promo--full .kamui-promo__frame {
+  border-radius: 0;
+  border-inline: 0;
+}
+
+.kamui-promo__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: var(--kamui-promo-fit, cover);
+  object-position: var(--kamui-promo-position, center);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kamui-promo:not([data-ratio]) .kamui-promo__img {
+  height: auto;
+}
+
+.kamui-promo--animated .kamui-promo__frame:hover .kamui-promo__img {
+  transform: scale(1.02);
+}
+
+@media (max-width: 767.98px) {
+  .kamui-promo[data-mobile-ratio] .kamui-promo__frame {
+    aspect-ratio: var(--kamui-promo-mobile-ratio);
+  }
+
+  .kamui-promo[data-mobile-ratio] .kamui-promo__img {
+    height: 100%;
+  }
+}
+
+html[data-kamui-theme='dark'] .kamui-promo__frame {
+  border-color: var(--kamui-dark-border);
+  background: var(--kamui-dark-bg-2);
+}

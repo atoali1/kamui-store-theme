@@ -13,8 +13,21 @@ import { SallaInstallment } from '@salla.sa/twilight-components-react/installmen
 import { useHydrated } from '../../hooks/useHydrated';
 import { useMobileViewport } from '../../hooks/useMobileViewport';
 import { youtubeFacades } from '../../lib/descriptionVideos';
+import { discountPercent } from '../../lib/theme/kamuiProductSettings';
 import { ProductMetadata } from './ProductMetadata';
 import { WishlistHeartButton } from './WishlistHeartButton';
+
+/** Optional blocks the merchant can hide from the Theme Editor (all shown by default). */
+export interface ProductDetailsVisibility {
+  rating?: boolean;
+  share?: boolean;
+  wishlist?: boolean;
+  description?: boolean;
+  /** The SKU and barcode rows. */
+  sku?: boolean;
+  /** The metadata / specs block (mobile copy; the desktop one is in `ProductGallery`). */
+  specs?: boolean;
+}
 
 interface ProductDetailsProps {
   product: Product;
@@ -23,6 +36,10 @@ interface ProductDetailsProps {
   /** Live barcode of the selected variant; defaults to `product.barcode`. */
   barcode?: string | null;
   showTags?: boolean;
+  /** `kamui_pdp_show_*` switches; anything left out stays shown. */
+  show?: ProductDetailsVisibility;
+  /** `kamui_show_discount_percent`: a "-N%" chip beside a sale price. */
+  showDiscountPercent?: boolean;
 }
 
 /**
@@ -33,15 +50,20 @@ interface ProductDetailsProps {
  * `rounded`, no card padding. The `.product-form` `gap` / element `mb`
  * classes control the vertical rhythm. The brand logo passes `objectFit="contain"`
  * to `<Image>` rather than an `object-contain` class, which the component's own
- * `object-cover` default overrides. Upgrade notes: `FORKS.md`.
+ * `object-cover` default overrides. The Theme Editor can hide the optional
+ * blocks (`show`) and add a discount percentage worked out from Salla's own
+ * prices (`showDiscountPercent`). Upgrade notes: `FORKS.md`.
  */
 export function ProductDetails({
   product,
   sku = product.sku,
   barcode = product.barcode,
   showTags = true,
+  show = {},
+  showDiscountPercent = false,
 }: ProductDetailsProps) {
   const { t } = useTranslation();
+  const visible = (key: keyof ProductDetailsVisibility) => show[key] !== false;
   const hydrated = useHydrated();
   const isMobile = useMobileViewport();
 
@@ -80,14 +102,18 @@ export function ProductDetails({
         {/* share + wishlist, pulled up beside the title on the end side.
             On mobile these move to the gallery overlay bar (`ProductGallery`),
             so this copy is hidden — see `product.scss`. */}
-        <div className="product-details__title-actions flex shrink-0">
-          <SallaSocialShare className="inline-flex" aria-label="social share" />
+        {(visible('share') || visible('wishlist')) && (
+          <div className="product-details__title-actions flex shrink-0">
+            {visible('share') && (
+              <SallaSocialShare className="inline-flex" aria-label="social share" />
+            )}
 
-          <TitleWishlistButton productId={Number(product.id)} />
-        </div>
+            {visible('wishlist') && <TitleWishlistButton productId={Number(product.id)} />}
+          </div>
+        )}
       </div>
 
-      {product.rating && (
+      {product.rating && visible('rating') && (
         <div className="product-details__rating">
           <SallaRatingStars value={product.rating.stars} reviews={product.rating.count} />
         </div>
@@ -97,15 +123,15 @@ export function ProductDetails({
         <small className="color-grey">{t('pages.products.tax_included')}</small>
       )}
 
-      <ProductPrice product={product} />
+      <ProductPrice product={product} showDiscountPercent={showDiscountPercent} />
 
-      <ProductDescription product={product} />
+      {visible('description') && <ProductDescription product={product} />}
 
       {/* Metadata / specs — mobile only. On `md`+ it renders under the gallery
           slider instead (`ProductGallery`) — same hydration-gated mounting
           there, so together the two never run two `<SallaMetadata>` instances
           at once past first paint; see the comment on that copy. */}
-      {product.has_metadata && (!hydrated || isMobile) && (
+      {product.has_metadata && visible('specs') && (!hydrated || isMobile) && (
         <ProductMetadata className="mb-3 md:hidden" />
       )}
 
@@ -127,7 +153,7 @@ export function ProductDetails({
 
       <ProductQuantityInfo product={product} />
 
-      {sku && (
+      {sku && visible('sku') && (
         <div className="mb-4 flex justify-between sm:grid sm:grid-cols-3">
           <div className="flex items-center">
             <i className="sicon-barcode mx-1"></i>
@@ -137,7 +163,7 @@ export function ProductDetails({
         </div>
       )}
 
-      {barcode && (
+      {barcode && visible('sku') && (
         <div className="mb-4 flex justify-between sm:grid sm:grid-cols-3">
           <div className="flex items-center">
             <i className="sicon-barcode mx-1"></i>
@@ -205,26 +231,38 @@ function TitleWishlistButton({ productId }: { productId: number }) {
   );
 }
 
-function ProductPrice({ product }: { product: Product }) {
+function ProductPrice({
+  product,
+  showDiscountPercent,
+}: {
+  product: Product;
+  showDiscountPercent: boolean;
+}) {
   const { t } = useTranslation();
   // The API converts the amounts but still labels them in the store's own currency.
   const priceCurrency = getActiveCurrency(product.currency);
+  const percent = showDiscountPercent ? discountPercent(product) : null;
 
   return (
     <div className="flex whitespace-nowrap gap-4 items-center mb-2.5">
       <div
         className={`${product.is_on_sale ? '' : 'hidden'} space-x-2 rtl:space-x-reverse whitespace-nowrap`}
       >
-        <p className="text-red-800 font-bold text-xl inline-block">
+        <p className="product-price__now text-red-800 font-bold text-xl inline-block">
           {product.sale_price} <CurrencySymbol currency={priceCurrency} />
         </p>
-        <span className="text-gray-500 line-through">
+        <span className="product-price__old text-gray-500 line-through">
           {product.regular_price} <CurrencySymbol currency={priceCurrency} />
         </span>
+        {percent !== null && (
+          <span className="kamui-card-discount product-price__discount">
+            <bdi dir="ltr">-{percent}%</bdi>
+          </span>
+        )}
       </div>
       <div className={`gap-4 ${product.is_on_sale ? 'hidden' : 'flex'}`}>
         {product.starting_price && <span>{t('pages.products.starting_price')}</span>}
-        <p className="font-bold text-xl inline-block">
+        <p className="product-price__now product-price__now--plain font-bold text-xl inline-block">
           {product.starting_price ?? product.price} <CurrencySymbol currency={priceCurrency} />
         </p>
       </div>

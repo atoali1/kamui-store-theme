@@ -13,8 +13,11 @@ import type { ProductPageProps } from '@salla.sa/twilight-theme-engine/routes/pr
 import { ProductGallery } from './ProductGallery';
 import { ProductDetails } from './ProductDetails';
 import { AddToCartForm } from './AddToCartForm';
+import { KamuiPurchaseInstructions } from './KamuiProductDetailView';
 import { BlockHookSlot } from '../common';
 import { ProductsSlider } from '../home';
+import { useKamuiProductSettings } from '../../hooks/useKamuiProductSettings';
+import { pdpAttrs, priceAttrs } from '../../lib/theme/kamuiProductSettings';
 
 /**
  * "Similar products" slider. A separate component (not inline in
@@ -22,7 +25,19 @@ import { ProductsSlider } from '../home';
  * `<Fragment>` and resets for free on every product → product navigation,
  * instead of needing a `useEffect` to reset it by hand.
  */
-function RelatedProducts({ productId, title }: { productId: number; title: string }) {
+function RelatedProducts({
+  productId,
+  title,
+  limit,
+  enabled = true,
+}: {
+  productId: number;
+  /** `kamui_related_products`; off drops the slider, the app hook slots stay. */
+  enabled?: boolean;
+  title: string;
+  /** `kamui_related_limit`; `undefined` keeps the API's own page size. */
+  limit?: number;
+}) {
   // `null` until the related-products list resolves; `0` once we know there are
   // none — then the lazy `<section>` / `.container` wrapper is dropped entirely
   // rather than left empty in the DOM.
@@ -34,13 +49,14 @@ function RelatedProducts({ productId, title }: { productId: number; title: strin
       {/* Dropped once we know there are no related products, so no empty
           `<section>` / `.container` is left behind. `estimatedHeight="0"`: until
           then, don't reserve 400px for a block that may render nothing. */}
-      {relatedCount !== 0 && (
+      {enabled && relatedCount !== 0 && (
         <RenderWhenVisible estimatedHeight="0px">
           <div className="container">
             <ProductsSlider
               data={{
                 products: { source: 'related', source_value: productId },
                 title,
+                ...(limit ? { limit } : {}),
                 display_all_url: '',
               }}
               onResolve={setRelatedCount}
@@ -63,11 +79,19 @@ function RelatedProducts({ productId, title }: { productId: number; title: strin
  * product cards). The engine's bottom store-wide testimonials block is dropped —
  * `<SallaComments>` already covers product reviews on this page.
  *
+ * Theme Editor settings (`lib/theme/kamuiProductSettings.ts`, appearance and
+ * visibility only): the options / specs / mobile buy-bar layouts and the price
+ * colour reach the CSS as `data-kamui-*` attributes on the `.container`; the
+ * optional blocks (rating, share, wishlist, description, SKU, specs, purchase
+ * instructions, related products and its title / count) are switched here.
+ *
  * Upgrade notes: `FORKS.md`.
  */
 export function ProductPage({ product: initialProduct, page }: ProductPageProps) {
-  const { theme, store } = useTwilight();
+  const { store } = useTwilight();
   const { t } = useTranslation();
+  const { pdp, price } = useKamuiProductSettings();
+  const pageAttrs = { ...pdpAttrs(pdp), ...priceAttrs(price) };
   const { product } = useProduct(initialProduct);
   const { commentsKey } = useComments();
   const blockScope = useMemo(() => ({ product_id: product.id }), [product.id]);
@@ -112,13 +136,19 @@ export function ProductPage({ product: initialProduct, page }: ProductPageProps)
         scope={blockScope}
       />
 
-      <div className="container">
-        {theme?.settings?.product_show_breadcrumbs !== false && <Breadcrumb page={page} />}
+      <div className="container" {...pageAttrs}>
+        {pdp.showBreadcrumbs && <Breadcrumb page={page} />}
 
         <HookSlot name="product:start" />
 
         <div className="flex flex-col items-start md:flex-row" id={`product-${product.id}`}>
-          <ProductGallery product={product} />
+          <ProductGallery
+            product={product}
+            showShare={pdp.showShare}
+            showWishlist={pdp.showWishlist}
+            showSpecs={pdp.showSpecs}
+            imageZoom={pdp.imageZoom}
+          />
 
           <div className="main-content md:sticky md:overflow-hidden md:top-24 w-full md:w-2/4 md:pb-16">
             <HookSlot name="product:details.start" />
@@ -127,18 +157,28 @@ export function ProductPage({ product: initialProduct, page }: ProductPageProps)
               product={initialProduct}
               sku={product.sku}
               barcode={product.barcode}
-              showTags={theme.settings.show_tags}
+              showTags={pdp.showTags}
+              show={{
+                rating: pdp.showRating,
+                share: pdp.showShare,
+                wishlist: pdp.showWishlist,
+                description: pdp.showDescription,
+                sku: pdp.showSku,
+                specs: pdp.showSpecs,
+              }}
+              showDiscountPercent={price.showDiscountPercent}
             />
             <HookSlot name="product:details.end" />
 
             <HookSlot name="product:single.form.start" />
-            <AddToCartForm product={product} stickyAddToCart={theme.settings.sticky_add_to_cart} />
+            <AddToCartForm product={product} stickyAddToCart={pdp.stickyAddToCart} />
             <HookSlot name="product:single.form.end" />
             {/* Twig renders this hook and its merchant blocks after the form */}
             <HookSlot name="product:single.description.end" context={{ product }} />
             <PageBlocks hook="product:single.description.end" scope={blockScope} />
 
             <SallaQuickOrder className="mt-5 md:-mb-2 block" />
+            {pdp.showInstructions && <KamuiPurchaseInstructions />}
           </div>
         </div>
 
@@ -168,7 +208,12 @@ export function ProductPage({ product: initialProduct, page }: ProductPageProps)
         scope={blockScope}
       />
 
-      <RelatedProducts productId={product.id} title={t('pages.products.similar_products')} />
+      <RelatedProducts
+        productId={product.id}
+        enabled={pdp.related}
+        title={pdp.relatedTitle || t('pages.products.similar_products')}
+        limit={pdp.relatedLimit}
+      />
 
       {/* App-block hook `product.single.after_product_recommendations` — end of the product page */}
       <BlockHookSlot

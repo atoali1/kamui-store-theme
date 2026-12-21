@@ -21,6 +21,12 @@ import {
   ProductsSlider,
   SliderProductsWithHeader,
   EnhancedSquareBanners,
+  KamuiHeroBanner,
+  KamuiCategoryBannerBlock,
+  KamuiExCarousel,
+  KamuiProductRailBlock,
+  KamuiSectionStageBlock,
+  KamuiPromoBanner,
 } from './components/home';
 import { Blog } from './components/home/Blog';
 import {
@@ -77,6 +83,13 @@ registerHomeComponents({
   'slider-products-with-header': SliderProductsWithHeader,
   'enhanced-square-banners': EnhancedSquareBanners,
   blog: Blog,
+  // Kamui Store blocks — each one is a Theme Editor component in twilight.json.
+  'kamui-hero-banner': KamuiHeroBanner,
+  'kamui-section-stage': KamuiSectionStageBlock,
+  'kamui-category-banner': KamuiCategoryBannerBlock,
+  'kamui-ex-carousel': KamuiExCarousel,
+  'kamui-product-rail': KamuiProductRailBlock,
+  'kamui-promo-banner': KamuiPromoBanner,
 });
 
 // Wrapper `<section>` classes for `featured-products` — the engine only styles
@@ -93,6 +106,33 @@ registerHomeComponentConfig({
   },
   'custom-testimonials': {
     className: 's-block s-block--custom-testimonials s-block--full-bg',
+  },
+  // Kamui blocks: `kamui-block` drives the shared section rhythm (kamui-settings.scss).
+  // The first three blocks render on the server; the heights below are the
+  // reservations for lazily mounted ones, close to their rendered size.
+  'kamui-hero-banner': {
+    className: 's-block s-block--kamui-hero s-block--full-bg kamui-block',
+    height: 'clamp(300px, 33.4vw, 420px)',
+  },
+  'kamui-section-stage': {
+    className: 's-block s-block--kamui-stage s-block--full-bg kamui-block',
+    height: 'clamp(420px, 44vw, 640px)',
+  },
+  'kamui-category-banner': {
+    className: 's-block s-block--kamui-category s-block--full-bg kamui-block',
+    height: 'clamp(180px, 23vw, 315px)',
+  },
+  'kamui-ex-carousel': {
+    className: 's-block s-block--kamui-ex s-block--full-bg kamui-block',
+    height: 'clamp(300px, 30vw, 420px)',
+  },
+  'kamui-product-rail': {
+    className: 's-block s-block--kamui-rail s-block--full-bg kamui-block',
+    height: 'clamp(380px, 34vw, 470px)',
+  },
+  'kamui-promo-banner': {
+    className: 's-block s-block--kamui-promo s-block--full-bg kamui-block',
+    height: 'clamp(140px, 20vw, 320px)',
   },
   // Lazy placements (blocks 4+): reserve the loaded blocks' height and show the
   // same SliderSkeleton the SSR path shows (sized in home-blocks.scss), not the

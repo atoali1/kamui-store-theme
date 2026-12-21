@@ -1,0 +1,205 @@
+/* Kamui Store — homepage layout refinement.
+   Goal: the main hero banner and both Gems category cards are visible above the
+   fold, with the Gems section artwork behind the cards and its title band below.
+
+   Geometry (the artwork template kit in /Kamui-Design-Templates is derived from it):
+   - Hero:  ≥1024px 3:1 · 768–1023px 1920:800 (the full source) · ≤767px 6:5.
+   - Gems cards (`.kamui-stage--cards-top`): 2 columns, 3.2:1 strips at ≥768px,
+     10:11 near-square cards at ≤767px, same total width as the hero.
+   - Gems backdrop: 1920:400 at ≥768px, 2:1 at ≤767px. It starts halfway down the
+     cards (`--ks-cover`) and extends below them; that lower band carries the
+     section title, embedded in the artwork. */
+
+/* =========================================================================
+   1. HERO
+   ========================================================================= */
+.kamui-hero {
+  aspect-ratio: 3 / 1;
+}
+
+/* The art always fills the banner box (the parallax layer is the art's frame). */
+.kamui-hero__parallax {
+  position: absolute;
+  inset: 0;
+}
+
+.kamui-hero__art {
+  object-position: 50% 50%;
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .kamui-hero {
+    aspect-ratio: 1920 / 800;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .kamui-hero {
+    aspect-ratio: 6 / 5;
+    min-height: 0;
+  }
+
+  .kamui-hero__art {
+    object-position: 18% 50%;
+  }
+
+  /* Copy sits over the artwork's top-start corner (no scrim, no gradient). */
+  .kamui-hero .kamui-hero__content {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    justify-content: flex-start;
+    padding: 1rem 1rem 1.1rem;
+    background: none;
+  }
+}
+
+/* Text contrast without darkening the artwork: a soft halo around the glyphs only. */
+.kamui-hero:not(.kamui-hero--text-light) {
+  .kamui-hero__title > span:not(.kamui-hero__title-accent),
+  .kamui-hero__subtitle {
+    text-shadow:
+      0 0 2px rgba(255, 255, 255, 0.95),
+      0 0 12px rgba(255, 255, 255, 0.9),
+      0 0 26px rgba(255, 255, 255, 0.75);
+  }
+
+  /* Gradient-clipped text ignores text-shadow; a drop-shadow keeps its gradient. */
+  .kamui-hero__title-accent {
+    filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 9px rgba(255, 255, 255, 0.85));
+  }
+
+  .kamui-hero__subtitle {
+    color: #1f2937;
+    font-weight: 700;
+  }
+}
+
+.kamui-hero--text-light {
+  .kamui-hero__title > span:not(.kamui-hero__title-accent),
+  .kamui-hero__subtitle {
+    text-shadow:
+      0 0 2px rgba(0, 0, 0, 0.85),
+      0 0 14px rgba(0, 0, 0, 0.7);
+  }
+
+  .kamui-hero__title-accent {
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px rgba(0, 0, 0, 0.6));
+  }
+
+  .kamui-hero__subtitle {
+    color: #ece4ea;
+  }
+}
+
+/* =========================================================================
+   2. GEMS STAGE — cards first, artwork behind their lower half
+   ========================================================================= */
+.kamui-stage.kamui-stage--cards-top {
+  --ks-gap: clamp(0.75rem, 1.2vw, 1rem);
+  --ks-cols: var(--ks-cols-d, 2);
+  --ks-card-r: var(--ks-card-r-d, 3.2);
+  --ks-bg-r: 4.8; /* 1920 / 400 */
+  /* Height of the artwork hidden behind the cards, from the container width. */
+  --ks-covered: calc(
+    (100% - var(--ks-gap) * (var(--ks-cols) - 1)) / var(--ks-cols) / var(--ks-card-r) * var(--ks-cover, 0.5)
+  );
+}
+
+@media (max-width: 767.98px) {
+  .kamui-stage.kamui-stage--cards-top {
+    --ks-gap: 10px;
+    --ks-cols: var(--ks-cols-m, 2);
+    --ks-card-r: var(--ks-card-r-m, 0.9091);
+    --ks-bg-r: 2;
+  }
+}
+
+.kamui-stage.kamui-stage--cards-top .kamui-stage__overlap {
+  position: relative;
+  z-index: 3;
+  margin-top: 0;
+}
+
+.kamui-stage.kamui-stage--cards-top .kamui-poster-grid.kamui-poster-grid {
+  grid-template-columns: repeat(var(--ks-cols), minmax(0, 1fr));
+  gap: var(--ks-gap);
+}
+
+.kamui-stage.kamui-stage--cards-top .kamui-poster-grid .kamui-poster-card {
+  aspect-ratio: var(--ks-card-r);
+}
+
+/* The built-in 4:5 posters keep their platform label band in the crop. */
+.kamui-stage--cards-top .kamui-poster-card--builtin .kamui-poster-card__img {
+  object-position: 50% 100%;
+}
+
+.kamui-stage.kamui-stage--cards-top .kamui-stage__backdrop {
+  position: relative;
+  z-index: 0;
+  display: block;
+  aspect-ratio: var(--ks-bg-r);
+  min-height: 0;
+  padding: 0;
+  margin-top: calc(var(--ks-covered) * -1);
+}
+
+.kamui-stage.kamui-stage--cards-top .kamui-stage__art {
+  object-position: var(--ks-art-pos, 50% 50%);
+}
+
+/* No phone artwork uploaded: show the whole desktop artwork, bottom-aligned,
+   so its title band stays under the cards instead of being cropped away. */
+@media (max-width: 767.98px) {
+  .kamui-stage.kamui-stage--cards-top.kamui-stage--no-mobile-art .kamui-stage__art {
+    object-fit: contain;
+    object-position: 50% 100%;
+  }
+}
+
+.kamui-stage.kamui-stage--cards-top .kamui-stage__fade {
+  height: 16%;
+}
+
+/* Without artwork (e.g. dark mode with no dark upload) the HTML title fills the band. */
+.kamui-stage.kamui-stage--cards-top .kamui-stage__header-art {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  padding: calc(var(--ks-covered) + 0.35rem) 1rem 0.6rem;
+  gap: 0.25rem;
+}
+
+@media (max-width: 767.98px) {
+  .kamui-stage.kamui-stage--cards-top .kamui-stage__kicker {
+    font-size: 0.62rem;
+    padding: 0.14rem 0.6rem;
+  }
+
+  .kamui-stage.kamui-stage--cards-top .kamui-stage__heading {
+    font-size: 1.12rem;
+  }
+}
+
+/* =========================================================================
+   3. SPACING — header → hero → Gems cards → product rail
+   ========================================================================= */
+.kamui-home.kamui-home--blocks {
+  padding-top: clamp(0.5rem, 1vw, 0.75rem);
+}
+
+/* Same as the gap between the two cards (`--ks-gap`). */
+.kamui-home--blocks > .s-block:has(.kamui-hero) + .s-block:has(.kamui-stage--cards-top) {
+  margin-top: clamp(0.75rem, 1.2vw, 1rem);
+}
+
+.kamui-home--blocks > .s-block:has(.kamui-stage--cards-top) + .s-block {
+  margin-top: clamp(1rem, 2.2vw, 1.75rem);
+}
+
+@media (max-width: 767.98px) {
+  .kamui-home--blocks > .s-block:has(.kamui-hero) + .s-block:has(.kamui-stage--cards-top) {
+    margin-top: 10px;
+  }
+}

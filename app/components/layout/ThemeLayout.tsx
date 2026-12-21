@@ -7,11 +7,14 @@ import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useUser } from '@salla.sa/twilight-theme-engine/hooks/useUser';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { KamuiGlobalStyles } from './KamuiGlobalStyles';
 import { ImportantLinksSheet } from './ImportantLinksSheet';
 import { MobileAccountSheet } from './MobileAccountSheet';
 import { MobileBottomBar } from './MobileBottomBar';
 import { MobilePageTitleBar } from './MobilePageTitleBar';
 import { fillComponentTranslations, type ComponentLang } from '../../lib/componentTranslations';
+import { useGlobalMotionOrchestrator, useMotionIntensity } from '../../hooks/useMotionSystem';
+import { useKamuiTheme } from '../../hooks/useKamuiTheme';
 
 /**
  * Theme layout — passed to `<TwilightProvider layout={ThemeLayout}>` in
@@ -128,6 +131,11 @@ function GlobalModals() {
 
 export function ThemeLayout({ children }: ThemeLayoutProps) {
   const { theme } = useTwilight();
+  const merchantColorScheme = (theme?.settings as Record<string, unknown> | undefined)
+    ?.default_color_scheme;
+  useKamuiTheme(merchantColorScheme);
+  const motionIntensity = useMotionIntensity();
+  useGlobalMotionOrchestrator(motionIntensity);
   // Owned here so the header's nav drawer and the mobile bottom bar's Categories
   // tab drive the same slide-in panel.
   const [navOpen, setNavOpen] = useState(false);
@@ -170,6 +178,8 @@ export function ThemeLayout({ children }: ThemeLayoutProps) {
         className={`app-inner flex flex-col min-h-full product-card-img--${imgRatio}${squarePhotos}`}
         suppressHydrationWarning
       >
+        <KamuiGlobalStyles />
+        <div className="kamui-scroll-progress" aria-hidden="true" />
         <Header navOpen={navOpen} onNavOpenChange={setNavOpen} />
         <MobilePageTitleBar />
         <main id="main-content" className="flex-1">

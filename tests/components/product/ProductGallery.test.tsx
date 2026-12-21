@@ -274,3 +274,28 @@ describe('ProductGallery wishlist button', () => {
     await waitFor(() => expect(heart(saved.container)?.getAttribute('aria-pressed')).toBe('true'));
   });
 });
+
+describe('ProductGallery Theme Editor settings', () => {
+  it('leaves the zoom off by default', () => {
+    const { container } = render(<ProductGallery product={product} />);
+    expect(container.querySelector('.product-gallery--zoom')).toBeNull();
+  });
+
+  it('turns on the hover magnifier and follows a mouse pointer', () => {
+    const { container } = render(<ProductGallery product={product} imageZoom />);
+    expect(container.querySelector('.product-gallery--zoom')).toBeTruthy();
+
+    const slide = slides(container)[0];
+    slide.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 100 }) as DOMRect;
+    fireEvent.pointerMove(slide, { pointerType: 'mouse', clientX: 50, clientY: 75 });
+
+    expect(slide.style.getPropertyValue('--zoom-x')).toBe('25%');
+    expect(slide.style.getPropertyValue('--zoom-y')).toBe('75%');
+  });
+
+  it('hides the mobile bar wishlist when the merchant switched it off', () => {
+    const { container } = render(<ProductGallery product={product} showWishlist={false} />);
+    expect(container.querySelector('.product-gallery__bar .btn--wishlist')).toBeNull();
+  });
+});

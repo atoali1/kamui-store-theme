@@ -1,0 +1,286 @@
+/* Kamui Store — Theme Editor setting overrides (kamui-settings-header). Each rule is gated on a
+   data attribute or CSS variable set from a merchant setting, so an unset
+   setting leaves the built-in Kamui design untouched.
+
+   Hooks (set by app/components/layout/kamuiHeaderSettings.ts):
+   header.kamui-header  [data-kh-bg=glass|solid|transparent] --kh-bg-light --kh-bg-dark
+                        [data-kh-blur=off] [data-kh-border=off] [data-kh-hide-on-scroll]
+                        [data-kh-logo-size] --kh-logo-d --kh-logo-m
+   .kamui-announcement  [data-ka-bg] --ka-bg  [data-ka-text] --ka-text  [data-ka-mobile=off]
+   .kamui-drawer-root   [data-kd-style=translucent|solid]  [data-kd-width] --kd-width
+   ========================================================================= */
+
+$kh-glass: '.site-header__bar-inner.kamui-header__glass';
+$kh-dark: "html[data-kamui-theme='dark']";
+
+/* -------------------------------------------------------------------------
+   1. HEADER SURFACE — colour (light / dark) + transparency mode
+   Defaults reproduce the original: glass = 86% / 94% (scrolled) light,
+   88% / 95% dark.
+   ------------------------------------------------------------------------- */
+header.kamui-header[data-kh-bg] {
+  --kh-alpha: 86%;
+  --kh-alpha-scrolled: 94%;
+  --kh-alpha-dark: 88%;
+  --kh-alpha-dark-scrolled: 95%;
+}
+
+header.kamui-header[data-kh-bg='solid'] {
+  --kh-alpha: 100%;
+  --kh-alpha-scrolled: 100%;
+  --kh-alpha-dark: 100%;
+  --kh-alpha-dark-scrolled: 100%;
+}
+
+header.kamui-header[data-kh-bg='transparent'] {
+  --kh-alpha: 58%;
+  --kh-alpha-scrolled: 74%;
+  --kh-alpha-dark: 60%;
+  --kh-alpha-dark-scrolled: 78%;
+}
+
+header.kamui-header[data-kh-bg] #{$kh-glass} {
+  background: color-mix(in srgb, var(--kh-bg-light, #ffffff) var(--kh-alpha), transparent);
+}
+
+header.kamui-header[data-kh-bg] .site-header__bar.is-scrolled #{$kh-glass} {
+  background: color-mix(in srgb, var(--kh-bg-light, #ffffff) var(--kh-alpha-scrolled), transparent);
+}
+
+#{$kh-dark} header.kamui-header[data-kh-bg] #{$kh-glass} {
+  background: color-mix(in srgb, var(--kh-bg-dark, #1e1b22) var(--kh-alpha-dark), transparent);
+}
+
+#{$kh-dark} header.kamui-header[data-kh-bg] .site-header__bar.is-scrolled #{$kh-glass} {
+  background: color-mix(
+    in srgb,
+    var(--kh-bg-dark, #1e1b22) var(--kh-alpha-dark-scrolled),
+    transparent
+  );
+}
+
+/* Solid bars have nothing to blur through. */
+header.kamui-header[data-kh-bg='solid'] #{$kh-glass},
+header.kamui-header[data-kh-blur='off'] #{$kh-glass} {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Border + shadow off */
+header.kamui-header[data-kh-border='off'] #{$kh-glass},
+header.kamui-header[data-kh-border='off'] .site-header__bar.is-scrolled #{$kh-glass},
+#{$kh-dark} header.kamui-header[data-kh-border='off'] #{$kh-glass},
+#{$kh-dark} header.kamui-header[data-kh-border='off'] .site-header__bar.is-scrolled #{$kh-glass} {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* -------------------------------------------------------------------------
+   2. HIDE THE PINNED BAR WHILE SCROLLING DOWN
+   ------------------------------------------------------------------------- */
+header.kamui-header[data-kh-hide-on-scroll] .site-header__bar.is-scrolled {
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+header.kamui-header[data-kh-hide-on-scroll] .site-header__bar.is-scrolled.is-scroll-hidden {
+  transform: translate3d(0, calc(-100% - 16px), 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header.kamui-header[data-kh-hide-on-scroll] .site-header__bar.is-scrolled {
+    transition: none;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   3. LOGO — size (desktop / mobile), proportional uploaded logos, dark logo
+   ------------------------------------------------------------------------- */
+header.kamui-header[data-kh-logo-size] {
+  --kh-logo: var(--kh-logo-d, 38px);
+}
+
+@media (max-width: 767.98px) {
+  header.kamui-header[data-kh-logo-size] {
+    --kh-logo: var(--kh-logo-m, 30px);
+  }
+}
+
+header.kamui-header[data-kh-logo-size] .site-header__brand img.kamui-brand__logo,
+header.kamui-header[data-kh-logo-size]
+  .site-header__bar.is-scrolled
+  .site-header__brand
+  img.kamui-brand__logo {
+  width: var(--kh-logo);
+  height: var(--kh-logo);
+  max-width: var(--kh-logo);
+}
+
+/* The pinned desktop bar shrinks the logo by 4px, as the original 38 → 34. */
+@media (min-width: 768px) {
+  header.kamui-header[data-kh-logo-size]
+    .site-header__bar.is-scrolled
+    .site-header__brand
+    img.kamui-brand__logo {
+    width: calc(var(--kh-logo) - 4px);
+    height: calc(var(--kh-logo) - 4px);
+    max-width: calc(var(--kh-logo) - 4px);
+  }
+}
+
+/* Store / uploaded logos keep their own proportions: height-driven, no frame. */
+header.kamui-header .site-header__brand img.kamui-brand__logo.kamui-brand__logo--fit,
+header.kamui-header
+  .site-header__bar.is-scrolled
+  .site-header__brand
+  img.kamui-brand__logo.kamui-brand__logo--fit {
+  width: auto;
+  height: var(--kh-logo, 38px);
+  max-width: calc(var(--kh-logo, 38px) * 4);
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (min-width: 768px) {
+  header.kamui-header
+    .site-header__bar.is-scrolled
+    .site-header__brand
+    img.kamui-brand__logo.kamui-brand__logo--fit {
+    height: calc(var(--kh-logo, 38px) - 4px);
+    max-width: calc((var(--kh-logo, 38px) - 4px) * 4);
+  }
+}
+
+.kamui-drawer__brand img.kamui-brand__logo.kamui-brand__logo--fit {
+  width: auto;
+  height: 36px;
+  max-width: 144px;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Optional dark-mode logo: swapped by the active Kamui theme (SSR-safe). */
+img.kamui-brand__logo.kamui-brand__logo--dark {
+  display: none;
+}
+
+#{$kh-dark} img.kamui-brand__logo.kamui-brand__logo--dark {
+  display: block;
+}
+
+#{$kh-dark} img.kamui-brand__logo.kamui-brand__logo--light {
+  display: none;
+}
+
+/* -------------------------------------------------------------------------
+   4. MENU BUTTON WITHOUT THE «القائمة» LABEL — a round icon button
+   ------------------------------------------------------------------------- */
+header.kamui-header .site-header__nav-toggle button.kamui-menu-btn.kamui-menu-btn--icon-only {
+  width: auto;
+  aspect-ratio: 1;
+  padding-inline: 0;
+  gap: 0;
+}
+
+/* -------------------------------------------------------------------------
+   5. ANNOUNCEMENT BAR — colours + mobile visibility
+   The chosen colour keeps the bar's crimson-style diagonal gradient.
+   ------------------------------------------------------------------------- */
+.kamui-announcement[data-ka-bg] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ka-bg) 62%, #000000) 0%,
+    var(--ka-bg) 55%,
+    color-mix(in srgb, var(--ka-bg) 86%, #ffffff) 100%
+  );
+}
+
+#{$kh-dark} .kamui-announcement[data-ka-bg] {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ka-bg) 47%, #000000) 0%,
+    color-mix(in srgb, var(--ka-bg) 85%, #000000) 55%,
+    var(--ka-bg) 100%
+  );
+}
+
+.kamui-announcement[data-ka-text],
+.kamui-announcement[data-ka-text] .kamui-announcement__link,
+.kamui-announcement[data-ka-text] .kamui-announcement__link:hover,
+.kamui-announcement[data-ka-text] .kamui-announcement__badge,
+.kamui-announcement[data-ka-text] .kamui-announcement__close,
+#{$kh-dark} .kamui-announcement[data-ka-text],
+#{$kh-dark} .kamui-announcement[data-ka-text] .kamui-announcement__badge,
+#{$kh-dark} .kamui-announcement[data-ka-text] .kamui-announcement__close {
+  color: var(--ka-text);
+}
+
+.kamui-announcement[data-ka-text] .kamui-announcement__link:focus-visible,
+.kamui-announcement[data-ka-text] .kamui-announcement__close:focus-visible {
+  outline-color: var(--ka-text);
+}
+
+@media (max-width: 767.98px) {
+  .kamui-announcement[data-ka-mobile='off'] {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------------------------
+   6. NAVIGATION DRAWER — width + style
+   ------------------------------------------------------------------------- */
+.kamui-drawer-root[data-kd-width] .kamui-drawer__panel {
+  width: var(--kd-width);
+}
+
+@media (max-width: 767px) {
+  .kamui-drawer-root[data-kd-width] .kamui-drawer__panel {
+    width: min(90vw, var(--kd-width));
+  }
+}
+
+/* Translucent: frosted panel over the page. */
+.kamui-drawer-root[data-kd-style='translucent'] .kamui-drawer__panel {
+  background: rgba(253, 253, 254, 0.8);
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.kamui-drawer-root[data-kd-style='translucent'] .kamui-drawer__head {
+  background: transparent;
+}
+
+#{$kh-dark} .kamui-drawer-root[data-kd-style='translucent'] .kamui-drawer__panel {
+  background: color-mix(in srgb, var(--kamui-dark-bg-2, #1e1b22) 80%, transparent);
+}
+
+#{$kh-dark} .kamui-drawer-root[data-kd-style='translucent'] .kamui-drawer__head {
+  background: transparent;
+}
+
+/* Solid: a full-height panel docked to the edge, plain dimmed backdrop. */
+.kamui-drawer-root[data-kd-style='solid'] .kamui-drawer__backdrop {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.kamui-drawer-root[data-kd-style='solid'] .kamui-drawer__panel {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  max-width: 100vw;
+  border-radius: 0;
+  border-block: 0;
+  border-right: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Menu-image alignment spacer (store menu mode, rows without an image). */
+.kamui-drawer__item-media.kamui-drawer__item-media--empty {
+  background: transparent;
+  border-color: transparent;
+}

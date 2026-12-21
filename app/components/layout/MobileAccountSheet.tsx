@@ -11,6 +11,7 @@ import { useCloseOnDesktop } from '../../hooks/useCloseOnDesktop';
 import { ROWS_IN_DELAY_MS, useStaggeredRows } from '../../hooks/useStaggeredRows';
 import { ArrowLeftIcon, LanguagesIcon, MapPinIcon, Money01Icon } from '../icons';
 import { openStoreSwitcher, type StoreSwitcher } from '../../lib/storeSwitchers';
+import { readFooterSettings, type KamuiFooterSettings } from '../../lib/theme/kamuiFooterSettings';
 
 interface MobileAccountSheetProps {
   open: boolean;
@@ -168,9 +169,12 @@ function LoginCard({ onClose }: { onClose: () => void }) {
 function SettingsList({
   onClose,
   onOpenImportantLinks,
+  showImportantLinks,
 }: {
   onClose: () => void;
   onOpenImportantLinks: () => void;
+  /** The footer's "important links" section (`kamui_footer_show_links`). */
+  showImportantLinks: boolean;
 }) {
   const { t, languageName } = useTranslation();
   const { store, currency } = useTwilight();
@@ -223,12 +227,14 @@ function SettingsList({
           />
         ))}
 
-      <ListButton
-        icon={<i className="sicon-list" aria-hidden="true" />}
-        label={t('blocks.footer.important_links', 'Important links')}
-        testId="account-sheet-important-links"
-        onClick={onOpenImportantLinks}
-      />
+      {showImportantLinks && (
+        <ListButton
+          icon={<i className="sicon-list" aria-hidden="true" />}
+          label={t('blocks.footer.important_links', 'Important links')}
+          testId="account-sheet-important-links"
+          onClick={onOpenImportantLinks}
+        />
+      )}
     </div>
   );
 }
@@ -238,11 +244,16 @@ function SettingsList({
  * set -- an empty/missing field drops its row, not just its value, and the
  * whole card renders nothing when none are set (same "section only if it has
  * something to show" rule the footer's own contacts row applies).
+ *
+ * The footer's Theme Editor contact settings apply here too: a WhatsApp number
+ * or message the merchant changed replaces the store's WhatsApp row, and the
+ * support e-mail / hours / note add rows of their own when set.
  */
-function ContactsList() {
+function ContactsList({ fs }: { fs: KamuiFooterSettings }) {
   const { store } = useTwilight();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const contacts = store?.contacts;
+  const en = locale === 'en';
 
   const rows = [
     contacts?.telegram
@@ -283,18 +294,35 @@ function ContactsList() {
           href: `tel:${contacts.phone}`,
         }
       : null,
-    contacts?.whatsapp
+    fs.whatsapp.custom
       ? {
           key: 'whatsapp',
           icon: 'sicon-whatsapp',
-          label: t('blocks.footer.whatsapp', 'WhatsApp'),
-          value: contacts.whatsapp,
-          href: whatsappHref(contacts.whatsapp),
+          label: fs.whatsapp.label,
+          value: fs.whatsapp.display,
+          href: fs.whatsapp.url,
+        }
+      : contacts?.whatsapp
+        ? {
+            key: 'whatsapp',
+            icon: 'sicon-whatsapp',
+            label: t('blocks.footer.whatsapp', 'WhatsApp'),
+            value: contacts.whatsapp,
+            href: whatsappHref(contacts.whatsapp),
+          }
+        : null,
+    fs.supportEmail && fs.supportEmail !== contacts?.email
+      ? {
+          key: 'support-email',
+          icon: 'sicon-mail-letter',
+          label: t('blocks.footer.support_email', en ? 'Support email' : 'بريد الدعم'),
+          value: fs.supportEmail,
+          href: `mailto:${fs.supportEmail}`,
         }
       : null,
   ].filter((row): row is NonNullable<typeof row> => row !== null);
 
-  if (!rows.length) return null;
+  if (!rows.length && !fs.supportHours && !fs.supportNote) return null;
 
   return (
     <div className="account-sheet__list account-sheet__contacts">
@@ -316,6 +344,35 @@ function ContactsList() {
           </a>
         );
       })}
+      {fs.supportHours && (
+        <div className="account-sheet__contact-item" data-testid="account-sheet-support-hours">
+          <span className="account-sheet__contact-text">
+            <span className="account-sheet__contact-label">
+              {t('blocks.footer.support_hours', en ? 'Support hours' : 'ساعات الدعم')}
+            </span>
+            <span className="account-sheet__contact-value">{fs.supportHours}</span>
+          </span>
+          <svg
+            className="account-sheet__contact-svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 2" />
+          </svg>
+        </div>
+      )}
+      {fs.supportNote && (
+        <div
+          className="account-sheet__contact-item account-sheet__contact-item--note"
+          data-testid="account-sheet-support-note"
+        >
+          <span className="account-sheet__contact-note">{fs.supportNote}</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -333,8 +390,10 @@ function ContactsList() {
  * {@link MobileBottomBar}. Styling: `04-components/mobile-account-sheet.scss`.
  */
 export function MobileAccountSheet({ open, onClose, onOpenImportantLinks }: MobileAccountSheetProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const { isLoggedIn } = useUser();
+  const { theme } = useTwilight();
+  const fs = readFooterSettings(theme?.settings as Record<string, unknown> | undefined, locale);
 
   useCloseOnDesktop(open, onClose);
 
@@ -369,8 +428,12 @@ export function MobileAccountSheet({ open, onClose, onOpenImportantLinks }: Mobi
         onClick={closeOnLink}
       >
         {isLoggedIn ? <UserMenuCard open={open} /> : <LoginCard onClose={onClose} />}
-        <SettingsList onClose={onClose} onOpenImportantLinks={onOpenImportantLinks} />
-        <ContactsList />
+        <SettingsList
+          onClose={onClose}
+          onOpenImportantLinks={onOpenImportantLinks}
+          showImportantLinks={fs.show.links}
+        />
+        {fs.show.contact && <ContactsList fs={fs} />}
         <Suspense fallback={null}>
           <Footer inSheet />
         </Suspense>

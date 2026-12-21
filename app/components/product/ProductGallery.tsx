@@ -14,6 +14,14 @@ import { ProductMetadata } from './ProductMetadata';
 
 export interface ProductGalleryProps {
   product: Product;
+  /** `kamui_pdp_show_share` — the share button on the mobile image bar. */
+  showShare?: boolean;
+  /** `kamui_pdp_show_wishlist` — the wishlist button on the mobile image bar. */
+  showWishlist?: boolean;
+  /** `kamui_pdp_show_specs` — the desktop copy of the metadata / specs block. */
+  showSpecs?: boolean;
+  /** `imageZoom` — hover magnifier on the slide images (mouse only). */
+  imageZoom?: boolean;
 }
 
 type GalleryMedia = { url: string; type: 'image' | 'video' | '3d-image' };
@@ -70,10 +78,22 @@ function sliderObjectFit(raw: unknown): ObjectFit {
  *    puts `object-${fit}` in `className`, but `<Image>` appends its own
  *    `object-cover` default after it, and `.object-cover` comes later in the CSS,
  *    so `contain` (the declared default) never applied and photos were cropped.
+ *  - the `imageZoom` setting (declared in `twilight.json`, never read upstream)
+ *    turns on a hover magnifier: the slide follows the pointer through the
+ *    `--zoom-x` / `--zoom-y` variables (`kamui-settings-product.scss`). Mouse
+ *    pointers only, so a tap still opens the lightbox.
+ *  - the Theme Editor can hide the mobile bar's share / wishlist buttons and the
+ *    specs block below the slider.
  *
  * Upgrade notes: `FORKS.md`.
  */
-export function ProductGallery({ product }: ProductGalleryProps) {
+export function ProductGallery({
+  product,
+  showShare = true,
+  showWishlist = true,
+  showSpecs = true,
+  imageZoom = false,
+}: ProductGalleryProps) {
   const { t } = useTranslation();
   const wishlist = useWishlist();
   const { theme } = useTwilight();
@@ -145,7 +165,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
     // too, visually shifting the whole gallery down 96px while the content
     // after it (ProductDetails' title / tags) still flowed right where the
     // gallery would have sat unshifted — the two rendered on top of each other.
-    <div className={galleryClassName(product, images[0])}>
+    <div className={galleryClassName(product, images[0], imageZoom)}>
       {/* Mobile: a floating bar over the top of the image — back on one side,
           wishlist + share on the other. Hidden until hydrated, then slides
           down into place instead of popping in wherever the page happens to
@@ -165,20 +185,24 @@ export function ProductGallery({ product }: ProductGalleryProps) {
         {/* Waits for the slider itself (`sliderReady`, not just `hydrated`) so
             it doesn't slide in while the images underneath are still loading. */}
         <div className={`product-gallery__bar-actions${sliderReady ? ' is-visible' : ''}`}>
-          <button
-            type="button"
-            className={`product-gallery__bar-btn btn--wishlist ${wishlist.has(Number(product.id)) ? 'is-added' : 'not-added'}`}
-            data-id={product.id}
-            onClick={() => window.salla?.wishlist?.toggle?.(product.id)}
-            aria-label={t('pages.products.add_to_wishlist', 'Add to wishlist')}
-            aria-pressed={wishlist.has(Number(product.id))}
-          >
-            <i className="sicon-heart" aria-hidden="true" />
-          </button>
-          <SallaSocialShare
-            className="product-gallery__bar-btn"
-            aria-label={t('blocks.header.share', 'Share')}
-          />
+          {showWishlist && (
+            <button
+              type="button"
+              className={`product-gallery__bar-btn btn--wishlist ${wishlist.has(Number(product.id)) ? 'is-added' : 'not-added'}`}
+              data-id={product.id}
+              onClick={() => window.salla?.wishlist?.toggle?.(product.id)}
+              aria-label={t('pages.products.add_to_wishlist', 'Add to wishlist')}
+              aria-pressed={wishlist.has(Number(product.id))}
+            >
+              <i className="sicon-heart" aria-hidden="true" />
+            </button>
+          )}
+          {showShare && (
+            <SallaSocialShare
+              className="product-gallery__bar-btn"
+              aria-label={t('blocks.header.share', 'Share')}
+            />
+          )}
         </div>
       </div>
 
@@ -222,6 +246,7 @@ export function ProductGallery({ product }: ProductGalleryProps) {
               objectFit={objectFit}
               lightboxReady={lightboxReady}
               onNativeOpen={openNativeGallery}
+              zoom={imageZoom}
             />
           ))}
         </div>
@@ -267,17 +292,22 @@ export function ProductGallery({ product }: ProductGalleryProps) {
           `<SallaMetadata>` instances (each its own async spec fetch, its own
           MutationObserver, its own click listener) for the rest of the page's
           life on every load. */}
-      {product.has_metadata && (!hydrated || !isMobile) && (
+      {product.has_metadata && showSpecs && (!hydrated || !isMobile) && (
         <ProductMetadata className="mt-8 hidden md:block" />
       )}
     </div>
   );
 }
 
-function galleryClassName(product: Product, first: ProductImage | undefined): string {
+function galleryClassName(
+  product: Product,
+  first: ProductImage | undefined,
+  imageZoom = false
+): string {
   return [
     'product-gallery',
     first?.three_d_image_url && 'product-gallery--model',
+    imageZoom && 'product-gallery--zoom',
     'sidebar relative md:top-24 w-full md:!w-2/4 rtl:ml-8 ltr:mr-8 pb-8 md:pb-16 overflow-hidden shrink-0',
     !product.has_metadata && 'md:sticky',
   ]
@@ -310,6 +340,7 @@ function ImageSlide({
   objectFit,
   lightboxReady,
   onNativeOpen,
+  zoom = false,
 }: {
   image: ProductImage;
   product: Product;
@@ -317,6 +348,7 @@ function ImageSlide({
   objectFit: 'cover' | 'contain';
   lightboxReady: RefObject<boolean>;
   onNativeOpen: (image: ProductImage) => boolean;
+  zoom?: boolean;
 }) {
   const [loaded, setLoaded] = useState(false);
 
@@ -361,6 +393,19 @@ function ImageSlide({
       }}
       aria-label={product.name}
       className={`swiper-slide magnify-wrapper homeslider__slide ${image.video_url ? 'video-entry' : ''}`}
+      // `imageZoom`: the magnified image follows a mouse pointer (CSS variables only).
+      onPointerMove={
+        zoom && !image.video_url
+          ? (event) => {
+              if (event.pointerType !== 'mouse') return;
+              const box = event.currentTarget.getBoundingClientRect();
+              const x = ((event.clientX - box.left) / Math.max(1, box.width)) * 100;
+              const y = ((event.clientY - box.top) / Math.max(1, box.height)) * 100;
+              event.currentTarget.style.setProperty('--zoom-x', `${x}%`);
+              event.currentTarget.style.setProperty('--zoom-y', `${y}%`);
+            }
+          : undefined
+      }
     >
       <div className={`w-full ${loaded ? '' : 'aspect-square bg-gray-100 animate-pulse'}`}>
         <Image

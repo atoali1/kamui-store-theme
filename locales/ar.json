@@ -93,5 +93,9 @@
   "blocks.order_options.subtitle": "اختر من الخيارات المتاحة.",
   "blocks.order_options.continue": "متابعة",
   "blocks.order_options.total": "الإجمالي",
-  "blocks.order_options.required_message": "يرجى تعبئة الحقول المطلوبة"
+  "blocks.order_options.required_message": "يرجى تعبئة الحقول المطلوبة",
+  "kamui.hero.badge": "كاموي ستور • باونتي راش",
+  "kamui.hero.title": "حسابات باونتي راش بمستوى أسطوري",
+  "kamui.hero.subtitle": "حسابات جواهر وإكستريم مضمونة للأندرويد والآيفون بتسليم فوري وتصميم يليق بالمحترفين.",
+  "kamui.hero.cta": "تصفّح الحسابات"
 }

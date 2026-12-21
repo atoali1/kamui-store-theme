@@ -1,0 +1,1131 @@
+/* =========================================================================
+   Kamui Store — Dedicated Mobile-First Experience Architecture
+   Purpose-built for 320px, 360px, 375px, 390px, 412px, 430px & 768px (tablet).
+   Never scaled-down desktop: intentional mobile density, ergonomics & hierarchy.
+   ========================================================================= */
+
+/* =========================================================================
+   1. MOBILE PDP QUICK SPECS & EXPANDABLE ACCORDIONS (Base + Desktop >= 1024px)
+   ========================================================================= */
+.kamui-pdp__quick-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-block: 0.15rem 0.25rem;
+}
+
+.kamui-pdp__quick-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f8f9fc 0%, #f1f4f9 100%);
+  border: 1px solid rgba(203, 213, 225, 0.85);
+  min-width: 0;
+}
+
+.kamui-pdp__quick-chip-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: rgba(185, 28, 28, 0.08);
+  border: 1px solid rgba(185, 28, 28, 0.16);
+  color: var(--kamui-crimson, #b91c1c);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 900;
+
+  img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    display: block;
+  }
+}
+
+.kamui-pdp__quick-chip-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.kamui-pdp__quick-chip-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--kamui-slate, #475569);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kamui-pdp__quick-chip-val {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: var(--kamui-charcoal, #111827);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Expandable Accordion Primitive (collapsed by default on <1024px, always open on >=1024px) */
+.kamui-pdp-accordion__trigger {
+  width: 100%;
+  min-height: 50px;
+  padding: 0.8rem 1rem;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--kamui-charcoal, #111827);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(185, 28, 28, 0.05);
+    outline: none;
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--kamui-crimson, #b91c1c);
+  }
+}
+
+.kamui-pdp-accordion__trigger-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.kamui-pdp-accordion__title {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: inherit;
+  line-height: 1.3;
+}
+
+.kamui-pdp-accordion__meta {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(185, 28, 28, 0.09);
+  color: var(--kamui-crimson, #b91c1c);
+  white-space: nowrap;
+}
+
+.kamui-pdp-accordion__chevron {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--kamui-slate, #475569);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
+}
+
+.kamui-pdp-accordion.is-open .kamui-pdp-accordion__chevron {
+  transform: rotate(180deg);
+  color: var(--kamui-crimson, #b91c1c);
+}
+
+.kamui-pdp-collapsible__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &.is-open {
+    grid-template-rows: 1fr;
+  }
+}
+
+.kamui-pdp-collapsible__inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Desktop (>=1024px): keep all secondary PDP sections permanently open & header-seamless */
+@media (min-width: 1024px) {
+  .kamui-pdp__quick-specs {
+    display: none;
+  }
+
+  .kamui-pdp-accordion__trigger {
+    display: none;
+  }
+
+  .kamui-pdp-collapsible__body,
+  .kamui-pdp-collapsible__body:not(.is-open) {
+    display: block;
+    grid-template-rows: 1fr;
+  }
+
+  .kamui-pdp-collapsible__inner {
+    overflow: visible;
+  }
+}
+
+/* Mobile & Tablet (<1024px): accordion shell refinement */
+@media (max-width: 1023.98px) {
+  .kamui-pdp-accordion.kamui-specs-card,
+  .kamui-pdp-accordion.kamui-char-collection,
+  .kamui-pdp-accordion.kamui-instructions {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .kamui-pdp-accordion.kamui-specs-card .kamui-specs-card__title,
+  .kamui-pdp-accordion.kamui-char-collection .kamui-char-collection__head,
+  .kamui-pdp-accordion.kamui-instructions .kamui-instructions__head {
+    display: none;
+  }
+
+  .kamui-pdp-accordion__content {
+    padding: 0 0.95rem;
+  }
+
+  .kamui-pdp-accordion.is-open .kamui-pdp-accordion__trigger {
+    border-bottom: 1px solid rgba(226, 232, 240, 0.85);
+    border-radius: 0;
+  }
+
+  .kamui-pdp-accordion.is-open .kamui-pdp-accordion__content {
+    padding: 0.85rem 0.95rem 1rem;
+  }
+
+  .kamui-pdp-accordion.kamui-char-collection {
+    margin-top: 1.15rem;
+    border-radius: 18px;
+  }
+
+  .kamui-pdp-accordion.kamui-specs-card {
+    border-radius: 18px;
+  }
+
+  .kamui-pdp-accordion.kamui-instructions {
+    margin-top: 0.25rem;
+    border-radius: 16px;
+  }
+}
+
+/* Dark theme polarity for mobile PDP quick-specs & accordions */
+html.dark,
+[data-kamui-theme='dark'] {
+  .kamui-pdp__quick-chip {
+    background: linear-gradient(135deg, rgba(24, 24, 30, 0.96) 0%, rgba(17, 17, 22, 0.98) 100%);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .kamui-pdp__quick-chip-icon {
+    background: rgba(220, 38, 38, 0.16);
+    border-color: rgba(220, 38, 38, 0.3);
+    color: #fca5a5;
+  }
+
+  .kamui-pdp__quick-chip-label {
+    color: #9ca3af;
+  }
+
+  .kamui-pdp__quick-chip-val {
+    color: #f8fafc;
+  }
+
+  .kamui-pdp-accordion__trigger {
+    color: #f8fafc;
+
+    &:hover,
+    &:focus-visible {
+      background: rgba(220, 38, 38, 0.1);
+    }
+  }
+
+  .kamui-pdp-accordion__meta {
+    background: rgba(220, 38, 38, 0.2);
+    color: #fca5a5;
+  }
+
+  .kamui-pdp-accordion__chevron {
+    color: #9ca3af;
+  }
+
+  .kamui-pdp-accordion.is-open .kamui-pdp-accordion__trigger {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .kamui-stage--dark-fallback .kamui-stage__backdrop {
+    background:
+      radial-gradient(ellipse 74% 88% at 50% 0%, rgba(220, 38, 38, 0.22) 0%, rgba(185, 28, 28, 0.08) 46%, transparent 74%),
+      radial-gradient(ellipse 55% 65% at 85% 25%, rgba(255, 255, 255, 0.04) 0%, transparent 65%),
+      linear-gradient(180deg, #141419 0%, #0e0e12 62%, rgba(11, 11, 15, 0) 100%);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-inline: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .kamui-stage--dark-fallback .kamui-stage__fade {
+    background: linear-gradient(
+      180deg,
+      rgba(11, 11, 15, 0) 0%,
+      rgba(11, 11, 15, 0.65) 58%,
+      rgba(11, 11, 15, 0.98) 100%
+    );
+  }
+
+  .kamui-stage--dark-fallback .kamui-stage__kicker {
+    background: rgba(220, 38, 38, 0.16);
+    border-color: rgba(248, 113, 113, 0.34);
+    color: #fca5a5;
+  }
+
+  .kamui-stage--dark-fallback .kamui-stage__heading {
+    color: #f8fafc;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .kamui-stage--dark-fallback .kamui-stage__sub {
+    color: #9ca3af;
+  }
+}
+
+/* =========================================================================
+   2. TABLET EX CHARACTER GALLERY (640px – 1023px)
+   ========================================================================= */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .kamui-ex-carousel__viewport {
+    gap: 14px;
+  }
+
+  .kamui-ex-card {
+    flex: 0 0 210px;
+    width: 210px;
+    max-width: 225px;
+    aspect-ratio: 4 / 4.55;
+    border-radius: 18px;
+  }
+
+  .kamui-ex-card__stage {
+    padding: 0.85rem 0.75rem 0.35rem;
+  }
+
+  .kamui-ex-card__caption {
+    padding: 0.5rem 0.65rem 0.7rem;
+  }
+
+  .kamui-ex-card__name {
+    font-size: 0.88rem;
+  }
+
+  .kamui-ex-card__pill {
+    top: 10px;
+    inset-inline-end: 10px;
+    padding: 3px 9px;
+    font-size: 0.68rem;
+  }
+
+  .kamui-rail__slide {
+    flex: 0 0 calc((100% - 16px) / 2.35);
+    min-width: 220px;
+  }
+}
+
+/* =========================================================================
+   3. MOBILE CONTAINER & SECTION RHYTHM (<768px)
+   ========================================================================= */
+@media (max-width: 767.98px) {
+  .kamui-home,
+  .kamui-catalog,
+  .kamui-pdp {
+    overflow-x: clip;
+  }
+
+  .kamui-container,
+  .kamui-header__frame {
+    padding-inline: 14px;
+  }
+
+  .kamui-home {
+    gap: 1.35rem;
+    padding-top: 0.65rem;
+    padding-bottom: 2.25rem;
+  }
+
+  .kamui-stage__backdrop {
+    min-height: 138px;
+    padding: 1.05rem 0.9rem 3.25rem;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .kamui-stage--compact .kamui-stage__backdrop {
+    min-height: 118px;
+    padding: 0.95rem 0.9rem 2.75rem;
+  }
+
+  .kamui-stage__heading {
+    font-size: 1.24rem;
+  }
+
+  .kamui-stage__sub {
+    font-size: 0.78rem;
+  }
+
+  .kamui-stage__overlap {
+    margin-top: -2.4rem;
+  }
+
+  .kamui-stage--compact .kamui-stage__overlap {
+    margin-top: -2rem;
+  }
+
+  .kamui-stage--has-art .kamui-stage__overlap {
+    margin-top: -2.5rem;
+  }
+
+  .kamui-stage--has-art.kamui-stage--compact .kamui-stage__overlap {
+    margin-top: -2.15rem;
+  }
+}
+
+@media (max-width: 430.98px) {
+  .kamui-stage--has-art .kamui-stage__overlap {
+    margin-top: -1.75rem;
+  }
+
+  .kamui-stage--has-art.kamui-stage--compact .kamui-stage__overlap {
+    margin-top: -1.5rem;
+  }
+}
+
+@media (max-width: 375.98px) {
+  .kamui-container,
+  .kamui-header__frame {
+    padding-inline: 12px;
+  }
+}
+
+/* =========================================================================
+   4. MOBILE HEADER, HERO, CATEGORY ROWS, EX GALLERY, PRODUCT RAILS,
+      CATALOG & PDP (<640px)
+   ========================================================================= */
+@media (max-width: 639.98px) {
+  /* --- Compact Announcement Bar --- */
+  .kamui-announcement {
+    min-height: 32px;
+  }
+
+  .kamui-announcement__inner {
+    min-height: 32px;
+    padding: 4px 36px 4px 36px;
+  }
+
+  .kamui-announcement__link {
+    font-size: 0.72rem;
+    gap: 0.35rem;
+  }
+
+  .kamui-announcement__badge {
+    width: 19px;
+    height: 19px;
+  }
+
+  .kamui-announcement__close {
+    width: 24px;
+    height: 24px;
+    inset-inline-end: 8px;
+  }
+
+  /* --- Compact 54px Floating Rounded Glass Mobile Header --- */
+  .kamui-header.site-header--home {
+    .site-header__bar-outer {
+      min-height: 64px;
+      height: 64px;
+    }
+
+    .site-header__bar {
+      padding-block: 0;
+    }
+
+    .site-header__bar.is-scrolled {
+      padding-block: 0;
+    }
+
+    .site-header__bar-inner.kamui-header__glass {
+      margin-top: 6px;
+      min-height: 54px;
+      height: 54px;
+      padding: 0 10px;
+      border-radius: 16px;
+      gap: 0.35rem;
+    }
+
+    .site-header__bar.is-scrolled .site-header__bar-inner.kamui-header__glass {
+      min-height: 52px;
+      height: 52px;
+      padding: 0 10px;
+    }
+
+    /* Menu pill: compact with label on >=360px (overrides 420px hide rule) */
+    .site-header__nav-toggle button.kamui-menu-btn {
+      display: inline-flex;
+      width: auto;
+      height: 38px;
+      padding-inline: 0.58rem 0.68rem;
+      gap: 0.36rem;
+      font-size: 0.76rem;
+    }
+
+    .kamui-menu-btn__label {
+      display: inline;
+    }
+
+    /* Centered brand logo */
+    .site-header__brand {
+      gap: 0.42rem;
+    }
+
+    .site-header__brand img.kamui-brand__logo {
+      width: 30px;
+      height: 30px;
+      max-width: 30px;
+      border-radius: 9px;
+    }
+
+    .kamui-brand__name {
+      font-size: 0.86rem;
+      letter-spacing: 0.04em;
+    }
+
+    .kamui-brand__sub {
+      font-size: 0.66rem;
+    }
+
+    /* Compact Search + Cart on left; hide desktop account & theme toggle (live inside drawer) */
+    .site-header__actions {
+      gap: 0.18rem;
+
+      .header-action {
+        width: 38px;
+        height: 38px;
+      }
+
+      salla-user-menu,
+      .site-header__user,
+      .kamui-theme-toggle,
+      .site-header__theme-toggle,
+      [data-kamui-theme-toggle] {
+        display: none !important;
+      }
+    }
+  }
+
+  /* --- Crisp Mobile Hero Composition --- */
+  .kamui-hero {
+    min-height: 215px;
+    border-radius: 18px;
+  }
+
+  .kamui-hero__content {
+    padding: 0.95rem 0.95rem 1.05rem;
+    gap: 0.4rem;
+  }
+
+  .kamui-hero__kicker {
+    padding: 0.22rem 0.65rem;
+    font-size: 0.66rem;
+  }
+
+  .kamui-hero__title {
+    font-size: 1.28rem;
+    line-height: 1.18;
+  }
+
+  .kamui-hero__subtitle {
+    font-size: 0.78rem;
+    line-height: 1.48;
+    max-width: 24ch;
+  }
+
+  .kamui-hero__cta-anchor {
+    inset-inline-start: 0;
+    bottom: 0;
+    margin-top: 0.3rem;
+  }
+
+  .kamui-hero__cta {
+    min-height: 44px;
+    padding: 0.55rem 1.15rem;
+    font-size: 0.82rem;
+    gap: 0.45rem;
+  }
+
+  /* --- Category Poster Rows: 2-col Gems / Gems+EX & 3-col EX Tiers --- */
+  .kamui-poster-grid--cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kamui-poster-grid--cols-2 .kamui-poster-card {
+    border-radius: 16px;
+  }
+
+  .kamui-poster-grid--cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .kamui-poster-grid--cols-3 .kamui-poster-card {
+    border-radius: 14px;
+  }
+
+  /* --- CRITICAL: Mobile EX Character Gallery (3 Complete Tiles + 4th Peeking) --- */
+  .kamui-ex-carousel__viewport {
+    gap: 10px;
+    padding-inline: 2px;
+    padding-block: 0.45rem 0.75rem;
+    scroll-snap-type: x proximity;
+  }
+
+  .kamui-ex-card {
+    flex: 0 0 calc((100% - 24px) / 3.22);
+    width: auto;
+    min-width: 96px;
+    max-width: 122px;
+    aspect-ratio: 4 / 4.75;
+    border-radius: 14px;
+    padding: 0;
+    box-shadow: 0 10px 22px -14px rgba(15, 23, 42, 0.22);
+  }
+
+  .kamui-ex-card__stage {
+    padding: 0;
+  }
+
+  .kamui-ex-card__img {
+    padding: 6px 6px 2px;
+    box-sizing: border-box;
+    filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16));
+  }
+
+  .kamui-ex-card__caption {
+    padding: 0;
+  }
+
+  .kamui-ex-card__name {
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1.25;
+    padding: 4px 4px 6px;
+  }
+
+  .kamui-ex-card__pill {
+    font-size: 0.56rem;
+    padding: 0.1rem 0.36rem;
+    top: 5px;
+    inset-inline-end: 5px;
+    border-width: 1px;
+    letter-spacing: 0.04em;
+  }
+
+  .kamui-carousel-btn {
+    width: 34px;
+    height: 34px;
+    top: 44%;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.26);
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  html.dark .kamui-carousel-btn,
+  [data-kamui-theme='dark'] .kamui-carousel-btn {
+    background: rgba(18, 18, 24, 0.86);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.55);
+  }
+
+  .kamui-carousel-btn--prev {
+    inset-inline-start: 4px;
+  }
+
+  .kamui-carousel-btn--next {
+    inset-inline-end: 4px;
+  }
+
+  .kamui-ex-progress {
+    margin-top: 0.55rem;
+    gap: 0.6rem;
+  }
+
+  .kamui-ex-progress__track {
+    height: 6px;
+  }
+
+  .kamui-ex-progress__counter {
+    min-width: 52px;
+    padding: 0.18rem 0.55rem;
+    font-size: 0.72rem;
+  }
+
+  /* --- CRITICAL: Mobile Product Carousels (2 Complete Cards + 3rd Peeking) --- */
+  .kamui-rail {
+    padding-block: 0.15rem 0.35rem;
+  }
+
+  .kamui-rail__head {
+    margin-bottom: 0.72rem;
+    gap: 0.5rem;
+  }
+
+  .kamui-rail__title-wrap {
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .kamui-rail__accent-bar {
+    width: 4px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .kamui-rail__title {
+    font-size: 1.04rem;
+    line-height: 1.25;
+  }
+
+  .kamui-rail__controls {
+    gap: 0.32rem;
+  }
+
+  .kamui-rail__all-link {
+    min-height: 34px;
+    padding: 0.25rem 0.68rem;
+    font-size: 0.74rem;
+  }
+
+  .kamui-rail__nav-btn {
+    width: 34px;
+    height: 34px;
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
+
+  .kamui-rail__track {
+    gap: 10px;
+    padding-block: 0.2rem 0.55rem;
+  }
+
+  .kamui-rail__slide {
+    flex: 0 0 calc((100% - 14px) / 2.18);
+    min-width: 152px;
+    max-width: 195px;
+  }
+
+  /* --- Compact, High-Legibility Mobile Product Cards (Rails + 2-Col Catalog) --- */
+  .kamui-dev-card {
+    border-radius: 16px;
+  }
+
+  .kamui-dev-card__badge {
+    top: 7px;
+    inset-inline-start: 7px;
+    padding: 0.16rem 0.48rem;
+    font-size: 0.63rem;
+  }
+
+  .kamui-dev-card__os-tag {
+    top: 7px;
+    inset-inline-end: 7px;
+    padding: 0.16rem 0.46rem;
+    font-size: 0.63rem;
+  }
+
+  .kamui-quickpeek-trigger {
+    top: auto;
+    bottom: 8px;
+    inset-inline-start: auto;
+    inset-inline-end: 8px;
+    height: auto;
+    min-height: 30px;
+    padding: 0.24rem 0.58rem;
+    font-size: 0.68rem;
+    line-height: 1.2;
+  }
+
+  .kamui-dev-card__body {
+    padding: 0.65rem 0.68rem 0.72rem;
+    gap: 0.42rem;
+  }
+
+  .kamui-dev-card__title {
+    font-size: 0.82rem;
+    line-height: 1.38;
+    min-height: 2.75em;
+  }
+
+  .kamui-card-specs {
+    gap: 0.24rem;
+  }
+
+  .kamui-card-specs span {
+    font-size: 0.66rem;
+    padding: 0.14rem 0.38rem;
+    border-radius: 6px;
+    gap: 0.2rem;
+  }
+
+  .kamui-spec-chip__icon {
+    width: 12px;
+    height: 12px;
+  }
+
+  .kamui-dev-card__price-row {
+    gap: 0.35rem;
+  }
+
+  .kamui-dev-card__price {
+    font-size: 0.96rem;
+  }
+
+  .kamui-dev-card__currency {
+    font-size: 0.74rem;
+  }
+
+  .kamui-dev-card__old-price {
+    font-size: 0.72rem;
+  }
+
+  .kamui-dev-card__footer {
+    gap: 0.36rem;
+    padding-top: 0.25rem;
+  }
+
+  .kamui-dev-card__btn {
+    min-height: 38px;
+    height: 38px;
+    font-size: 0.78rem;
+    padding: 0.42rem 0.65rem;
+    white-space: nowrap;
+  }
+
+  .kamui-dev-card__wish,
+  .kamui-dev-card__fav {
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  /* --- Mobile Catalog 2-Column Grid --- */
+  .kamui-catalog {
+    padding-top: 0.7rem;
+    padding-bottom: 3rem;
+  }
+
+  .kamui-catalog__hero {
+    padding: 0.95rem;
+    border-radius: 18px;
+    gap: 0.85rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .kamui-catalog__search-wrap {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .kamui-catalog__search {
+    height: 44px;
+    font-size: 16px; /* Prevents iOS Safari auto-zoom on focus */
+  }
+
+  .kamui-search-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .kamui-search-chip {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0.2rem 0.68rem;
+    font-size: 0.74rem;
+  }
+
+  .kamui-catalog-grid--grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  /* --- Mobile Search Overlay (Comfortable Viewport Sheet + Anti-Zoom 16px Input) --- */
+  .kamui-search-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 255;
+  }
+
+  .kamui-search-panel {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    inset-inline: 8px;
+    max-height: 86dvh;
+    display: flex;
+    flex-direction: column;
+    border-radius: 18px;
+  }
+
+  .kamui-search-panel__bar {
+    padding: 0.65rem 0.75rem;
+    gap: 0.45rem;
+    flex-shrink: 0;
+  }
+
+  .kamui-search-panel__input {
+    font-size: 16px; /* Prevents iOS Safari auto-zoom */
+    height: 40px;
+  }
+
+  .kamui-search-panel__results {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+
+  .kamui-search-panel__list {
+    max-height: none;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* --- Mobile PDP Ergonomics --- */
+  .kamui-pdp {
+    padding-bottom: 5.5rem;
+  }
+
+  .kamui-breadcrumb {
+    display: none;
+  }
+
+  .kamui-pdp__main-media {
+    border-radius: 18px;
+  }
+
+  .kamui-pdp__fullscreen-btn {
+    bottom: 10px;
+    inset-inline-end: 10px;
+    padding: 0.36rem 0.72rem;
+    font-size: 0.72rem;
+  }
+
+  .kamui-pdp__thumbs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0.55rem;
+    margin-top: 0.65rem;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .kamui-pdp__thumb {
+    flex: 0 0 64px;
+    width: 64px;
+    height: 64px;
+    border-radius: 13px;
+  }
+
+  .kamui-pdp__buybox {
+    padding: 0.9rem;
+    border-radius: 18px;
+    gap: 0.6rem;
+  }
+
+  .kamui-pdp__title {
+    font-size: 1.24rem;
+    line-height: 1.32;
+  }
+
+  .kamui-pdp__subtitle {
+    font-size: 0.84rem;
+  }
+
+  .kamui-pdp__price-box {
+    padding: 0.55rem 0.78rem;
+    border-radius: 14px;
+  }
+
+  .kamui-pdp__price {
+    font-size: 1.55rem;
+  }
+
+  .kamui-platform-variants {
+    gap: 0.5rem;
+  }
+
+  .kamui-variant-btn {
+    padding: 0.65rem 0.75rem;
+    border-radius: 14px;
+  }
+
+  .kamui-variant-btn__title {
+    font-size: 0.84rem;
+  }
+
+  .kamui-select-field {
+    font-size: 16px; /* Prevents iOS Safari zoom on select */
+  }
+
+  .kamui-pdp__buy-btn {
+    height: 48px;
+    font-size: 0.92rem;
+    padding-inline: 1rem;
+  }
+
+  .kamui-pdp__wish-btn {
+    flex: 0 0 48px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .kamui-pdp__trust-strip {
+    gap: 0.35rem;
+  }
+
+  .kamui-pdp__trust-pill,
+  .kamui-pdp__trust-strip > span,
+  .kamui-pdp__trust-strip > div {
+    padding: 0.42rem 0.35rem;
+    font-size: 0.68rem;
+  }
+
+  .kamui-char-collection__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .kamui-char-collection__tile {
+    padding: 0.45rem 0.35rem;
+    border-radius: 13px;
+    font-size: 0.68rem;
+
+    img {
+      width: 62px;
+      height: 62px;
+    }
+  }
+}
+
+/* =========================================================================
+   5. ULTRA-COMPACT MOBILE REFINEMENTS (<=359px — e.g. 320x568 iPhone SE 1st Gen)
+   ========================================================================= */
+@media (max-width: 359.98px) {
+  /* Menu button becomes icon-only 42x42 so 320px never crowds the centered logo */
+  .kamui-header.site-header--home {
+    .site-header__nav-toggle button.kamui-menu-btn {
+      width: 42px;
+      height: 42px;
+      padding-inline: 0;
+      gap: 0;
+    }
+
+    .kamui-menu-btn__label {
+      display: none;
+    }
+
+    .kamui-brand__name {
+      font-size: 0.8rem;
+    }
+
+    .kamui-brand__sub {
+      font-size: 0.62rem;
+    }
+  }
+
+  /* EX Gallery: guarantee 3 full tiles + peek even at 320px */
+  .kamui-ex-carousel__viewport {
+    gap: 8px;
+  }
+
+  .kamui-ex-card {
+    flex: 0 0 calc((100% - 18px) / 3.16);
+    min-width: 84px;
+  }
+
+  /* Product Rails: guarantee 2 complete cards + peek even at 320px */
+  .kamui-rail__track {
+    gap: 8px;
+  }
+
+  .kamui-rail__slide {
+    flex: 0 0 calc((100% - 10px) / 2.08);
+    min-width: 136px;
+  }
+
+  .kamui-catalog-grid--grid {
+    gap: 8px;
+  }
+
+  .kamui-dev-card__body {
+    padding: 0.52rem 0.52rem 0.6rem;
+    gap: 0.34rem;
+  }
+
+  .kamui-dev-card__title {
+    font-size: 0.76rem;
+  }
+
+  /* Gracefully hide extra spec chips on <=359px to prevent wrap overflow */
+  .kamui-card-specs > span:nth-child(n + 3) {
+    display: none;
+  }
+
+  .kamui-dev-card__btn {
+    min-height: 36px;
+    height: 36px;
+    font-size: 0.72rem;
+    padding: 0.32rem 0.45rem;
+  }
+
+  .kamui-dev-card__wish,
+  .kamui-dev-card__fav {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* Reduced motion compliance for PDP accordions */
+@media (prefers-reduced-motion: reduce) {
+  .kamui-pdp-accordion__chevron,
+  .kamui-pdp-collapsible__body {
+    transition: none !important;
+  }
+}

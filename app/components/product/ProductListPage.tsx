@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } fro
 import { HookSlot } from '@salla.sa/twilight-theme-engine/hooks';
 import { useStore } from '@salla.sa/twilight-theme-engine/hooks/useStore';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
-import { useNavigate, useLocation, useTwilight } from '@salla.sa/twilight-theme-engine/providers';
+import { useNavigate, useLocation } from '@salla.sa/twilight-theme-engine/providers';
 import { sortOptions, onSallaEvent } from '@salla.sa/twilight-theme-engine/utils';
 import {
   Breadcrumb,
@@ -22,11 +22,14 @@ import { product, parseNextPageToken } from '@salla.sa/twilight-theme-engine/api
 import type { ProductListLoaderData } from '@salla.sa/twilight-theme-engine/routes/product-listing';
 import type { Product } from '@salla.sa/twilight-theme-engine/types';
 import { ProductCard } from './ProductCard';
+import { KamuiDevCatalog } from '../catalog/KamuiDevCatalog';
 import { useAppliedFilters } from '@salla.sa/twilight-theme-engine/routes/product-listing';
 import type { ProductListFilters } from '@salla.sa/twilight-theme-engine/api/product';
 import { BlockHookSlot, BottomSheet } from '../common';
 import { useAppSafeAreaTop } from '../../hooks/useAppSafeAreaTop';
 import { useProductCardLayout } from '../../hooks/useProductCardLayout';
+import { useKamuiProductSettings } from '../../hooks/useKamuiProductSettings';
+import { listingAttrs } from '../../lib/theme/kamuiProductSettings';
 import { useScrollDirection } from '../../hooks/useScrollDirection';
 import { dispatchProductsFetched } from '../../lib/productsFetched';
 import {
@@ -193,6 +196,7 @@ function MobileStickyToolbar({ children }: { children: ReactNode }) {
 /** Filter show/hide (desktop toggle + mobile trigger) at the start, grid/list
  * switch + sort select at the end. */
 function CatalogToolbar({
+  minimal = false,
   showFilters,
   filtersHidden,
   onToggleFiltersHidden,
@@ -204,6 +208,9 @@ function CatalogToolbar({
   currentSortLabel,
   onSortChange,
 }: {
+  /** The merchant hid the toolbar (`kamui_listing_show_toolbar`): keep only the
+   * phone's filters button, the one way to reach the filters there. */
+  minimal?: boolean;
   showFilters: boolean;
   filtersHidden: '0' | '1';
   onToggleFiltersHidden: () => void;
@@ -216,6 +223,24 @@ function CatalogToolbar({
   onSortChange: (event: React.ChangeEvent<HTMLSelectElement>) => void;
 }) {
   const { t } = useTranslation();
+
+  if (minimal) {
+    if (!showFilters) return null;
+    return (
+      <div className="s-catalog-toolbar s-catalog-toolbar--minimal md:hidden">
+        <div className="s-catalog-toolbar__group s-catalog-toolbar__filters">
+          <button
+            type="button"
+            onClick={onOpenMobileFilters}
+            className="s-catalog-toolbar__filters-trigger"
+            aria-label={t('pages.categories.filters', 'Filters')}
+          >
+            <FilterHorizontalIcon aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="s-catalog-toolbar">
@@ -431,7 +456,6 @@ export function ProductListPage({
 }: ProductListLoaderData) {
   const { t } = useTranslation();
   const store = useStore();
-  const { theme } = useTwilight();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -441,16 +465,25 @@ export function ProductListPage({
   // The visitor's choice is kept per layout, so changing the setting applies
   // again, also live in the theme editor.
   const cardLayout = useProductCardLayout();
-  const [view, setView] = usePref<View>(
+  const { listing } = useKamuiProductSettings();
+  const [storedView, setView] = usePref<View>(
     `catalog-view-${cardLayout}`,
     ['grid', 'list'],
     cardLayout === 'horizontal' ? 'list' : 'grid'
   );
-  const [filtersHidden, setFiltersHidden] = usePref<'0' | '1'>(
+  const [storedFiltersHidden, setFiltersHidden] = usePref<'0' | '1'>(
     'catalog-filters-hidden',
     ['0', '1'],
     '0'
   );
+  // With the toolbar hidden (`kamui_listing_show_toolbar`) the visitor can't
+  // switch the view or collapse the filters, so the merchant's defaults apply.
+  const view: View = listing.showToolbar
+    ? storedView
+    : cardLayout === 'horizontal'
+      ? 'list'
+      : 'grid';
+  const filtersHidden: '0' | '1' = listing.showToolbar ? storedFiltersHidden : '0';
 
   const showFilters = !!(query.filters && store?.settings?.product?.filters);
   const filtersVisible = showFilters && filtersHidden === '0';
@@ -527,13 +560,27 @@ export function ProductListPage({
   // Offers (and other filter-less lists) get the full row: 5 columns on desktop.
   const wideGridClass = !query.filters && view === 'grid' ? ' s-products-list-cols-5' : '';
 
+  // Local dev preview (`import.meta.env.DEV`, never tests or production): render the full
+  // OPBR 10-filter catalog so demo furniture items never appear while production keeps 100%
+  // native Salla `<SallaFilters>` + `useAppliedFilters` + `ItemsList`.
+  if (import.meta.env.DEV && import.meta.env.MODE !== 'test') {
+    return (
+      <KamuiDevCatalog
+        key={`${listKey}-${location.searchStr}`}
+        title={page.title || t('common.titles.products', 'حسابات باونتي راش')}
+        defaultOffers={source.type === 'offers'}
+      />
+    );
+  }
+
   return (
     <div
       key={listKey}
       className="container px-2.5 mb-10"
       data-source={isReorder ? 'reorder' : undefined}
+      {...listingAttrs(listing)}
     >
-      {theme?.settings?.product_index_show_breadcrumbs !== false && <Breadcrumb page={page} />}
+      {listing.showBreadcrumbs && <Breadcrumb page={page} />}
 
       <BrandHeader source={source} />
 
@@ -554,6 +601,7 @@ export function ProductListPage({
       {/* Toolbar — one bar: filter show/hide at the start, options at the end */}
       <MobileStickyToolbar>
         <CatalogToolbar
+          minimal={!listing.showToolbar}
           showFilters={showFilters}
           filtersHidden={filtersHidden}
           onToggleFiltersHidden={() => setFiltersHidden(filtersHidden === '1' ? '0' : '1')}

@@ -3,8 +3,62 @@ import { twilightReact } from '@salla.sa/twilight-theme-engine/vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import path from 'path';
 
+import type { Plugin } from 'vite';
+
+/**
+ * Dev-only middleware so Salla's `twilightMiddleware()` treats private LAN and
+ * Tailscale IPv4 hosts (`192.168.*`, `10.*`, `172.16-31.*`, `100.64-127.*`) the
+ * same as `localhost` for path-based `/dev-<store>` preview resolution.
+ * Production builds are completely unaffected (`apply: 'serve'`).
+ */
+const PRIVATE_IPV4_HOST_RE =
+  /^(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3})(?::(\d+))?$/;
+
+function kamuiNetworkDevHostPlugin(): Plugin {
+  const rewritePrivateHost = (req: {
+    headers: Record<string, string | string[] | undefined>;
+    rawHeaders?: string[];
+  }) => {
+    const rawHost = Array.isArray(req.headers.host) ? req.headers.host[0] : req.headers.host;
+    if (rawHost && PRIVATE_IPV4_HOST_RE.test(rawHost)) {
+      const port = rawHost.includes(':') ? rawHost.split(':')[1] : '5173';
+      const localHost = `localhost:${port}`;
+      req.headers['x-kamui-original-host'] = rawHost;
+      req.headers.host = localHost;
+      delete req.headers['x-forwarded-host'];
+      // Miniflare / Cloudflare workerd reads rawHeaders directly — keep them in sync!
+      if (Array.isArray(req.rawHeaders)) {
+        for (let i = 0; i < req.rawHeaders.length - 1; i += 2) {
+          const key = req.rawHeaders[i]?.toLowerCase();
+          if (key === 'host' || key === 'x-forwarded-host') {
+            req.rawHeaders[i + 1] = localHost;
+          }
+        }
+      }
+    }
+  };
+  return {
+    name: 'kamui-network-dev-host',
+    enforce: 'pre',
+    apply: 'serve',
+    configureServer(server) {
+      server.httpServer?.prependListener('request', (req) => rewritePrivateHost(req));
+      server.middlewares.use((req, _res, next) => {
+        rewritePrivateHost(req);
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig(async () => ({
+  server: {
+    host: '0.0.0.0',
+    port: 5173,
+    strictPort: false,
+  },
   plugins: [
+    kamuiNetworkDevHostPlugin(),
     // twilightReact() registers and configures the SSR runtime, so a theme
     // configures no server runtime of its own.
     ...(await twilightReact({

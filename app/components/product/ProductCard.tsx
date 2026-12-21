@@ -5,6 +5,8 @@ import { useWishlist } from '@salla.sa/twilight-theme-engine/hooks/useWishlist';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { registerNativeBookingHook } from '../../lib/nativeBooking';
 import { withImageFallback } from '../../lib/productImage';
+import { cardAttrs, discountPercent } from '../../lib/theme/kamuiProductSettings';
+import { useKamuiProductSettings } from '../../hooks/useKamuiProductSettings';
 import { WishlistHeartButton } from './WishlistHeartButton';
 
 type ProductCardProps = ComponentProps<typeof EngineProductCard>;
@@ -31,15 +33,35 @@ type ProductCardProps = ComponentProps<typeof EngineProductCard>;
  * (the engine `Image` renders nothing without a `src`).
  * Inside the Salla app, a booking product's "Book now" fires `mobile::booking.open`
  * instead of opening the booking page (`lib/nativeBooking.ts`).
+ *
+ * Theme Editor settings (`lib/theme/kamuiProductSettings.ts`), all appearance only:
+ *  - the card style / image fit / radius / price colour / discount badge / old
+ *    price reach the CSS as `data-kamui-*` attributes and `--kamui-price-color`
+ *    on this wrapper (`04-components/kamui-settings-product.scss`); a default
+ *    value adds nothing, so an unconfigured store renders exactly as before.
+ *  - `kamui_card_show_wishlist` off: no footer heart (the CSS hides the engine's
+ *    own heart on the list layout).
+ *  - `kamui_card_show_add_button` off: the engine card renders `withoutAddButton`;
+ *    the heart then gets a footer of its own at the end of the card content.
+ *  - `kamui_show_discount_percent` on: a "-N%" chip next to the sale price,
+ *    worked out from Salla's `regular_price` and `sale_price`.
  * Styling: `04-components/product.scss`.
  */
 export function ProductCard(props: ProductCardProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [footerEl, setFooterEl] = useState<HTMLElement | null>(null);
+  const [saleEl, setSaleEl] = useState<HTMLElement | null>(null);
+  const { card, price } = useKamuiProductSettings();
   const { product, isPlaceholder } = useMemo(
     () => withImageFallback(props.product),
     [props.product]
   );
+
+  // Only drop the add button the merchant switched off; a caller's own
+  // `withoutAddButton` keeps its old meaning (no footer at all).
+  const hideAdd = !card.showAddButton && !props.withoutAddButton;
+  const percent = price.showDiscountPercent ? discountPercent(props.product) : null;
+  const attrs = cardAttrs(card, price);
 
   useEffect(() => {
     registerNativeBookingHook();
@@ -53,35 +75,71 @@ export function ProductCard(props: ProductCardProps) {
         el.setAttribute('loader-position', 'center');
       });
 
+      setSaleEl(root.querySelector<HTMLElement>('.s-product-card-sale-price'));
+
+      if (hideAdd) {
+        // No engine footer: the heart goes at the end of the card content instead,
+        // for every layout (the list card's own heart lived in that footer too).
+        setFooterEl(root.querySelector<HTMLElement>('.s-product-card-content'));
+      }
+
       const vertical = root.querySelector<HTMLElement>('.s-product-card-vertical');
-      if (!vertical) return;
+      if (!vertical) {
+        if (!hideAdd) setFooterEl(null);
+        return;
+      }
 
       const originalWishlistBtn = vertical.querySelector<HTMLElement>(
         '.s-product-card-image .s-product-card-wishlist-btn'
       );
       if (originalWishlistBtn) originalWishlistBtn.style.display = 'none';
 
-      setFooterEl(vertical.querySelector<HTMLElement>('.s-product-card-content-footer'));
+      if (!hideAdd) {
+        setFooterEl(vertical.querySelector<HTMLElement>('.s-product-card-content-footer'));
+      }
     };
 
     sync();
     const observer = new MutationObserver(sync);
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
-  }, []);
+  }, [hideAdd]);
+
+  // List responses send the id as a numeric string; the wishlist holds numbers.
+  const wishlistButton = <FooterWishlistButton productId={Number(props.product.id)} />;
 
   return (
     <div
       ref={ref}
-      style={{ display: 'contents' }}
+      {...attrs}
+      style={{ display: 'contents', ...attrs.style }}
       data-image-placeholder={isPlaceholder ? 'true' : undefined}
+      data-kamui-preorder={props.product?.preorder?.label ? 'true' : undefined}
     >
-      <EngineProductCard {...props} product={product} />
+      <EngineProductCard
+        {...props}
+        product={product}
+        withoutAddButton={props.withoutAddButton || hideAdd}
+      />
       {footerEl &&
+        card.showWishlist &&
         createPortal(
-          // List responses send the id as a numeric string; the wishlist holds numbers.
-          <FooterWishlistButton productId={Number(props.product.id)} />,
+          hideAdd ? (
+            <div className="s-product-card-content-footer kamui-card-footer--wishlist">
+              {wishlistButton}
+            </div>
+          ) : (
+            wishlistButton
+          ),
           footerEl
+        )}
+      {saleEl &&
+        percent !== null &&
+        createPortal(
+          <span className="kamui-card-discount" aria-label={`-${percent}%`}>
+            <bdi dir="ltr">-{percent}%</bdi>
+          </span>,
+          saleEl
         )}
     </div>
   );

@@ -8,23 +8,45 @@ built with TanStack Start and Vite, rendered server-side in workerd via
 
 You need pnpm 10 and Node.js 22 (22.22.2 or later), 24 (24.15.0 or later) or 26+.
 
-Scaffold a new theme with the Salla CLI:
+On this Windows workspace, run the launcher from the project directory. It uses
+the workspace-local Node.js if present and starts a development server:
 
-```bash
-npx @salla.sa/cli@beta theme create
+```powershell
+.\dev.cmd
 ```
 
-Or work directly inside a copy of this package:
+To use a different port, run `.\dev.cmd --port 5174` and use that port in the
+preview URLs below.
+
+On a machine with the toolchain on `PATH`, install the locked dependencies and
+start the same server with the [official Salla CLI](https://docs.salla.dev/twilight/react/local-development/run-locally):
 
 ```bash
-pnpm install
-pnpm dev
+npm install -g @salla.sa/cli
+salla theme doctor
+pnpm install --frozen-lockfile
+salla theme dev --no-open
 ```
 
-Running `salla theme dev` writes a `.env` with `VITE_STORE_DOMAIN`
-(defaults to the demo store), which points the dev server at your store's data,
-and `VITE_TWILIGHT_URL`, the fallback twilight SDK build used only when the
-store's settings don't pin a release (`theme.twilight.version`).
+The CLI uses the public [Raed demo store](https://docs.salla.dev/twilight/react/local-development/link-a-store)
+(`VITE_STORE_DOMAIN=1510890315` in the ignored `.env`). Local development uses
+live demo data and works without a Salla account.
+
+If the first request shows **Store Unavailable**, reload after the dev server
+has started. The storefront needs an internet connection to fetch demo data
+from Salla.
+
+- [Arabic storefront](http://localhost:5173/ar?editor=off)
+- [English storefront](http://localhost:5173/en?editor=off)
+- [Local theme editor](http://localhost:5173/__twilight/editor)
+
+## Project structure
+
+- `app/` contains the storefront routes, React component overrides, hooks, and styles.
+- `locales/` contains the Arabic and English translations.
+- `twilight.json` defines the merchant settings and storefront components.
+- `tests/` contains the official starter's Vitest suite.
+- `pnpm-lock.yaml` records the resolved dependency versions.
 
 ## Scripts
 
