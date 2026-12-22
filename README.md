@@ -10,7 +10,7 @@
 | `INSTALL.md` | خطوات التثبيت والتفعيل |
 | `ROLLBACK.md` | التراجع |
 | `COMPATIBILITY.md` | تقرير التوافق والقيود |
-| `screenshots/` | لقطات المعاينة النهائية |
+| `screenshots/` | لقطات المعاينة (فاتح وداكن، كمبيوتر وجوال) ومقارنة مع التصميم الأصلي |
 | `src/` | المصدر (css/js مقسمة حسب الوحدة) |
 | `tools/build.mjs` | يبني `kamui.css` و`kamui.js` من `src/` |
 | `tools/publish-cdn.sh` | يرفع البناء إلى فرع `salla-direct-customization` ويطبع روابط jsDelivr |
