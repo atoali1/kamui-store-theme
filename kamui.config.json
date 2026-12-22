@@ -1,0 +1,48 @@
+{
+  "version": "1.0.0",
+  "assetBase": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui",
+  "whatsapp": {
+    "number": "966560569948",
+    "display": "+966 56 056 9948",
+    "message": "مرحباً متجر كاموي، أحتاج مساعدة بخصوص حساب"
+  },
+  "links": {
+    "products": "offers",
+    "offers": "offers",
+    "gemsAndroid": "حسابات-جواهر-للاندرويد/c869516291",
+    "gemsIphone": "حسابات-جواهر-للايفون/c1185620079",
+    "gemsAll": "حسابات-جواهر/c987540127",
+    "ex1to10": "حسابات-1-10-اكستريم/c635022831",
+    "ex11to20": "حسابات-11-20-اكسريم/c1099164649",
+    "ex21plus": "حسابات-21-اكستريم/c325585642",
+    "exAll": "جميع-حسابات-الاكستريم/c150951925",
+    "gemsExAndroid": "جواهر-مع-اكستريم/c1852705301",
+    "gemsExIphone": "جواهر-مع-اكستريم/c2099664497",
+    "rare": "حسابات-لقطه-ما-تتكرر/c623926618",
+    "tickets": "شحن-التيكتات-بارخص-الاسعار/c1292576576",
+    "custom": "خدمة-حسب-الطلب/c1466227269",
+    "followers": "حسابات-المتابعين/c94354244",
+    "search": "search?q="
+  },
+  "rails": {
+    "latest": { "source": "latest", "fallbackSource": "offers", "limit": 10, "viewAll": "offers" },
+    "featured": { "source": "sales", "productIds": [], "fallbackSource": "offers", "limit": 10, "viewAll": "exAll" },
+    "offers": { "source": "offers", "fallbackSource": null, "limit": 10, "viewAll": "offers" }
+  },
+  "features": {
+    "darkMode": true,
+    "defaultMode": "light",
+    "home": true,
+    "homeRails": true,
+    "cards": true,
+    "mobileBar": true,
+    "header": true,
+    "drawer": true,
+    "footer": true,
+    "whatsapp": true,
+    "productPage": true,
+    "listing": true,
+    "reveal": true,
+    "hideNativeHomeSections": true
+  }
+}
