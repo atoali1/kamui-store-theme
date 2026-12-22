@@ -1,6 +1,7 @@
 import { hookRegistry, HookName, type HookContext } from '@salla.sa/twilight-theme-engine/hooks';
 import type { Product } from '@salla.sa/twilight-theme-engine/types';
 import { AddProductToast } from '../components/cart';
+import { NotFoundActions } from '../components/page/NotFoundActions';
 import { DigitalFilesSettings } from '../components/product';
 
 export function registerThemeHooks() {
@@ -27,4 +28,7 @@ export function registerThemeHooks() {
     },
     50
   );
+
+  // Links to the home page and the offers on the not-found page
+  hookRegistry.register(HookName.NOTFOUND_CONTENT, () => <NotFoundActions />, 50);
 }

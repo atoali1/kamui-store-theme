@@ -258,7 +258,7 @@ describe('ProductGallery in the Salla app', () => {
 
 describe('ProductGallery wishlist button', () => {
   const heart = (container: HTMLElement) =>
-    container.querySelector('.product-gallery__bar-btn.btn--wishlist');
+    container.querySelector('.product-gallery__heart');
 
   it('tells screen readers whether the product is saved, through the pressed state', async () => {
     resetWishlistStore();
@@ -296,6 +296,6 @@ describe('ProductGallery Theme Editor settings', () => {
 
   it('hides the mobile bar wishlist when the merchant switched it off', () => {
     const { container } = render(<ProductGallery product={product} showWishlist={false} />);
-    expect(container.querySelector('.product-gallery__bar .btn--wishlist')).toBeNull();
+    expect(container.querySelector('.product-gallery__heart')).toBeNull();
   });
 });

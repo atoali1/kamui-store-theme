@@ -11,7 +11,6 @@ import { KamuiGlobalStyles } from './KamuiGlobalStyles';
 import { ImportantLinksSheet } from './ImportantLinksSheet';
 import { MobileAccountSheet } from './MobileAccountSheet';
 import { MobileBottomBar } from './MobileBottomBar';
-import { MobilePageTitleBar } from './MobilePageTitleBar';
 import { fillComponentTranslations, type ComponentLang } from '../../lib/componentTranslations';
 import { useGlobalMotionOrchestrator, useMotionIntensity } from '../../hooks/useMotionSystem';
 import { useKamuiTheme } from '../../hooks/useKamuiTheme';
@@ -140,8 +139,7 @@ export function ThemeLayout({ children }: ThemeLayoutProps) {
   // tab drive the same slide-in panel.
   const [navOpen, setNavOpen] = useState(false);
   // The mobile bottom bar's My Account tab opens this sheet (the customer's
-  // links, settings, contacts and the footer widgets, which the page footer
-  // doesn't show on mobile).
+  // links, settings and the store's contacts).
   const [accountOpen, setAccountOpen] = useState(false);
   // Its own "Important links" row opens this one in turn -- a second
   // full-screen sheet for the footer menu, not a drill-in within the first.
@@ -181,7 +179,6 @@ export function ThemeLayout({ children }: ThemeLayoutProps) {
         <KamuiGlobalStyles />
         <div className="kamui-scroll-progress" aria-hidden="true" />
         <Header navOpen={navOpen} onNavOpenChange={setNavOpen} />
-        <MobilePageTitleBar />
         <main id="main-content" className="flex-1">
           {children}
         </main>

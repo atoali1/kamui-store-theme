@@ -3,6 +3,10 @@ import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { MainLinks } from '../../../app/components/home/MainLinks';
 
+vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
+  useTranslation: () => ({ t: (_k: string, fb?: string) => fb ?? _k }),
+}));
+
 // Mock the sub-path exports
 vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
   Link: ({
@@ -33,23 +37,6 @@ describe('MainLinks', () => {
     { url: '/cat2', name: 'Category 2', image: 'cat2.jpg' },
   ];
 
-  it('renders SallaSlider with carousel type', () => {
-    const { container } = render(<MainLinks data={{ links: mockLinks, position: 1 }} />);
-    const slider = container.querySelector('salla-slider');
-    expect(slider?.getAttribute('type')).toBe('carousel');
-    expect(slider?.getAttribute('id')).toBe('main-links-1');
-    expect(slider?.getAttribute('controls-outer')).toBe('true');
-    expect(slider?.getAttribute('show-controls')).toBe('false');
-  });
-
-  it('centers links that fit without scrolling instead of leaving them at the start edge', () => {
-    const { container } = render(<MainLinks data={{ links: mockLinks }} />);
-    const config = JSON.parse(
-      container.querySelector('salla-slider')?.getAttribute('slider-config') ?? '{}'
-    );
-    expect(config.centerInsufficientSlides).toBe(true);
-  });
-
   it('renders links with icon', () => {
     const { container } = render(<MainLinks data={{ links: mockLinks }} />);
     const icon = container.querySelector('.slide--cat-entry i');
@@ -78,7 +65,7 @@ describe('MainLinks', () => {
 
   it('renders links with title', () => {
     const { container } = render(<MainLinks data={{ links: mockLinks }} />);
-    const title = container.querySelector('.slide--cat-entry h2');
+    const title = container.querySelector('.slide--cat-entry__title');
     expect(title?.textContent).toBe('Category 1');
   });
 
@@ -86,7 +73,7 @@ describe('MainLinks', () => {
     const { container } = render(
       <MainLinks data={{ categories: mockCategories, show_cats: true }} />
     );
-    const items = container.querySelectorAll('.slide--one-eighth');
+    const items = container.querySelectorAll('.slide--cat-entry');
     expect(items.length).toBe(2);
   });
 
@@ -109,7 +96,7 @@ describe('MainLinks', () => {
     const entry = container.querySelector('.slide--cat-entry')!;
     // An empty alt leaves the image out of the link's name ("Perfume", not "Perfume Perfume").
     expect(entry.querySelector('img')?.getAttribute('alt')).toBe('');
-    expect(entry.querySelector('h2')?.textContent).toBe('Perfume');
+    expect(entry.querySelector('.slide--cat-entry__title')?.textContent).toBe('Perfume');
   });
 
   it('returns null when no links', () => {

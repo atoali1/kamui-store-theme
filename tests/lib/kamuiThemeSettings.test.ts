@@ -84,7 +84,7 @@ describe('global Kamui settings', () => {
       kamui_radius: 26,
       kamui_button_shape: 'pill',
       kamui_section_spacing: [{ value: 'default' }],
-      kamui_motion_parallax: true,
+      kamui_motion_reveal: true,
     });
     expect(buildKamuiGlobalCss(s)).toBe('');
     expect(kamuiGlobalHtmlAttributes(s)).toEqual({});
@@ -96,7 +96,7 @@ describe('global Kamui settings', () => {
       kamui_radius: 12,
       kamui_container_width: 1440,
       kamui_button_shape: 'square',
-      kamui_motion_parallax: false,
+      kamui_motion_reveal: false,
     });
     const css = buildKamuiGlobalCss(s);
     expect(css).toContain('#0f766e');
@@ -104,7 +104,7 @@ describe('global Kamui settings', () => {
     expect(css).toContain('1440px');
     const attrs = kamuiGlobalHtmlAttributes(s);
     expect(attrs['data-kamui-buttons']).toBe('square');
-    expect(attrs['data-kamui-parallax']).toBe('off');
+    expect(attrs['data-kamui-reveal']).toBe('off');
   });
 
   it('ignores an invalid colour instead of writing it into the page', () => {
@@ -114,13 +114,14 @@ describe('global Kamui settings', () => {
 });
 
 describe('block image variants', () => {
+  const builtIn = { desktop: '/hero.webp', mobile: '/hero-m.webp' };
   const set = readImageSet(
     { image: '/l.webp', image_dark: '', mobile_image: '/ml.webp', mobile_image_dark: '' },
     { light: 'image', dark: 'image_dark', mobileLight: 'mobile_image', mobileDark: 'mobile_image_dark' }
   );
 
   it('uses the light uploads in light mode', () => {
-    expect(resolveThemedImage(set, false, '/fallback.webp')).toEqual({
+    expect(resolveThemedImage(set, false, builtIn)).toEqual({
       desktop: '/l.webp',
       mobile: '/ml.webp',
       usesDarkArt: false,
@@ -128,7 +129,7 @@ describe('block image variants', () => {
   });
 
   it('falls back from missing dark uploads to the light ones', () => {
-    expect(resolveThemedImage(set, true, '/fallback.webp')).toEqual({
+    expect(resolveThemedImage(set, true, builtIn)).toEqual({
       desktop: '/l.webp',
       mobile: '/ml.webp',
       usesDarkArt: false,
@@ -137,8 +138,8 @@ describe('block image variants', () => {
 
   it('falls back to the built-in Kamui artwork when nothing is uploaded', () => {
     const empty = { light: '', dark: '', mobileLight: '', mobileDark: '' };
-    expect(resolveThemedImage(empty, true, '/hero.webp').desktop).toBe('/hero.webp');
-    expect(resolveThemedImage(empty, false, '/hero.webp').mobile).toBe('/hero.webp');
+    expect(resolveThemedImage(empty, true, builtIn).desktop).toBe('/hero.webp');
+    expect(resolveThemedImage(empty, false, builtIn).mobile).toBe('/hero-m.webp');
   });
 
   it('prefers dark uploads in dark mode', () => {

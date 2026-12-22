@@ -1,22 +1,26 @@
-import { type ComponentRef, type RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentRef,
+  type CSSProperties,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { SallaSlider } from '@salla.sa/twilight-components-react/slider';
-import { SallaSocialShare } from '@salla.sa/twilight-components-react/social-share';
 import { useTwilight } from '@salla.sa/twilight-theme-engine/providers';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useWishlist } from '@salla.sa/twilight-theme-engine/hooks/useWishlist';
 import { Image } from '@salla.sa/twilight-theme-engine/common';
 import { isNativeApp } from '@salla.sa/twilight-theme-engine/native-app';
 import type { Product, ProductImage } from '@salla.sa/twilight-theme-engine/types';
-import { ArrowRightIcon } from '../icons';
 import { useHydrated } from '../../hooks/useHydrated';
 import { useMobileViewport } from '../../hooks/useMobileViewport';
 import { ProductMetadata } from './ProductMetadata';
 
 export interface ProductGalleryProps {
   product: Product;
-  /** `kamui_pdp_show_share` — the share button on the mobile image bar. */
-  showShare?: boolean;
-  /** `kamui_pdp_show_wishlist` — the wishlist button on the mobile image bar. */
+  /** `kamui_pdp_show_wishlist` — the phones' heart, in the strip above the picture. */
   showWishlist?: boolean;
   /** `kamui_pdp_show_specs` — the desktop copy of the metadata / specs block. */
   showSpecs?: boolean;
@@ -59,15 +63,25 @@ function sliderObjectFit(raw: unknown): ObjectFit {
     : 'contain';
 }
 
+/** Width / height written in a Salla image URL (`…-500x230.6-….jpg`), when it has one. */
+function urlRatio(url: string | undefined): number | undefined {
+  const size = /-(\d{2,4}(?:\.\d+)?)x(\d{2,4}(?:\.\d+)?)-/.exec(url ?? '');
+  return size ? Number(size[1]) / Number(size[2]) : undefined;
+}
+
+/** Narrower than this counts as a square poster: it needs no strip above it. */
+const SQUARE_RATIO = 1.35;
+
 /**
  * Theme fork of the engine `ProductGallery`.
  *
- * Differs from upstream in four ways:
- *  - the thumbnails slider runs `slidesPerView: 'auto'` (`thumbsConfig`). The
- *    theme sizes thumbs to a fixed 80px in `slider.scss`; with the engine
- *    default (`slidesPerView: 4`) Swiper lays the track out for quarter-width
- *    slides, so a product with few images left a long, mostly empty track.
- *    `'auto'` makes Swiper measure the real CSS width instead.
+ * Differs from upstream:
+ *  - the frame takes the first picture's own proportions (`--kg-ratio`, read from the
+ *    image URL), so an account screenshot is shown whole. The discount, "full screen" and
+ *    the phones' heart sit in a strip above it and never cover game information; a square
+ *    poster has no strip. Styles: `06-kamui/product.scss`.
+ *  - the thumbnails show on phones too, and run `slidesPerView: 'auto'` (`thumbsConfig`),
+ *    so Swiper measures their real CSS width.
  *  - `<SallaMetadata>` (specs table) renders here, below the slider, instead of
  *    in the buy-box column — so the column drops its `md:sticky` when a product
  *    has metadata.
@@ -82,14 +96,11 @@ function sliderObjectFit(raw: unknown): ObjectFit {
  *    turns on a hover magnifier: the slide follows the pointer through the
  *    `--zoom-x` / `--zoom-y` variables (`kamui-settings-product.scss`). Mouse
  *    pointers only, so a tap still opens the lightbox.
- *  - the Theme Editor can hide the mobile bar's share / wishlist buttons and the
- *    specs block below the slider.
  *
  * Upgrade notes: `FORKS.md`.
  */
 export function ProductGallery({
   product,
-  showShare = true,
   showWishlist = true,
   showSpecs = true,
   imageZoom = false,
@@ -146,7 +157,13 @@ export function ProductGallery({
 
   const { posterUrl, hidePoster } = useSliderPoster(images[0]);
 
+  // Only a picture whose URL has no size waits for its file to tell its proportions.
+  const [loadedRatio, setLoadedRatio] = useState<number>();
+  const ratio = urlRatio(images[0]?.url) ?? loadedRatio;
+  const isSquare = ratio !== undefined && ratio < SQUARE_RATIO;
+
   const hasManyImages = images.length > 1;
+  const inWishlist = wishlist.has(Number(product.id));
   const openNativeGallery = (selected: ProductImage) => {
     if (!isNativeApp()) return false;
     const mobile = window.salla?.mobile as
@@ -160,58 +177,37 @@ export function ProductGallery({
   return (
     // Sticky only when there's nothing under the slider; with `<SallaMetadata>`
     // below it the column is tall, so let it scroll with the page instead.
-    // `top-24` clears the sticky header once stuck — `md:` scoped to match
-    // `md:sticky`. Unscoped, `relative` (below) made `top` apply on mobile
-    // too, visually shifting the whole gallery down 96px while the content
-    // after it (ProductDetails' title / tags) still flowed right where the
-    // gallery would have sat unshifted — the two rendered on top of each other.
-    <div className={galleryClassName(product, images[0], imageZoom)}>
-      {/* Mobile: a floating bar over the top of the image — back on one side,
-          wishlist + share on the other. Hidden until hydrated, then slides
-          down into place instead of popping in wherever the page happens to
-          be mid-load. Styling: `04-components/product.scss`. */}
-      <div className={`product-gallery__bar md:hidden${hydrated ? ' is-visible' : ''}`}>
-        <button
-          type="button"
-          className="product-gallery__bar-btn"
-          onClick={() => {
-            if (window.history.length > 1) window.history.back();
-            else window.location.assign('/');
-          }}
-          aria-label={t('blocks.header.back', 'Back')}
-        >
-          <ArrowRightIcon aria-hidden="true" />
-        </button>
-        {/* Waits for the slider itself (`sliderReady`, not just `hydrated`) so
-            it doesn't slide in while the images underneath are still loading. */}
-        <div className={`product-gallery__bar-actions${sliderReady ? ' is-visible' : ''}`}>
-          {showWishlist && (
-            <button
-              type="button"
-              className={`product-gallery__bar-btn btn--wishlist ${wishlist.has(Number(product.id)) ? 'is-added' : 'not-added'}`}
-              data-id={product.id}
-              onClick={() => window.salla?.wishlist?.toggle?.(product.id)}
-              aria-label={t('pages.products.add_to_wishlist', 'Add to wishlist')}
-              aria-pressed={wishlist.has(Number(product.id))}
-            >
-              <i className="sicon-heart" aria-hidden="true" />
-            </button>
-          )}
-          {showShare && (
-            <SallaSocialShare
-              className="product-gallery__bar-btn"
-              aria-label={t('blocks.header.share', 'Share')}
-            />
-          )}
-        </div>
+    <div
+      className={galleryClassName(product, images[0], { zoom: imageZoom, square: isSquare })}
+      style={
+        ratio
+          ? ({ '--kg-ratio': Math.min(2.6, Math.max(0.8, ratio)).toFixed(3) } as CSSProperties)
+          : undefined
+      }
+    >
+      <div className="product-gallery__strip">
+        {product.promotion_title && (
+          <span className="product-gallery__promo">{product.promotion_title}</span>
+        )}
+        {showWishlist && (
+          <button
+            type="button"
+            className={`product-gallery__heart btn--wishlist ${inWishlist ? 'is-added' : 'not-added'}`}
+            data-id={product.id}
+            onClick={() => window.salla?.wishlist?.toggle?.(product.id)}
+            aria-label={t('pages.products.add_to_wishlist', 'Add to wishlist')}
+            aria-pressed={inWishlist}
+          >
+            <i className="sicon-heart" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <SallaSlider
         ref={sliderRef}
         id={sliderId}
-        className="details-slider rounded image-slider"
+        className={`product-gallery__slider${hasManyImages ? '' : ' product-gallery__slider--single'}`}
         type="thumbs"
-        pagination
         loop={false}
         autoHeight
         listenToThumbnailsOption
@@ -223,16 +219,10 @@ export function ProductGallery({
           hidePoster();
         }}
       >
-        {product.promotion_title && (
-          <div className="promotion-title">{product.promotion_title}</div>
-        )}
-
         {product.calories && (
-          <div className="absolute z-[2] top-4 rtl:left-4 ltr:right-4 bg-white shadow-sm flex flex-col justify-center items-center rounded-full w-20 h-20 md:w-24 md:h-24">
-            <span className="text-red-500 text-xl leading-none font-bold">{product.calories}</span>
-            <span className="text-xs text-gray-500">
-              {t('pages.products.calories', 'Calories')}
-            </span>
+          <div className="product-gallery__calories">
+            <b>{product.calories}</b>
+            <span>{t('pages.products.calories', 'Calories')}</span>
           </div>
         )}
 
@@ -246,18 +236,14 @@ export function ProductGallery({
               objectFit={objectFit}
               lightboxReady={lightboxReady}
               onNativeOpen={openNativeGallery}
+              onRatio={index === 0 ? setLoadedRatio : undefined}
               zoom={imageZoom}
             />
           ))}
         </div>
 
         {hasManyImages && (
-          // `hidden md:block` on the slot itself (not just the `.s-slider-thumbs`
-          // wrapper Stencil renders after hydration, `04-components/slider.scss`)
-          // — before hydration this content is still plain unstyled light-DOM
-          // children of `salla-slider`, so it was briefly visible on mobile
-          // until Stencil moved/wrapped it and the vendor-class rule could apply.
-          <div slot="thumbs" className="hidden md:block">
+          <div slot="thumbs">
             {images.map((image, index) => (
               <ThumbSlide
                 key={image.id ?? image.three_d_image_url ?? image.video_url ?? image.url}
@@ -271,15 +257,16 @@ export function ProductGallery({
 
       {posterUrl && (
         <div className="product-gallery__poster" aria-hidden="true">
-          <Image
-            src={posterUrl}
-            alt=""
-            className="h-full w-full"
-            objectFit={objectFit}
-            aspectRatio="1/1"
-            priority
-            noWrapper
-          />
+          <div className="product-gallery__frame">
+            <Image
+              src={posterUrl}
+              alt=""
+              className="h-full w-full"
+              objectFit={objectFit}
+              priority
+              noWrapper
+            />
+          </div>
         </div>
       )}
 
@@ -302,14 +289,14 @@ export function ProductGallery({
 function galleryClassName(
   product: Product,
   first: ProductImage | undefined,
-  imageZoom = false
+  { zoom, square }: { zoom: boolean; square: boolean }
 ): string {
   return [
-    'product-gallery',
+    'product-gallery sidebar',
     first?.three_d_image_url && 'product-gallery--model',
-    imageZoom && 'product-gallery--zoom',
-    'sidebar relative md:top-24 w-full md:!w-2/4 rtl:ml-8 ltr:mr-8 pb-8 md:pb-16 overflow-hidden shrink-0',
-    !product.has_metadata && 'md:sticky',
+    square && 'product-gallery--square',
+    zoom && 'product-gallery--zoom',
+    !product.has_metadata && 'product-gallery--sticky',
   ]
     .filter(Boolean)
     .join(' ');
@@ -340,6 +327,7 @@ function ImageSlide({
   objectFit,
   lightboxReady,
   onNativeOpen,
+  onRatio,
   zoom = false,
 }: {
   image: ProductImage;
@@ -348,9 +336,10 @@ function ImageSlide({
   objectFit: 'cover' | 'contain';
   lightboxReady: RefObject<boolean>;
   onNativeOpen: (image: ProductImage) => boolean;
+  onRatio?: (ratio: number) => void;
   zoom?: boolean;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  const { t } = useTranslation();
 
   if (image.three_d_image_url) {
     return (
@@ -391,8 +380,8 @@ function ImageSlide({
       onClick={(event) => {
         if (!lightboxReady.current) event.preventDefault();
       }}
-      aria-label={product.name}
-      className={`swiper-slide magnify-wrapper homeslider__slide ${image.video_url ? 'video-entry' : ''}`}
+      aria-label={`${image.video_url ? t('pages.products.play_video', 'Play video') : t('kamui.product.fullscreen', 'Full screen')}: ${image.alt || product.name} (${index + 1})`}
+      className={`swiper-slide magnify-wrapper product-gallery__slide${image.video_url ? ' video-entry' : ''}`}
       // `imageZoom`: the magnified image follows a mouse pointer (CSS variables only).
       onPointerMove={
         zoom && !image.video_url
@@ -407,19 +396,29 @@ function ImageSlide({
           : undefined
       }
     >
-      <div className={`w-full ${loaded ? '' : 'aspect-square bg-gray-100 animate-pulse'}`}>
+      <div className="product-gallery__frame">
         <Image
           id={String(image.id)}
           src={image.url}
           alt={image.alt || product.name}
           className="h-full w-full"
           objectFit={objectFit}
-          aspectRatio="1/1"
           priority={index === 0}
           noWrapper
-          onLoad={() => setLoaded(true)}
+          onLoad={(event) => {
+            const picture = event?.currentTarget as HTMLImageElement | undefined;
+            if (picture?.naturalHeight) onRatio?.(picture.naturalWidth / picture.naturalHeight);
+          }}
         />
       </div>
+      {!image.video_url && (
+        <span className="product-gallery__full" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
+            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+          </svg>
+          {t('kamui.product.fullscreen', 'Full screen')}
+        </span>
+      )}
     </a>
   );
 }
@@ -427,13 +426,14 @@ function ImageSlide({
 function ThumbSlide({ image, index }: { image: ProductImage; index: number }) {
   return (
     <div
-      className={`slide--one-fourth ${image.video_url ? 'video-entry' : ''} ${image.three_d_image_url ? 'model-entry' : ''}`}
+      className={`product-gallery__thumb${image.video_url ? ' video-entry' : ''}${image.three_d_image_url ? ' model-entry' : ''}`}
       data-caption={image.alt}
     >
       <Image
         src={image.url}
         alt={image.alt || ''}
-        className="object-cover w-full h-full bg-gray-100 rounded overflow-hidden"
+        className="h-full w-full"
+        objectFit="contain"
         title={image.alt}
         priority={index < 5}
         noWrapper

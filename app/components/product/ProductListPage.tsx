@@ -1,17 +1,10 @@
-import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { HookSlot } from '@salla.sa/twilight-theme-engine/hooks';
 import { useStore } from '@salla.sa/twilight-theme-engine/hooks/useStore';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useNavigate, useLocation } from '@salla.sa/twilight-theme-engine/providers';
 import { sortOptions, onSallaEvent } from '@salla.sa/twilight-theme-engine/utils';
-import {
-  Breadcrumb,
-  NoContent,
-  ProductCardSkeleton,
-  Image,
-  RenderWhenVisible,
-} from '@salla.sa/twilight-theme-engine/common';
-import { SallaFilters } from '@salla.sa/twilight-components-react/filters';
+import { Breadcrumb, Image, RenderWhenVisible } from '@salla.sa/twilight-theme-engine/common';
 import {
   ItemsList,
   ReviewItemSkeleton,
@@ -19,27 +12,41 @@ import {
 } from '@salla.sa/twilight-components-react';
 import { Testimonials, useReorderButtons } from '@salla.sa/twilight-theme-engine/home';
 import { product, parseNextPageToken } from '@salla.sa/twilight-theme-engine/api/product';
+import type { ProductListFilters } from '@salla.sa/twilight-theme-engine/api/product';
+import { useAppliedFilters } from '@salla.sa/twilight-theme-engine/routes/product-listing';
 import type { ProductListLoaderData } from '@salla.sa/twilight-theme-engine/routes/product-listing';
 import type { Product } from '@salla.sa/twilight-theme-engine/types';
 import { ProductCard } from './ProductCard';
-import { KamuiDevCatalog } from '../catalog/KamuiDevCatalog';
-import { useAppliedFilters } from '@salla.sa/twilight-theme-engine/routes/product-listing';
-import type { ProductListFilters } from '@salla.sa/twilight-theme-engine/api/product';
-import { BlockHookSlot, BottomSheet } from '../common';
-import { useAppSafeAreaTop } from '../../hooks/useAppSafeAreaTop';
+import { BlockHookSlot } from '../common';
 import { useProductCardLayout } from '../../hooks/useProductCardLayout';
 import { useKamuiProductSettings } from '../../hooks/useKamuiProductSettings';
 import { listingAttrs } from '../../lib/theme/kamuiProductSettings';
-import { useScrollDirection } from '../../hooks/useScrollDirection';
 import { dispatchProductsFetched } from '../../lib/productsFetched';
+import { CardSkeleton, CardSkeletons } from './listing/CardSkeleton';
+import { CatalogHead, CatalogTools, type CatalogView } from './listing/CatalogHead';
+import { CatalogMessage } from './listing/CatalogMessage';
+import { ExPicker } from './listing/ExPicker';
+import { AccountFilterFields } from './listing/AccountFilterFields';
 import {
-  ChevronDownIcon,
-  DashboardSquare01Icon,
-  FilterHorizontalIcon,
-  RightToLeftListBulletIcon,
-} from '../icons';
+  describeAccountFilter,
+  NO_FILTER,
+  osOfCategory,
+  withoutChoice,
+} from './listing/accountFilter';
+import {
+  AppliedFilters,
+  FilterPanel,
+  SallaFilterFields,
+  type SallaFiltersElement,
+} from './listing/FilterPanel';
+import { hasExPicker, listAppliedFilters, type AppliedFilter } from './listing/listingData';
+import { useAccountFilter } from './listing/useAccountFilter';
 
-type View = 'grid' | 'list';
+/** Salla can sort these two kinds of list only. */
+const SORTABLE = ['categories', 'search'];
+
+/** Displayed card width: four columns on desktop, three on tablets, two on phones. */
+const CARD_SIZES = '(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw';
 
 /** localStorage-backed toolbar preference, read after mount to avoid SSR mismatch. */
 function usePref<T extends string>(
@@ -75,16 +82,17 @@ function usePref<T extends string>(
   return [value, set];
 }
 
-/** `ItemsList`'s `loader` for infinite scroll - the route already loaded the
- * first page, so this fetches subsequent ones from `pagination.next`, which
- * `parseNextPageToken` reads as either a bare cursor token or (sources
- * without true cursor pagination, e.g. `offers`) a full next-page URL. */
+/** `ItemsList`'s `loader` for "show more". The route already loaded the first page, so this
+ * fetches the following ones from `pagination.next`, which `parseNextPageToken` reads as either
+ * a bare cursor token or (sources without true cursor pagination, e.g. `offers`) a full
+ * next-page URL. */
 function useCatalogLoader(
   source: ProductListLoaderData['source'],
   selectedSort: string,
   next: string | null | undefined,
   filters: ProductListFilters | null
 ): ItemsLoaderFn<Product> {
+  const { t } = useTranslation();
   const nextCursorRef = useRef<string | null>(next ?? null);
   useEffect(() => {
     nextCursorRef.current = next ?? null;
@@ -92,333 +100,31 @@ function useCatalogLoader(
 
   return useCallback(async () => {
     const { cursor, page } = parseNextPageToken(nextCursorRef.current);
-    const result = await product.list({
-      source: source.type,
-      sourceValue: source.value,
-      ...(cursor && { cursor }),
-      ...(page !== undefined && { page }),
-      sort: selectedSort,
-      ...(filters && { filterable: true, filters }),
-    });
+    const result = await product
+      .list({
+        source: source.type,
+        sourceValue: source.value,
+        ...(cursor && { cursor }),
+        ...(page !== undefined && { page }),
+        sort: selectedSort,
+        ...(filters && { filterable: true, filters }),
+      })
+      .catch(() => {
+        // The list prints this message; the request's own one is technical.
+        throw new Error(t('kamui.listing.error_title', 'The products could not be loaded'));
+      });
     nextCursorRef.current = result.next;
     dispatchProductsFetched(result, source);
     return result;
-  }, [source, selectedSort, filters]);
+  }, [source, selectedSort, filters, t]);
 }
 
-type BrandEntity = { name: string; banner?: string; logo?: string; description?: string };
-
-/** Banner + logo + description above the listing, for a `/brands/{id}` page. Renders
- * nothing for any other source type. */
-function BrandHeader({ source }: { source: ProductListLoaderData['source'] }) {
-  if (source.type !== 'brands') return null;
-  const brand = source.entity as BrandEntity | undefined;
-  if (!brand) return null;
-
-  return (
-    <>
-      <Image
-        width={1200}
-        height={300}
-        className="w-full max-h-[300px] object-cover rounded bg-gray-100"
-        src={brand.banner || undefined}
-        alt={brand.name}
-        priority
-      />
-      <header className="flex flex-col md:flex-row items-center md:items-start text-center rtl:md:text-right ltr:md:text-left mt-2 mb-8">
-        <Image
-          className="rounded w-40 h-24 object-contain shadow-md p-4 bg-white shrink-0"
-          src={brand.logo || undefined}
-          alt={brand.name}
-          aspectRatio="5/3"
-        />
-        <div className="px-5 pt-3 rtl:text-right">
-          <h1 className="text-2xl font-bold mb-1">{brand.name}</h1>
-          {brand.description && (
-            <p
-              className="text-base text-gray-500 font-medium"
-              dangerouslySetInnerHTML={{ __html: brand.description }}
-            />
-          )}
-        </div>
-      </header>
-    </>
-  );
-}
-
-/** The mobile title bar's height (`.mobile-page-title`, `h-12`); the toolbar pins below it. */
-const TITLE_BAR_PX = 48;
-
-/**
- * On phones the toolbar pins under the sticky title bar once it scrolls up to
- * it (`is-stuck`), slides out of view while the page scrolls down and back in
- * when it scrolls up (`is-hidden`). In its own place on the page it never
- * hides. A zero-height sentinel above it tells when it is pinned, as in
- * `Header.tsx`. Styling: `04-components/product-list.scss`; desktop keeps the
- * plain toolbar.
- */
-function MobileStickyToolbar({ children }: { children: ReactNode }) {
-  const sentinelRef = useRef<HTMLDivElement>(null);
-  // Inside the Salla app the title bar sits below the status bar.
-  const safeTop = useAppSafeAreaTop();
-  const direction = useScrollDirection();
-  const [stuck, setStuck] = useState(false);
-
-  useEffect(() => {
-    const sentinel = sentinelRef.current;
-    if (!sentinel || typeof IntersectionObserver === 'undefined') return;
-    const top = safeTop + TITLE_BAR_PX;
-    const observer = new IntersectionObserver(
-      // Out of view above the pin line, not below the fold.
-      ([entry]) => setStuck(!entry.isIntersecting && entry.boundingClientRect.top < top),
-      { threshold: 0, rootMargin: `-${top}px 0px 0px 0px` }
-    );
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [safeTop]);
-
-  const className = [
-    's-catalog-toolbar-sticky',
-    stuck && 'is-stuck',
-    stuck && direction === 'down' && 'is-hidden',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
-  return (
-    <>
-      <div ref={sentinelRef} aria-hidden="true" />
-      <div className={className}>{children}</div>
-    </>
-  );
-}
-
-/** Filter show/hide (desktop toggle + mobile trigger) at the start, grid/list
- * switch + sort select at the end. */
-function CatalogToolbar({
-  minimal = false,
-  showFilters,
-  filtersHidden,
-  onToggleFiltersHidden,
-  onOpenMobileFilters,
-  view,
-  onViewChange,
-  selectedSort,
-  sortOptionsWithTrans,
-  currentSortLabel,
-  onSortChange,
-}: {
-  /** The merchant hid the toolbar (`kamui_listing_show_toolbar`): keep only the
-   * phone's filters button, the one way to reach the filters there. */
-  minimal?: boolean;
-  showFilters: boolean;
-  filtersHidden: '0' | '1';
-  onToggleFiltersHidden: () => void;
-  onOpenMobileFilters: () => void;
-  view: View;
-  onViewChange: (view: View) => void;
-  selectedSort: string;
-  sortOptionsWithTrans: ReturnType<typeof sortOptions>;
-  currentSortLabel: string | undefined;
-  onSortChange: (event: React.ChangeEvent<HTMLSelectElement>) => void;
-}) {
-  const { t } = useTranslation();
-
-  if (minimal) {
-    if (!showFilters) return null;
-    return (
-      <div className="s-catalog-toolbar s-catalog-toolbar--minimal md:hidden">
-        <div className="s-catalog-toolbar__group s-catalog-toolbar__filters">
-          <button
-            type="button"
-            onClick={onOpenMobileFilters}
-            className="s-catalog-toolbar__filters-trigger"
-            aria-label={t('pages.categories.filters', 'Filters')}
-          >
-            <FilterHorizontalIcon aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="s-catalog-toolbar">
-      {showFilters && (
-        <div className="s-catalog-toolbar__group s-catalog-toolbar__filters">
-          <button
-            type="button"
-            className="s-catalog-toolbar__filters-toggle hidden md:inline-flex"
-            aria-pressed={filtersHidden === '1'}
-            onClick={onToggleFiltersHidden}
-          >
-            <FilterHorizontalIcon aria-hidden="true" />
-            {filtersHidden === '1'
-              ? t('blocks.catalog.show_filters', 'Show filters')
-              : t('blocks.catalog.hide_filters', 'Hide filters')}
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenMobileFilters}
-            className="s-catalog-toolbar__filters-trigger md:hidden"
-            aria-label={t('pages.categories.filters', 'Filters')}
-          >
-            <FilterHorizontalIcon aria-hidden="true" />
-          </button>
-        </div>
-      )}
-
-      <div className="s-catalog-toolbar__group s-catalog-toolbar__options">
-        <div
-          className="s-catalog-toolbar__views"
-          role="group"
-          aria-label={t('blocks.catalog.view', 'View')}
-        >
-          <button
-            type="button"
-            aria-pressed={view === 'grid'}
-            aria-label={t('blocks.catalog.view_grid', 'Grid view')}
-            onClick={() => onViewChange('grid')}
-          >
-            <DashboardSquare01Icon aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            aria-pressed={view === 'list'}
-            aria-label={t('blocks.catalog.view_list', 'List view')}
-            onClick={() => onViewChange('list')}
-          >
-            <RightToLeftListBulletIcon aria-hidden="true" />
-          </button>
-        </div>
-
-        {sortOptionsWithTrans.length > 0 && (
-          <label className="s-catalog-toolbar__sort">
-            <span className="s-catalog-toolbar__sort-label">
-              {t('pages.categories.sorting', 'Sort By')}: <b>{currentSortLabel}</b>
-            </span>
-            <ChevronDownIcon aria-hidden="true" />
-            <select value={selectedSort} onChange={onSortChange}>
-              {sortOptionsWithTrans.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** The desktop filter column (when visible) + the product grid/list itself. */
-function CatalogGrid({
-  filtersVisible,
-  filters,
-  listKey,
-  selectedSort,
-  view,
-  products,
-  pagination,
-  loader,
-  listLayoutClass,
-  wideGridClass,
-  filterStatus,
-  onRetry,
-}: {
-  filterStatus: 'idle' | 'loading' | 'ready' | 'error';
-  onRetry: () => void;
-  filtersVisible: boolean;
-  filters: ProductListLoaderData['filters'];
-  listKey: string;
-  selectedSort: string;
-  view: View;
-  products: Product[];
-  pagination: ProductListLoaderData['pagination'];
-  loader: ItemsLoaderFn<Product>;
-  listLayoutClass: string;
-  wideGridClass: string;
-}) {
-  const { t } = useTranslation();
-  const location = useLocation();
-
-  return (
-    <div className={filtersVisible ? 'md:grid md:grid-cols-[288px_1fr] gap-8' : ''}>
-      {filtersVisible && (
-        <SallaFilters
-          id="filters-menu"
-          className="hidden md:block lg:sticky lg:top-20"
-          filters={filters as never}
-        />
-      )}
-
-      <div className="min-w-0">
-        <HookSlot name="product:list.items.start" />
-        {/* legacy name for the same point */}
-        <HookSlot name="product:index.items.start" />
-
-        <div
-          className={`flex min-h-screen${filterStatus === 'loading' ? ' opacity-60' : ''}`}
-          aria-busy={filterStatus === 'loading'}
-        >
-          {filterStatus === 'error' ? (
-            <div className="flex min-w-0 flex-1 flex-col items-center">
-              <NoContent
-                icon="sicon-shopping-bag"
-                message={t('common.errors.error_occurred', 'Something went wrong')}
-              />
-              <button
-                type="button"
-                data-testid="store-catalog-filters-retry"
-                className="link--primary mt-4"
-                onClick={onRetry}
-              >
-                {t('common.elements.try_again', 'Try again')}
-              </button>
-            </div>
-          ) : (
-            <ItemsList<Product>
-              key={`${listKey}-${selectedSort}-${view}`}
-              resetKey={`${listKey}-${selectedSort}-${view}`}
-              items={products}
-              loader={loader}
-              mode={pagination?.next ? 'infinite' : 'static'}
-              pageUrl={location.pathname + location.searchStr}
-              className="s-products-list flex-1 min-w-0"
-              itemsClassName={`s-products-list-wrapper ${listLayoutClass}${filtersVisible ? ' s-products-list-with-filters' : ''}${wideGridClass}`}
-              skeleton={<ProductCardSkeleton />}
-              skeletonType="item"
-              skeletonCount={12}
-              empty={
-                <NoContent
-                  icon="sicon-shopping-bag"
-                  message={t('pages.categories.no_products', 'No products found in this category')}
-                />
-              }
-              t={(key, fallback) => t(key, fallback || key)}
-            >
-              {(items) =>
-                items.map((prod, idx) => (
-                  <ProductCard
-                    key={prod.id}
-                    product={prod}
-                    index={idx}
-                    layout={view === 'list' ? 'horizontal' : 'vertical'}
-                  />
-                ))
-              }
-            </ItemsList>
-          )}
-        </div>
-
-        {/* legacy name for the same point */}
-        <HookSlot name="product:index.items.end" />
-        <HookSlot name="product:list.items.end" />
-      </div>
-    </div>
-  );
+/** What the page shows of a category or a brand. A tag has a name only. */
+interface ListEntity {
+  image?: string | null;
+  logo?: string | null;
+  banner?: string | null;
+  description?: string | null;
 }
 
 /** The store-reviews block below the listing — categories only, and only when
@@ -440,12 +146,12 @@ function CategoryTestimonials({ enabled }: { enabled: boolean }) {
  * Theme fork of the engine `ProductListPage`, registered as `product:list-page`
  * in `app/router.tsx` for every product listing.
  *
- * Same data flow as upstream; the toolbar is rebuilt as a pill with a product
- * count, a grid / list view switch and a styled sort control, plus a desktop
- * "hide filters" toggle that collapses the filter column. View + collapse state
- * persist in `localStorage`. Upgrade notes: `FORKS.md`.
+ * Same data flow as upstream, in the Kamui look (`06-kamui/listing.scss`): a header card with
+ * the tools, the filters, and "show more" instead of endless scrolling, so the footer stays in
+ * reach. `kamui_listing_filter_style` picks the filters: the Kamui column beside the list
+ * (`side`), or the strip of EX characters with Salla's own filters (`strip`). View and filter
+ * column choices persist in `localStorage`. Upgrade notes: `FORKS.md`.
  */
-
 export function ProductListPage({
   page,
   source,
@@ -461,15 +167,17 @@ export function ProductListPage({
 
   const selectedSort = query.sort;
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersRef = useRef<SallaFiltersElement>(null);
   // The merchant's card layout picks the view until the visitor switches it.
   // The visitor's choice is kept per layout, so changing the setting applies
   // again, also live in the theme editor.
   const cardLayout = useProductCardLayout();
   const { listing } = useKamuiProductSettings();
-  const [storedView, setView] = usePref<View>(
+  const defaultView: CatalogView = cardLayout === 'horizontal' ? 'list' : 'grid';
+  const [storedView, setView] = usePref<CatalogView>(
     `catalog-view-${cardLayout}`,
     ['grid', 'list'],
-    cardLayout === 'horizontal' ? 'list' : 'grid'
+    defaultView
   );
   const [storedFiltersHidden, setFiltersHidden] = usePref<'0' | '1'>(
     'catalog-filters-hidden',
@@ -478,15 +186,19 @@ export function ProductListPage({
   );
   // With the toolbar hidden (`kamui_listing_show_toolbar`) the visitor can't
   // switch the view or collapse the filters, so the merchant's defaults apply.
-  const view: View = listing.showToolbar
-    ? storedView
-    : cardLayout === 'horizontal'
-      ? 'list'
-      : 'grid';
-  const filtersHidden: '0' | '1' = listing.showToolbar ? storedFiltersHidden : '0';
+  const view = listing.showToolbar ? storedView : defaultView;
+  const filtersHidden = listing.showToolbar && storedFiltersHidden === '1';
+  const isRows = view === 'list';
 
-  const showFilters = !!(query.filters && store?.settings?.product?.filters);
-  const filtersVisible = showFilters && filtersHidden === '0';
+  const isReorder = source.type === 'reorder';
+  const hasAccountFilter = listing.filterStyle === 'side' && !isReorder;
+  const hasSallaFilters = !!(
+    !hasAccountFilter &&
+    query.filters &&
+    store?.settings?.product?.filters &&
+    filters?.length
+  );
+  const hasFilters = hasAccountFilter || hasSallaFilters;
 
   // The selection made in `<salla-filters>` — re-queries the list (the route's
   // loader output was fetched without it).
@@ -496,49 +208,82 @@ export function ProductListPage({
     lastPage,
     status: filterStatus,
     retry: retryFilters,
-  } = useAppliedFilters(source, selectedSort, showFilters);
+  } = useAppliedFilters(source, selectedSort, hasSallaFilters);
+  const account = useAccountFilter({
+    enabled: hasAccountFilter,
+    source,
+    sort: selectedSort,
+    products,
+    next: pagination?.next,
+  });
   // While a new selection loads, the previous page stays up (dimmed, `aria-busy`); if the
-  // request fails nothing stale passes for the new selection. Infinite scroll is only live
-  // for the loader's own page or a fully loaded filtered one.
+  // request fails nothing stale passes for the new selection. "Show more" is only live for
+  // the loader's own page or a fully loaded filtered one.
   const shownPage = filterStatus === 'ready' ? filteredPage : lastPage;
-  const shownProducts =
-    filterStatus === 'error'
+  const shownProducts = account.active
+    ? account.items
+    : filterStatus === 'error'
       ? []
       : filterStatus === 'idle'
         ? products
         : (shownPage?.items ?? products);
-  const shownNext =
-    filterStatus === 'idle'
+  const shownNext = account.active
+    ? null
+    : filterStatus === 'idle'
       ? pagination?.next
       : filterStatus === 'ready'
         ? filteredPage?.next
         : null;
-  const filteredKey =
-    filterStatus === 'idle'
+  const filteredKey = account.active
+    ? `account${JSON.stringify(account.filter)}${account.items.length}`
+    : filterStatus === 'idle'
       ? ''
       : `${filterStatus}${filterStatus === 'ready' ? JSON.stringify(appliedFilters) : ''}`;
 
   const isBrand = source.type === 'brands';
-  const isReorder = source.type === 'reorder';
+  const isSearch = source.type === 'search';
   useReorderButtons(isReorder);
 
-  const sortOptionsWithTrans = useMemo(() => sortOptions(selectedSort, t), [selectedSort, t]);
-  const currentSortLabel =
-    sortOptionsWithTrans.find((o) => o.id === selectedSort)?.name ?? sortOptionsWithTrans[0]?.name;
+  const entity = source.entity as ListEntity | undefined;
+  const categoryId = source.type === 'categories' ? source.value : undefined;
+  const chips = useMemo(
+    () =>
+      hasAccountFilter
+        ? describeAccountFilter(account.filter, t)
+        : listAppliedFilters(filters, appliedFilters, categoryId),
+    [hasAccountFilter, account.filter, t, filters, appliedFilters, categoryId]
+  );
+  const removeFilter = (item: AppliedFilter) => {
+    if (hasAccountFilter) {
+      account.setFilter(withoutChoice(account.filter, item.ref.key));
+      return;
+    }
+    // Removing the last one the plain way leaves it in the address.
+    if (chips.length > 1) filtersRef.current?.removeFilter?.(item.ref);
+    else filtersRef.current?.resetFilters?.();
+  };
+  const clearFilters = () => {
+    if (hasAccountFilter) account.setFilter(NO_FILTER);
+    else filtersRef.current?.resetFilters?.();
+  };
 
-  useEffect(() => {
-    const handleFiltersChanged = () => setFiltersOpen(false);
-    return onSallaEvent('salla-filters::changed', handleFiltersChanged);
-  }, []);
+  const enabledSorts = store?.settings?.product?.sort_options;
+  const sorts = useMemo(
+    () => (SORTABLE.includes(source.type) ? sortOptions(selectedSort, t, enabledSorts) : []),
+    [source.type, selectedSort, t, enabledSorts]
+  );
 
-  const handleSortChange = useCallback(
-    (event: React.ChangeEvent<HTMLSelectElement>) => {
+  useEffect(() => onSallaEvent('salla-filters::changed', () => setFiltersOpen(false)), []);
+
+  const handleSort = useCallback(
+    (sort: string) => {
       // `location.pathname` (not `window.location.pathname`) — the router
       // already strips the store's username/locale base off it and re-adds
       // its own when navigating, so passing the raw browser path here
       // doubles it up (`/store/ar/store/ar/...`) and 404s.
       const params = new URLSearchParams(location.searchStr);
-      params.set('sort', event.target.value);
+      if (sort) params.set('sort', sort);
+      else params.delete('sort');
       params.delete('page');
       const search = params.toString();
       navigate(location.pathname + (search ? `?${search}` : ''));
@@ -547,42 +292,58 @@ export function ProductListPage({
   );
 
   const listKey = source.value ?? source.type;
+  // The view stays out of it: switching keeps the pages already loaded.
+  const resultKey = `${listKey}${filteredKey}-${selectedSort}`;
   // Merchant blocks go on category pages only, as in Twig; offers, search and brands get none.
   const blockScope = useMemo(
-    () =>
-      source.type === 'categories' && source.value ? { category_id: source.value } : undefined,
-    [source.type, source.value]
+    () => (categoryId ? { category_id: categoryId } : undefined),
+    [categoryId]
   );
   const loader = useCatalogLoader(source, selectedSort, shownNext, appliedFilters);
 
-  const listLayoutClass =
-    view === 'list' ? 's-products-list-horizontal-cards' : 's-products-list-vertical-cards';
-  // Offers (and other filter-less lists) get the full row: 5 columns on desktop.
-  const wideGridClass = !query.filters && view === 'grid' ? ' s-products-list-cols-5' : '';
-
-  // Local dev preview (`import.meta.env.DEV`, never tests or production): render the full
-  // OPBR 10-filter catalog so demo furniture items never appear while production keeps 100%
-  // native Salla `<SallaFilters>` + `useAppliedFilters` + `ItemsList`.
-  if (import.meta.env.DEV && import.meta.env.MODE !== 'test') {
-    return (
-      <KamuiDevCatalog
-        key={`${listKey}-${location.searchStr}`}
-        title={page.title || t('common.titles.products', 'حسابات باونتي راش')}
-        defaultOffers={source.type === 'offers'}
-      />
+  const isEmpty = shownProducts.length === 0 && !shownNext;
+  let message = null;
+  if (account.isError) {
+    message = <CatalogMessage kind="error" onAction={account.retry} />;
+  } else if (filterStatus === 'error') {
+    message = <CatalogMessage kind="error" onAction={retryFilters} />;
+  } else if (isEmpty && account.isLoading) {
+    message = <CardSkeletons row={isRows} />;
+  } else if (isEmpty && (account.active || filterStatus !== 'idle')) {
+    message = <CatalogMessage kind="filtered" onAction={clearFilters} />;
+  } else if (isEmpty) {
+    message = (
+      <CatalogMessage kind={isSearch ? 'search' : 'empty'} onOffers={source.type === 'offers'} />
     );
   }
+
+  const className = [
+    'kamui-listing kamui-container',
+    hasFilters && 'is-filterable',
+    hasFilters && !filtersHidden && 'has-filter-column',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div
       key={listKey}
-      className="container px-2.5 mb-10"
+      className={className}
       data-source={isReorder ? 'reorder' : undefined}
       {...listingAttrs(listing)}
     >
       {listing.showBreadcrumbs && <Breadcrumb page={page} />}
 
-      <BrandHeader source={source} />
+      {isBrand && entity?.banner && (
+        <Image
+          width={1200}
+          height={300}
+          className="kamui-catalog-banner"
+          src={entity.banner}
+          alt={page.title}
+          priority
+        />
+      )}
 
       <HookSlot name="product:list.start" />
 
@@ -594,41 +355,125 @@ export function ProductListPage({
         scope={blockScope}
       />
 
-      <h1 className="font-bold text-xl mb-4" id="page-main-title">
-        {isBrand ? t('common.titles.products') : page.title}
-      </h1>
-
-      {/* Toolbar — one bar: filter show/hide at the start, options at the end */}
-      <MobileStickyToolbar>
-        <CatalogToolbar
-          minimal={!listing.showToolbar}
-          showFilters={showFilters}
+      <CatalogHead
+        title={page.title}
+        word={isSearch ? source.value : undefined}
+        picture={isBrand ? entity?.logo : entity?.image}
+        description={entity?.description}
+      >
+        <CatalogTools
+          hasFilters={hasFilters}
+          filterCount={chips.length}
           filtersHidden={filtersHidden}
-          onToggleFiltersHidden={() => setFiltersHidden(filtersHidden === '1' ? '0' : '1')}
-          onOpenMobileFilters={() => setFiltersOpen(true)}
+          onOpenFilters={() => setFiltersOpen(true)}
+          onToggleFilters={() => setFiltersHidden(filtersHidden ? '0' : '1')}
+          minimal={!listing.showToolbar}
+          sort={sorts.some((option) => option.is_selected) ? selectedSort : ''}
+          sorts={sorts}
+          sortPlaceholder={
+            isSearch ? t('kamui.listing.sort_relevance', 'Most relevant') : undefined
+          }
+          onSort={handleSort}
           view={view}
-          onViewChange={setView}
-          selectedSort={selectedSort}
-          sortOptionsWithTrans={sortOptionsWithTrans}
-          currentSortLabel={currentSortLabel}
-          onSortChange={handleSortChange}
+          onView={setView}
         />
-      </MobileStickyToolbar>
+      </CatalogHead>
 
-      <CatalogGrid
-        filtersVisible={filtersVisible}
-        filters={filters}
-        listKey={`${listKey}${filteredKey}`}
-        filterStatus={filterStatus}
-        onRetry={retryFilters}
-        selectedSort={selectedSort}
-        view={view}
-        products={shownProducts}
-        pagination={{ next: shownNext ?? null }}
-        loader={loader}
-        listLayoutClass={listLayoutClass}
-        wideGridClass={wideGridClass}
-      />
+      {!hasAccountFilter && listing.showExPicker && !isReorder && hasExPicker(categoryId) && (
+        <ExPicker query={isSearch ? source.value : undefined} />
+      )}
+
+      <div className="kamui-listing__body">
+        {hasFilters && (
+          <FilterPanel
+            open={filtersOpen}
+            onClose={() => setFiltersOpen(false)}
+            onReset={account.active ? clearFilters : undefined}
+            footer={
+              hasAccountFilter && (
+                <button
+                  type="button"
+                  className="kamui-listing__btn is-main"
+                  onClick={() => setFiltersOpen(false)}
+                >
+                  {t('kamui.filter.show_results')}
+                  {account.active && !account.isLoading && ` (${account.items.length})`}
+                </button>
+              )
+            }
+          >
+            {hasAccountFilter ? (
+              <AccountFilterFields
+                filter={account.filter}
+                onChange={account.setFilter}
+                known={account.known}
+                accounts={hasExPicker(categoryId)}
+                showOs={!osOfCategory(categoryId)}
+                showCharacters={listing.showExPicker}
+                query={isSearch ? source.value : undefined}
+              />
+            ) : (
+              <SallaFilterFields filters={filters ?? []} elementRef={filtersRef} />
+            )}
+          </FilterPanel>
+        )}
+
+        <div className="kamui-listing__main">
+          {(account.active || filterStatus !== 'idle') && (
+            <AppliedFilters items={chips} onRemove={removeFilter} onClear={clearFilters} />
+          )}
+
+          <HookSlot name="product:list.items.start" />
+          {/* legacy name for the same point */}
+          <HookSlot name="product:index.items.start" />
+
+          <div className="kamui-listing__results" aria-busy={account.isLoading || filterStatus === 'loading'}>
+            {message ?? (
+              <ItemsList<Product>
+                key={resultKey}
+                resetKey={resultKey}
+                items={shownProducts}
+                loader={loader}
+                mode={shownNext ? 'button' : 'static'}
+                initialNextCursor={shownNext ?? null}
+                pageUrl={location.pathname + location.searchStr}
+                className="s-products-list"
+                itemsClassName={`s-products-list-wrapper s-products-list-${isRows ? 'horizontal' : 'vertical'}-cards`}
+                skeleton={<CardSkeleton row={isRows} />}
+                skeletonType="item"
+                skeletonCount={12}
+                // A list of one page has no "end" worth announcing.
+                end={shownNext ? undefined : ' '}
+                t={(key, fallback) => {
+                  if (key === 'common.elements.load_more') {
+                    return t('kamui.listing.load_more', 'Show more');
+                  }
+                  if (key === 'common.elements.retry') {
+                    return t('kamui.listing.retry', 'Try again');
+                  }
+                  return t(key, fallback || key);
+                }}
+              >
+                {(items) =>
+                  items.map((prod, idx) => (
+                    <ProductCard
+                      key={prod.id}
+                      product={prod}
+                      index={idx}
+                      layout={isRows ? 'horizontal' : 'vertical'}
+                      sizes={CARD_SIZES}
+                    />
+                  ))
+                }
+              </ItemsList>
+            )}
+          </div>
+
+          {/* legacy name for the same point */}
+          <HookSlot name="product:index.items.end" />
+          <HookSlot name="product:list.items.end" />
+        </div>
+      </div>
 
       {/* App-block hook `product.index.after_products_group_with_filter` — below the listing */}
       <BlockHookSlot
@@ -637,18 +482,8 @@ export function ProductListPage({
         scope={blockScope}
       />
 
-      {showFilters && (
-        <BottomSheet
-          open={filtersOpen}
-          onClose={() => setFiltersOpen(false)}
-          title={t('pages.categories.filters', 'Filters')}
-        >
-          <SallaFilters id="filters-menu-mobile" filters={filters as never} />
-        </BottomSheet>
-      )}
-
       <CategoryTestimonials
-        enabled={source.type === 'categories' && !!store?.settings?.category?.testimonial_enabled}
+        enabled={!!categoryId && !!store?.settings?.category?.testimonial_enabled}
       />
 
       {/* App-block hook `product.index.after_testimonials` — after the store-reviews block */}

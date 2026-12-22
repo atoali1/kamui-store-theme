@@ -11,9 +11,10 @@ import { PageBlocks } from '@salla.sa/twilight-theme-engine/home';
 import { useTwilight } from '@salla.sa/twilight-theme-engine/providers';
 import type { ProductPageProps } from '@salla.sa/twilight-theme-engine/routes/product';
 import { ProductGallery } from './ProductGallery';
-import { ProductDetails } from './ProductDetails';
+import { ProductAbout, ProductDetails } from './ProductDetails';
 import { AddToCartForm } from './AddToCartForm';
-import { KamuiPurchaseInstructions } from './KamuiProductDetailView';
+import { KamuiPurchaseInstructions } from './KamuiPurchaseInstructions';
+import { ProductWhatsAppHelp } from './ProductWhatsAppHelp';
 import { BlockHookSlot } from '../common';
 import { ProductsSlider } from '../home';
 import { useKamuiProductSettings } from '../../hooks/useKamuiProductSettings';
@@ -50,7 +51,7 @@ function RelatedProducts({
           `<section>` / `.container` is left behind. `estimatedHeight="0"`: until
           then, don't reserve 400px for a block that may render nothing. */}
       {enabled && relatedCount !== 0 && (
-        <RenderWhenVisible estimatedHeight="0px">
+        <RenderWhenVisible estimatedHeight="0px" className="product-related">
           <div className="container">
             <ProductsSlider
               data={{
@@ -73,10 +74,10 @@ function RelatedProducts({
  * Theme fork of the engine `ProductPage` (wired in from
  * `app/routes/$slug.p$id.tsx`).
  *
- * Same structure as upstream, but renders the theme's flat-markup
- * {@link ProductDetails} / {@link AddToCartForm} and the theme's scroll-carousel
- * {@link ProductsSlider} for the "similar products" block (matching the homepage
- * product cards). The engine's bottom store-wide testimonials block is dropped —
+ * Same structure as upstream, in the Kamui layout: the gallery beside one card with
+ * {@link ProductDetails}, {@link AddToCartForm} and {@link ProductAbout}, then the reviews card,
+ * then the theme's scroll-carousel {@link ProductsSlider} for the "similar products" block
+ * (matching the homepage product cards). The engine's bottom store-wide testimonials block is dropped —
  * `<SallaComments>` already covers product reviews on this page.
  *
  * Theme Editor settings (`lib/theme/kamuiProductSettings.ts`, appearance and
@@ -136,35 +137,29 @@ export function ProductPage({ product: initialProduct, page }: ProductPageProps)
         scope={blockScope}
       />
 
-      <div className="container" {...pageAttrs}>
+      <div className="container product-page" {...pageAttrs}>
         {pdp.showBreadcrumbs && <Breadcrumb page={page} />}
 
         <HookSlot name="product:start" />
 
-        <div className="flex flex-col items-start md:flex-row" id={`product-${product.id}`}>
+        <div className="product-layout" id={`product-${product.id}`}>
           <ProductGallery
             product={product}
-            showShare={pdp.showShare}
             showWishlist={pdp.showWishlist}
             showSpecs={pdp.showSpecs}
             imageZoom={pdp.imageZoom}
           />
 
-          <div className="main-content md:sticky md:overflow-hidden md:top-24 w-full md:w-2/4 md:pb-16">
+          <div className="main-content product-buybox">
             <HookSlot name="product:details.start" />
-            {/* Loader product: like Twig, the header price stays the unit price; only the SKU and barcode are live */}
             <ProductDetails
               product={initialProduct}
-              sku={product.sku}
-              barcode={product.barcode}
-              showTags={pdp.showTags}
+              live={product}
               show={{
                 rating: pdp.showRating,
                 share: pdp.showShare,
                 wishlist: pdp.showWishlist,
-                description: pdp.showDescription,
                 sku: pdp.showSku,
-                specs: pdp.showSpecs,
               }}
               showDiscountPercent={price.showDiscountPercent}
             />
@@ -173,11 +168,18 @@ export function ProductPage({ product: initialProduct, page }: ProductPageProps)
             <HookSlot name="product:single.form.start" />
             <AddToCartForm product={product} stickyAddToCart={pdp.stickyAddToCart} />
             <HookSlot name="product:single.form.end" />
+
+            <ProductWhatsAppHelp />
+            <ProductAbout
+              product={initialProduct}
+              showTags={pdp.showTags}
+              show={{ description: pdp.showDescription, specs: pdp.showSpecs }}
+            />
             {/* Twig renders this hook and its merchant blocks after the form */}
             <HookSlot name="product:single.description.end" context={{ product }} />
             <PageBlocks hook="product:single.description.end" scope={blockScope} />
 
-            <SallaQuickOrder className="mt-5 md:-mb-2 block" />
+            <SallaQuickOrder className="product-quick-order" />
             {pdp.showInstructions && <KamuiPurchaseInstructions />}
           </div>
         </div>
@@ -196,9 +198,20 @@ export function ProductPage({ product: initialProduct, page }: ProductPageProps)
         // `estimatedHeight="0"`: `RenderWhenVisible` hard-codes `min-height` on its
         // wrapper section and never clears it, so the default 400px leaves an empty
         // gap when the product has no reviews. Comments size themselves once present.
-        <RenderWhenVisible estimatedHeight="0px" className="s-block--full-bg">
-          <SallaComments key={commentsKey} itemId={product.id} type={'product' as never} />
-        </RenderWhenVisible>
+        // The card and its heading show once the component has something in it (`:has()`).
+        <div className="container product-reviews">
+          <div className="product-reviews__card">
+            <h2 className="product-reviews__title">{t('kamui.product.reviews_title')}</h2>
+            <RenderWhenVisible estimatedHeight="0px">
+              <SallaComments
+                key={commentsKey}
+                itemId={product.id}
+                type={'product' as never}
+                hideTitle
+              />
+            </RenderWhenVisible>
+          </div>
+        </div>
       )}
 
       {/* App-block hook `product.single.before_product_recommendations` — between the reviews and related */}

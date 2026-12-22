@@ -46,13 +46,10 @@ describe('direction-aware styles', () => {
 
   // The label starts toward the end side, in RTL as in LTR.
   it('slides the bottom bar label in toward its icon in RTL too', async () => {
-    const root = await compile('04-components/mobile-bottom-bar.scss');
+    const css = (await compile('06-kamui/header.scss')).toString();
 
-    expect(declsFor(root, '.mobile-bottom-bar__label').transform).toBe('translateX(4px)');
-    // `:where` adds no weight, so the active state and reduced motion still reset it.
-    expect(declsFor(root, '.mobile-bottom-bar__label:where([dir=rtl] *)').transform).toBe(
-      'translateX(-4px)'
-    );
+    expect(css).toMatch(/\n {2}\.mobile-bottom-bar__label \{[^}]*transform: translateX\(-4px\)/);
+    expect(css).toMatch(/\[dir=ltr\] \.mobile-bottom-bar__label \{\s*transform: translateX\(4px\)/);
   });
 
   // Arabic renders as before; English mirrors it, as the star counts already do.

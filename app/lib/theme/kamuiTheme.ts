@@ -18,12 +18,17 @@ export const KAMUI_THEME_STORAGE_KEY = 'kamui_theme_mode';
 
 const VALID_PREFERENCES: readonly KamuiThemePreference[] = ['light', 'dark', 'system'];
 
+/** Session flag of a closed announcement bar (`KamuiAnnouncementBar`). */
+export const KAMUI_ANNOUNCEMENT_STORAGE_KEY = 'kamui_announcement_dismissed';
+
 /**
  * Tiny minified IIFE for `<head>` in `app/routes/__root.tsx`.
  * Applies `data-kamui-theme`, `data-kamui-theme-pref`, and `color-scheme`
- * synchronously before first paint for zero flash of wrong theme.
+ * synchronously before first paint for zero flash of wrong theme, and
+ * `data-kamui-announce="off"` when the visitor closed the announcement bar
+ * earlier in this visit, so the page doesn't jump when React removes it.
  */
-export const KAMUI_THEME_INIT_SCRIPT = `(function(){try{var k='${KAMUI_THEME_STORAGE_KEY}',s=localStorage.getItem(k),p=(s==='light'||s==='dark'||s==='system')?s:'light',r=p==='system'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p,e=document.documentElement;e.dataset.kamuiTheme=r;e.dataset.kamuiThemePref=p;e.style.colorScheme=r;}catch(x){var d=document.documentElement;d.dataset.kamuiTheme='light';d.dataset.kamuiThemePref='light';d.style.colorScheme='light';}})();`;
+export const KAMUI_THEME_INIT_SCRIPT = `(function(){try{var k='${KAMUI_THEME_STORAGE_KEY}',s=localStorage.getItem(k),p=(s==='light'||s==='dark'||s==='system')?s:'light',r=p==='system'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):p,e=document.documentElement;e.dataset.kamuiTheme=r;e.dataset.kamuiThemePref=p;e.style.colorScheme=r;}catch(x){var d=document.documentElement;d.dataset.kamuiTheme='light';d.dataset.kamuiThemePref='light';d.style.colorScheme='light';}try{if(sessionStorage.getItem('${KAMUI_ANNOUNCEMENT_STORAGE_KEY}')==='1')document.documentElement.dataset.kamuiAnnounce='off';}catch(x){}})();`;
 
 const SERVER_SNAPSHOT: KamuiThemeSnapshot = Object.freeze({
   preference: 'light',

@@ -664,16 +664,6 @@
       "icon": "sicon-magic-wand"
     },
     {
-      "id": "kamui_motion_parallax",
-      "type": "boolean",
-      "format": "switch",
-      "label": "تأثير العمق (Parallax) للبنرات والخلفيات",
-      "required": false,
-      "value": true,
-      "selected": true,
-      "icon": "sicon-magic-wand"
-    },
-    {
       "id": "kamui_motion_reveal",
       "type": "boolean",
       "format": "switch",
@@ -733,19 +723,19 @@
       "format": "dropdown-list",
       "icon": "sicon-image",
       "label": "شكل صورة بطاقة المنتج",
-      "description": "يطبَّق على بطاقات المنتجات العمودية. عند اختيار «حسب شكل الصورة» يأخذ إطار الصورة شكل الصورة الأصلي، وتتساوى بطاقات الصف الواحد مع أطولها فتُقص الصور الأقصر منها.",
+      "description": "شكل مساحة الصورة في بطاقة المنتج. «إطار كاموي» يناسب لقطات الحسابات، والصور المربعة تظهر فيه كاملة أيضاً.",
       "source": "Manual",
       "required": true,
       "selected": [
         {
-          "label": "حسب شكل الصورة",
+          "label": "إطار كاموي (500×230)",
           "value": "auto",
           "key": "product-card-img-ratio-auto"
         }
       ],
       "options": [
         {
-          "label": "حسب شكل الصورة",
+          "label": "إطار كاموي (500×230)",
           "value": "auto",
           "key": "product-card-img-ratio-auto"
         },
@@ -782,75 +772,15 @@
       ]
     },
     {
-      "id": "header_layout",
-      "type": "items",
-      "format": "dropdown-list",
-      "icon": "sicon-layout-01",
-      "label": "تخطيط رأس الصفحة",
-      "description": "الافتراضي: شريط علوي (روابط + اللغة والعملة والفروع) وقائمة رئيسية أفقية. المبسّط: لوجو في المنتصف وزر قائمة منسدلة.",
-      "source": "Manual",
-      "required": true,
-      "selected": [
-        {
-          "label": "المبسّط (Lite)",
-          "value": "lite",
-          "key": "header-layout-lite"
-        }
-      ],
-      "options": [
-        {
-          "label": "المبسّط (Lite)",
-          "value": "lite",
-          "key": "header-layout-lite"
-        },
-        {
-          "label": "الافتراضي (Default)",
-          "value": "default",
-          "key": "header-layout-default"
-        }
-      ],
-      "groups": [
-        "header"
-      ]
-    },
-    {
-      "type": "boolean",
-      "icon": "sicon-toggle-off",
-      "label": "عرض القائمة الرئيسية في سطر واحد مع قائمة «المزيد»",
-      "description": "الروابط التي لا تتسع في السطر تنتقل إلى قائمة منسدلة باسم «المزيد» في آخر القائمة. عند الإيقاف تمتد القائمة على أكثر من سطر.",
-      "id": "enable_more_menu",
-      "format": "switch",
-      "required": false,
-      "value": true,
-      "selected": true,
-      "conditions": [
-        {
-          "id": "header_layout",
-          "operation": "=",
-          "value": "default"
-        }
-      ],
-      "groups": [
-        "header"
-      ]
-    },
-    {
       "type": "boolean",
       "icon": "sicon-toggle-off",
       "label": "عرض معلومات المتجر أسفل الشريط الرئيسي",
-      "description": "اسم المتجر ووصفه وروابط التواصل الاجتماعي وبيانات التواصل أسفل اللوجو (في رأس الصفحة المبسّط فقط)",
+      "description": "اسم المتجر ووصفه وروابط التواصل الاجتماعي وبيانات التواصل أسفل اللوجو",
       "id": "header_show_store_info",
       "format": "switch",
       "required": false,
       "value": false,
       "selected": false,
-      "conditions": [
-        {
-          "id": "header_layout",
-          "operation": "=",
-          "value": "lite"
-        }
-      ],
       "groups": [
         "header"
       ]
@@ -867,11 +797,6 @@
       "selected": true,
       "conditions": [
         {
-          "id": "header_layout",
-          "operation": "=",
-          "value": "lite"
-        },
-        {
           "id": "header_show_store_info",
           "operation": "=",
           "value": true
@@ -887,34 +812,6 @@
       "description": "يُنصح بالغاء تفعيلها في حالة وجود عناصر كثيرة في القائمة المنسدلة",
       "type": "boolean",
       "icon": "sicon-toggle-off",
-      "format": "switch",
-      "required": false,
-      "value": true,
-      "selected": true,
-      "groups": [
-        "header"
-      ]
-    },
-    {
-      "type": "boolean",
-      "icon": "sicon-toggle-off",
-      "label": "شريط علوي داكن",
-      "description": null,
-      "id": "topnav_is_dark",
-      "format": "switch",
-      "required": false,
-      "value": true,
-      "selected": false,
-      "groups": [
-        "header"
-      ]
-    },
-    {
-      "type": "boolean",
-      "icon": "sicon-toggle-off",
-      "label": "عرض روابط الصفحات الهامة في الشريط العلوي",
-      "description": "مثل صفحة الهبوط ، المدونة ،الصفحات التعريفية",
-      "id": "important_links",
       "format": "switch",
       "required": false,
       "value": true,
@@ -1382,38 +1279,6 @@
       ]
     },
     {
-      "id": "kamui_drawer_links_source",
-      "type": "items",
-      "format": "dropdown-list",
-      "label": "روابط القائمة الجانبية",
-      "description": "«روابط كاموي» هي روابط القالب الأصلية (الحسابات، الجواهر، الاكستريم…). «قائمة المتجر» تعرض القائمة الرئيسية التي تديرها من لوحة سلة: المتجر ← القوائم، بنفس الترتيب والصور والروابط الفرعية.",
-      "source": "Manual",
-      "required": true,
-      "selected": [
-        {
-          "label": "روابط كاموي الأصلية (الافتراضي)",
-          "value": "kamui",
-          "key": "kamui-drawer-links-source-kamui"
-        }
-      ],
-      "options": [
-        {
-          "label": "روابط كاموي الأصلية (الافتراضي)",
-          "value": "kamui",
-          "key": "kamui-drawer-links-source-kamui"
-        },
-        {
-          "label": "القائمة الرئيسية للمتجر من سلة",
-          "value": "salla",
-          "key": "kamui-drawer-links-source-salla"
-        }
-      ],
-      "icon": "sicon-list",
-      "groups": [
-        "header"
-      ]
-    },
-    {
       "id": "kamui_drawer_style",
       "type": "items",
       "format": "dropdown-list",
@@ -1638,12 +1503,12 @@
       "type": "boolean",
       "icon": "sicon-toggle-off",
       "label": "وضع عمودي للمنتجات في مربع المنتجات الثابتة في الصفحة الرئيسية",
-      "description": null,
+      "description": "بطاقات كاموي بصورة في الأعلى. عند الإيقاف تظهر المنتجات كقائمة: الصورة بجانب الاسم.",
       "id": "vertical_fixed_products",
       "format": "switch",
       "required": false,
-      "value": false,
-      "selected": false
+      "value": true,
+      "selected": true
     },
     {
       "type": "boolean",
@@ -1728,7 +1593,7 @@
       "format": "textarea",
       "multilanguage": true,
       "label": "نبذة المتجر في أسفل الصفحة",
-      "description": "تظهر تحت الشعار في أسفل الصفحة وفي قائمة «حسابي» على الجوال. اتركها فارغة لعرض وصف المتجر من إعدادات سلة (أو نبذة كاموي الافتراضية إن لم يُضبط وصف).",
+      "description": "تظهر تحت الشعار في أسفل الصفحة. اتركها فارغة لعرض وصف المتجر من إعدادات سلة (أو نبذة كاموي الافتراضية إن لم يُضبط وصف).",
       "value": null,
       "required": false,
       "placeholder": "متجر كاموي متخصص في حسابات باونتي راش...",
@@ -1793,7 +1658,7 @@
       "type": "string",
       "format": "text",
       "label": "رقم واتساب خدمة العملاء",
-      "description": "يظهر في بطاقة واتساب في عمود «تواصل معنا». اكتب الرقم مع رمز الدولة بأي تنسيق (مثل +966 56 056 9948) أو رابط wa.me كاملاً. تظهر البطاقة تلقائياً إذا لم تُضبط بيانات التواصل في سلة، أو عند تغيير الرقم عن الافتراضي، وتحل محل رقم واتساب في قائمة «حسابي» على الجوال.",
+      "description": "يظهر في بطاقة واتساب في عمود «تواصل معنا». اكتب الرقم مع رمز الدولة بأي تنسيق (مثل +966 56 056 9948) أو رابط wa.me كاملاً. تظهر البطاقة دائماً: بهذا الرقم إذا غيّرته، وإلا برقم واتساب المضبوط في سلة، وتظهر كذلك في قائمة «حسابي» على الجوال.",
       "value": "+966 56 056 9948",
       "required": false,
       "icon": "sicon-whatsapp",
@@ -2038,7 +1903,7 @@
       "type": "string",
       "format": "color",
       "label": "لون خلفية أسفل الصفحة (المظهر الفاتح)",
-      "description": "يُطبّق على الشاشات الكبيرة فقط عند تغييره عن الافتراضي #f1f3f8؛ القيمة الافتراضية تُبقي التدرّج الفاتح الأصلي لكاموي (أو الخلفية الداكنة إذا كان «الوضع الداكن» لأسفل الصفحة مفعّلاً).",
+      "description": "يُطبّق عند تغييره عن الافتراضي #f1f3f8؛ القيمة الافتراضية تُبقي التدرّج الفاتح الأصلي لكاموي (أو الخلفية الداكنة إذا كان «الوضع الداكن» لأسفل الصفحة مفعّلاً).",
       "value": "#f1f3f8",
       "required": false,
       "icon": "sicon-color-palette",
@@ -2064,7 +1929,7 @@
       "type": "string",
       "format": "color",
       "label": "لون خلفية أسفل الصفحة (المظهر الداكن)",
-      "description": "يُطبّق على الشاشات الكبيرة فقط عند تغييره عن الافتراضي #141217.",
+      "description": "يُطبّق عند تغييره عن الافتراضي #141217.",
       "value": "#141217",
       "required": false,
       "icon": "sicon-color-palette",
@@ -2113,7 +1978,7 @@
       "type": "boolean",
       "format": "switch",
       "label": "إظهار الشعار والنبذة",
-      "description": "شعار المتجر ونبذته في أسفل الصفحة وفي قائمة «حسابي» على الجوال.",
+      "description": "شعار المتجر ونبذته في أسفل الصفحة.",
       "required": false,
       "value": true,
       "selected": true,
@@ -2420,27 +2285,27 @@
       "type": "items",
       "format": "dropdown-list",
       "label": "طريقة عرض صورة المنتج في البطاقة",
-      "description": "«تغطية» تملأ إطار الصورة وقد تقص أطرافها (الافتراضي). «احتواء» تعرض الصورة كاملة داخل الإطار. شكل الإطار نفسه يُحدَّد من «شكل صورة بطاقة المنتج».",
+      "description": "«كاملة» تُظهر لقطات الحسابات بدون قص. «تعبئة» تكبّر الصورة لتملأ المساحة.",
       "icon": "sicon-image",
       "source": "Manual",
       "required": true,
       "selected": [
         {
-          "label": "تغطية الإطار بالكامل (الافتراضي)",
-          "value": "cover",
-          "key": "kamui-card-image-fit-cover"
+          "label": "إظهار الصورة كاملة (الافتراضي)",
+          "value": "contain",
+          "key": "kamui-card-image-fit-contain"
         }
       ],
       "options": [
         {
-          "label": "تغطية الإطار بالكامل (الافتراضي)",
-          "value": "cover",
-          "key": "kamui-card-image-fit-cover"
-        },
-        {
-          "label": "إظهار الصورة كاملة",
+          "label": "إظهار الصورة كاملة (الافتراضي)",
           "value": "contain",
           "key": "kamui-card-image-fit-contain"
+        },
+        {
+          "label": "تعبئة مساحة البطاقة (قد يُقص طرف الصورة)",
+          "value": "cover",
+          "key": "kamui-card-image-fit-cover"
         }
       ]
     },
@@ -2590,7 +2455,7 @@
       "type": "items",
       "format": "dropdown-list",
       "label": "عدد المنتجات في الصف على الكمبيوتر",
-      "description": "«تلقائي» هو الحالي: 4 منتجات بجانب الفلاتر و5 في الصفحات بدون فلاتر. يطبَّق على الشاشات من 1024 بكسل فأكبر.",
+      "description": "«تلقائي» هو الحالي: 3 منتجات بجانب الفلاتر و4 في الصفحات بدون فلاتر. يطبَّق على الشاشات من 1024 بكسل فأكبر.",
       "icon": "sicon-layout-01",
       "source": "Manual",
       "required": true,
@@ -2659,6 +2524,46 @@
       "format": "switch",
       "label": "إظهار شريط أدوات قائمة المنتجات",
       "description": "الشريط الذي يحتوي على الترتيب والتبديل بين الشبكة والقائمة وإخفاء الفلاتر. عند الإيقاف يُستخدم «شكل بطاقة المنتج» للعرض، ويبقى زر الفلاتر ظاهراً على الجوال.",
+      "required": false,
+      "value": true,
+      "selected": true,
+      "icon": "sicon-toggle-off"
+    },
+    {
+      "id": "kamui_listing_filter_style",
+      "type": "items",
+      "format": "dropdown-list",
+      "label": "شكل الفلتر في صفحات المنتجات",
+      "description": "«فلتر جانبي»: عمود بجانب المنتجات (ونافذة سفلية على الجوال) للنظام والجواهر والأحجار وعدد الإكستريم والشخصيات والهايبر بوست والسعر. يقرأ القيم من اسم المنتج ووصفه، مثل «5000 جوهرة» و«رتبة 25». «شريط الشخصيات»: الشخصيات فوق المنتجات مع فلاتر سلة إن كانت مفعّلة في متجرك.",
+      "icon": "sicon-filter",
+      "source": "Manual",
+      "required": true,
+      "selected": [
+        {
+          "label": "فلتر جانبي (الافتراضي)",
+          "value": "side",
+          "key": "kamui-listing-filter-style-side"
+        }
+      ],
+      "options": [
+        {
+          "label": "فلتر جانبي (الافتراضي)",
+          "value": "side",
+          "key": "kamui-listing-filter-style-side"
+        },
+        {
+          "label": "شريط الشخصيات فوق المنتجات",
+          "value": "strip",
+          "key": "kamui-listing-filter-style-strip"
+        }
+      ]
+    },
+    {
+      "id": "kamui_listing_show_ex",
+      "type": "boolean",
+      "format": "switch",
+      "label": "إظهار شخصيات الإكستريم في الفلتر",
+      "description": "شخصيات الإكستريم داخل الفلتر الجانبي، أو الشريط الذي يظهر فوق المنتجات، حسب شكل الفلتر المختار.",
       "required": false,
       "value": true,
       "selected": true,
@@ -2917,7 +2822,7 @@
           "type": "static",
           "format": "description",
           "id": "hero-note",
-          "value": "<div>البنر البانورامي أعلى الصفحة الرئيسية. كل الحقول اختيارية: الحقل الفارغ يعرض محتوى كاموي الأصلي.</div>"
+          "value": "<div>البنر أعلى الصفحة الرئيسية، والصورة كلها رابط واحد. كل الحقول اختيارية: الحقل الفارغ يعرض محتوى كاموي الأصلي.</div>"
         },
         {
           "type": "static",
@@ -2932,7 +2837,7 @@
           "label": "صورة البنر: الكمبيوتر – الوضع الفاتح",
           "required": false,
           "value": "",
-          "description": "المقاس المناسب 1920×800. اتركها فارغة لاستخدام صورة كاموي الأصلية. ",
+          "description": "المقاس المناسب 2160×720 (3:1). اتركها فارغة لاستخدام صورة كاموي الأصلية، والنص مكتوب داخلها.",
           "icon": "sicon-image"
         },
         {
@@ -2952,7 +2857,7 @@
           "label": "صورة البنر: الجوال – الوضع الفاتح",
           "required": false,
           "value": "",
-          "description": "اختياري. تظهر على الشاشات الأصغر من 768px، وإذا تُركت فارغة تُستخدم صورة الكمبيوتر.",
+          "description": "المقاس المناسب 1080×800. تظهر على الشاشات الأصغر من 768px، وإذا تُركت فارغة تُستخدم صورة الكمبيوتر.",
           "icon": "sicon-image"
         },
         {
@@ -2977,6 +2882,75 @@
           "icon": "sicon-format-text-alt"
         },
         {
+          "id": "cta_url",
+          "type": "items",
+          "format": "variable-list",
+          "label": "رابط البنر",
+          "value": null,
+          "required": false,
+          "searchable": true,
+          "source": "custom",
+          "sources": [
+            {
+              "label": "منتج",
+              "key": "products",
+              "value": "products"
+            },
+            {
+              "label": "منتجات مع وسم",
+              "key": "products_tags",
+              "value": "products_tags"
+            },
+            {
+              "label": "تصنيف",
+              "key": "categories",
+              "value": "categories"
+            },
+            {
+              "label": "ماركة تجارية",
+              "key": "brands",
+              "value": "brands"
+            },
+            {
+              "label": "صفحة تعريفية",
+              "key": "pages",
+              "value": "pages"
+            },
+            {
+              "label": "مقالة",
+              "key": "blog_articles",
+              "value": "blog_articles"
+            },
+            {
+              "label": "تصنيف ضمن المدونة",
+              "key": "blog_categories",
+              "value": "blog_categories"
+            },
+            {
+              "label": "التخفيضات",
+              "key": "offers_link",
+              "value": "offers_link"
+            },
+            {
+              "label": "الماركات التجارية",
+              "key": "brands_link",
+              "value": "brands_link"
+            },
+            {
+              "label": "المدونة",
+              "key": "blog_link",
+              "value": "blog_link"
+            },
+            {
+              "label": "رابط خارجي",
+              "key": "custom",
+              "value": "custom"
+            }
+          ],
+          "icon": "sicon-link",
+          "description": "الصفحة التي تُفتح عند الضغط على البنر. اتركه فارغاً لفتح صفحة العروض."
+        },
+        {
           "type": "static",
           "format": "description",
           "id": "hero-text",
@@ -2988,9 +2962,9 @@
           "format": "switch",
           "label": "إظهار النصوص فوق الصورة",
           "required": false,
-          "value": true,
-          "selected": true,
-          "description": "أوقفه إذا كانت الصورة تحتوي على النصوص مسبقاً.",
+          "value": false,
+          "selected": false,
+          "description": "فعّله فقط عند رفع صورة بدون نص، لأن صورة كاموي الأصلية تحتوي على النص.",
           "icon": "sicon-toggle-off"
         },
         {
@@ -3164,7 +3138,7 @@
           "id": "show_cta",
           "type": "boolean",
           "format": "switch",
-          "label": "إظهار زر «تصفح الحسابات»",
+          "label": "إظهار الزر",
           "required": false,
           "value": true,
           "selected": true,
@@ -3189,24 +3163,6 @@
           "minLength": 0,
           "maxLength": 40,
           "icon": "sicon-format-text-alt",
-          "conditions": [
-            {
-              "id": "show_cta",
-              "operation": "=",
-              "value": true
-            }
-          ]
-        },
-        {
-          "id": "cta_url",
-          "type": "string",
-          "format": "text",
-          "label": "رابط الزر",
-          "required": false,
-          "value": "/products",
-          "placeholder": "/products",
-          "description": "رابط داخلي مثل /products أو /products?offers=1، أو رابط خارجي كامل يبدأ بـ https://.",
-          "icon": "sicon-link",
           "conditions": [
             {
               "id": "show_cta",
@@ -3292,7 +3248,7 @@
               "key": "desktop-ratio-3-4"
             }
           ],
-          "description": "الافتراضي 3:1 على الكمبيوتر و12:5 (1920×800) على الأجهزة اللوحية. المقاس المناسب للصورة 1920×800.",
+          "description": "الافتراضي 3:1.",
           "icon": "sicon-expand"
         },
         {
@@ -3366,7 +3322,7 @@
               "key": "mobile-ratio-3-4"
             }
           ],
-          "description": "الافتراضي 6:5. المقاس المناسب لصورة الجوال 1080×900.",
+          "description": "الافتراضي 1080×800.",
           "icon": "sicon-mobile"
         },
         {
@@ -3518,7 +3474,7 @@
           "required": false,
           "value": true,
           "selected": true,
-          "description": "حركة العمق وتأثير الزر المغناطيسي.",
+          "description": "تكبير خفيف للصورة عند مرور الفأرة.",
           "icon": "sicon-toggle-off"
         },
         {
@@ -3547,7 +3503,7 @@
           "type": "static",
           "format": "description",
           "id": "stage-note",
-          "value": "<div>قسم بخلفية فنية تتداخل معها بطاقات الأقسام (مثل «حسابات الجواهر»). اختر قسماً جاهزاً ثم عدّل ما تريد؛ الحقول الفارغة تأخذ قيم القسم الجاهز.</div>"
+          "value": "<div>قسم بخلفية فنية: أعلى الصورة يحمل اسم القسم، والبطاقات تتداخل مع بقيتها. اختر قسماً جاهزاً ثم عدّل ما تريد؛ الحقول الفارغة تأخذ قيم القسم الجاهز.</div>"
         },
         {
           "id": "preset",
@@ -3604,7 +3560,8 @@
           "placeholder": "حسابات الجواهر",
           "minLength": 0,
           "maxLength": 80,
-          "icon": "sicon-format-text-alt"
+          "icon": "sicon-format-text-alt",
+          "description": "يُقرأ لقارئات الشاشة ومحركات البحث، ويظهر مكتوباً إذا لم تكن هناك خلفية أو عند تفعيل «كتابة العنوان فوق الخلفية»."
         },
         {
           "id": "subtitle",
@@ -3644,7 +3601,7 @@
           "label": "صورة الخلفية: الكمبيوتر – الوضع الفاتح",
           "required": false,
           "value": "",
-          "description": "المقاس المناسب 1920×700 للتخطيط المتداخل، و1920×400 (الجوال 1080×540) لتخطيط «البطاقات أعلى الخلفية». اتركها فارغة لاستخدام صورة كاموي الأصلية. ",
+          "description": "المقاس المناسب 1760×733، وأعلى الصورة (نحو نصفها) يبقى ظاهراً لاسم القسم. اتركها فارغة لاستخدام صورة كاموي الأصلية.",
           "icon": "sicon-image"
         },
         {
@@ -3664,7 +3621,7 @@
           "label": "صورة الخلفية: الجوال – الوضع الفاتح",
           "required": false,
           "value": "",
-          "description": "اختياري. تظهر على الشاشات الأصغر من 768px، وإذا تُركت فارغة تُستخدم صورة الكمبيوتر.",
+          "description": "المقاس المناسب 960×676. تظهر على الشاشات الأصغر من 768px، وإذا تُركت فارغة تُستخدم صورة الكمبيوتر.",
           "icon": "sicon-image"
         },
         {
@@ -3688,38 +3645,84 @@
           "icon": "sicon-format-text-alt"
         },
         {
-          "id": "layout",
+          "id": "url",
           "type": "items",
-          "format": "dropdown-list",
-          "label": "تخطيط القسم",
-          "source": "Manual",
-          "required": true,
-          "selected": [
+          "format": "variable-list",
+          "label": "رابط الخلفية",
+          "value": null,
+          "required": false,
+          "searchable": true,
+          "source": "custom",
+          "sources": [
             {
-              "label": "الافتراضي للقسم",
-              "value": "default",
-              "key": "layout-default"
-            }
-          ],
-          "options": [
-            {
-              "label": "الافتراضي للقسم",
-              "value": "default",
-              "key": "layout-default"
+              "label": "منتج",
+              "key": "products",
+              "value": "products"
             },
             {
-              "label": "البطاقات تتداخل مع أسفل الخلفية",
-              "value": "overlap",
-              "key": "layout-overlap"
+              "label": "منتجات مع وسم",
+              "key": "products_tags",
+              "value": "products_tags"
             },
             {
-              "label": "البطاقات أعلى الخلفية والعنوان أسفلها",
-              "value": "cards-top",
-              "key": "layout-cards-top"
+              "label": "تصنيف",
+              "key": "categories",
+              "value": "categories"
+            },
+            {
+              "label": "ماركة تجارية",
+              "key": "brands",
+              "value": "brands"
+            },
+            {
+              "label": "صفحة تعريفية",
+              "key": "pages",
+              "value": "pages"
+            },
+            {
+              "label": "مقالة",
+              "key": "blog_articles",
+              "value": "blog_articles"
+            },
+            {
+              "label": "تصنيف ضمن المدونة",
+              "key": "blog_categories",
+              "value": "blog_categories"
+            },
+            {
+              "label": "التخفيضات",
+              "key": "offers_link",
+              "value": "offers_link"
+            },
+            {
+              "label": "الماركات التجارية",
+              "key": "brands_link",
+              "value": "brands_link"
+            },
+            {
+              "label": "المدونة",
+              "key": "blog_link",
+              "value": "blog_link"
+            },
+            {
+              "label": "رابط خارجي",
+              "key": "custom",
+              "value": "custom"
             }
           ],
-          "description": "«البطاقات أعلى الخلفية» يضع البطاقات أولاً وتمتد الخلفية خلف نصفها السفلي ثم أسفلها، ويبقى الجزء السفلي من الصورة للعنوان المرسوم داخلها. الافتراضي لقسم «حسابات الجواهر».",
-          "icon": "sicon-layout-grid-rearrange"
+          "icon": "sicon-link",
+          "description": "الصفحة التي تُفتح عند الضغط على صورة القسم. اتركه فارغاً لاستخدام رابط القسم الجاهز."
+        },
+        {
+          "id": "show_title",
+          "type": "boolean",
+          "format": "switch",
+          "label": "كتابة العنوان فوق الخلفية",
+          "required": false,
+          "value": false,
+          "selected": false,
+          "description": "فعّله عند رفع خلفية بدون اسم القسم.",
+          "icon": "sicon-toggle-off"
         },
         {
           "id": "overlap",
@@ -4050,7 +4053,7 @@
               "key": "card-ratio-3-4"
             }
           ],
-          "description": "الافتراضي طولي 4:5، وأفقي 3.2:1 (1280×400) في تخطيط «البطاقات أعلى الخلفية».",
+          "description": "الافتراضي عريض 2:1 لبطاقات الجواهر، وطولي 4:5 لبطاقات الإكستريم.",
           "icon": "sicon-expand"
         },
         {
@@ -4124,7 +4127,7 @@
               "key": "card-ratio-mobile-3-4"
             }
           ],
-          "description": "لتخطيط «البطاقات أعلى الخلفية» فقط. الافتراضي شبه مربع 10:11 (800×880).",
+          "description": "الافتراضي طولي 4:5 لبطاقات الجواهر، و10:13 لبطاقات الإكستريم.",
           "icon": "sicon-mobile"
         },
         {
@@ -4268,7 +4271,7 @@
           "label": "صورة البطاقة: الكمبيوتر – الوضع الفاتح",
           "required": false,
           "value": "",
-          "description": "المقاس المناسب طولي 4:5. اتركها فارغة لاستخدام صورة كاموي الأصلية. ",
+          "description": "المقاس المناسب 1200×600 (2:1). اتركها فارغة لاستخدام صورة كاموي الأصلية.",
           "icon": "sicon-image"
         },
         {
@@ -4288,7 +4291,7 @@
           "label": "صورة البطاقة: الجوال – الوضع الفاتح",
           "required": false,
           "value": "",
-          "description": "اختياري. تظهر على الشاشات الأصغر من 768px، وإذا تُركت فارغة تُستخدم صورة الكمبيوتر.",
+          "description": "المقاس المناسب 600×750 (4:5). تظهر على الشاشات الأصغر من 768px، وإذا تُركت فارغة تُستخدم صورة الكمبيوتر.",
           "icon": "sicon-image"
         },
         {
@@ -4384,7 +4387,7 @@
           "id": "card_ratio",
           "type": "items",
           "format": "dropdown-list",
-          "label": "نسبة أبعاد البطاقة",
+          "label": "نسبة أبعاد البطاقة على الكمبيوتر",
           "source": "Manual",
           "required": true,
           "selected": [
@@ -4451,8 +4454,82 @@
               "key": "card-ratio-3-4"
             }
           ],
-          "description": "الافتراضي طولي 4:5.",
+          "description": "الافتراضي عريض 2:1، وطولي 4:5 لبطاقات الإكستريم.",
           "icon": "sicon-expand"
+        },
+        {
+          "id": "card_ratio_mobile",
+          "type": "items",
+          "format": "dropdown-list",
+          "label": "نسبة أبعاد البطاقة على الجوال",
+          "source": "Manual",
+          "required": true,
+          "selected": [
+            {
+              "label": "الافتراضي للقسم",
+              "value": "default",
+              "key": "card-ratio-mobile-default"
+            }
+          ],
+          "options": [
+            {
+              "label": "الافتراضي للقسم",
+              "value": "default",
+              "key": "card-ratio-mobile-default"
+            },
+            {
+              "label": "بانورامي 12:5",
+              "value": "12-5",
+              "key": "card-ratio-mobile-12-5"
+            },
+            {
+              "label": "سينمائي 21:9",
+              "value": "21-9",
+              "key": "card-ratio-mobile-21-9"
+            },
+            {
+              "label": "شريط عريض 3:1",
+              "value": "3-1",
+              "key": "card-ratio-mobile-3-1"
+            },
+            {
+              "label": "شريط رفيع 4:1",
+              "value": "4-1",
+              "key": "card-ratio-mobile-4-1"
+            },
+            {
+              "label": "عريض 2:1",
+              "value": "2-1",
+              "key": "card-ratio-mobile-2-1"
+            },
+            {
+              "label": "16:9",
+              "value": "16-9",
+              "key": "card-ratio-mobile-16-9"
+            },
+            {
+              "label": "3:2",
+              "value": "3-2",
+              "key": "card-ratio-mobile-3-2"
+            },
+            {
+              "label": "مربع 1:1",
+              "value": "1-1",
+              "key": "card-ratio-mobile-1-1"
+            },
+            {
+              "label": "طولي 4:5",
+              "value": "4-5",
+              "key": "card-ratio-mobile-4-5"
+            },
+            {
+              "label": "طولي 3:4",
+              "value": "3-4",
+              "key": "card-ratio-mobile-3-4"
+            }
+          ],
+          "description": "الافتراضي طولي 4:5 لبطاقات الجواهر، و10:13 لبطاقات الإكستريم.",
+          "icon": "sicon-mobile"
         },
         {
           "id": "radius",
@@ -4553,7 +4630,8 @@
               "operation": "=",
               "value": true
             }
-          ]
+          ],
+          "description": "يُقرأ لقارئات الشاشة ومحركات البحث، ويظهر مكتوباً عند تفعيل «كتابة العنوان فوق الخلفية»."
         },
         {
           "id": "subtitle",
@@ -4581,7 +4659,7 @@
           "label": "صورة الخلفية: الكمبيوتر – الوضع الفاتح",
           "required": false,
           "value": "",
-          "description": "اتركها فارغة لاستخدام صورة كاموي الأصلية. ",
+          "description": "المقاس المناسب 1760×733. اتركها فارغة لاستخدام صورة كاموي الأصلية.",
           "icon": "sicon-image",
           "conditions": [
             {
@@ -4621,7 +4699,8 @@
               "operation": "=",
               "value": true
             }
-          ]
+          ],
+          "description": "المقاس المناسب 960×676."
         },
         {
           "id": "bg_image_mobile_dark",
@@ -4648,6 +4727,100 @@
           "value": "",
           "multilanguage": true,
           "icon": "sicon-format-text-alt",
+          "conditions": [
+            {
+              "id": "show_stage",
+              "operation": "=",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "url",
+          "type": "items",
+          "format": "variable-list",
+          "label": "رابط الخلفية",
+          "value": null,
+          "required": false,
+          "searchable": true,
+          "source": "custom",
+          "sources": [
+            {
+              "label": "منتج",
+              "key": "products",
+              "value": "products"
+            },
+            {
+              "label": "منتجات مع وسم",
+              "key": "products_tags",
+              "value": "products_tags"
+            },
+            {
+              "label": "تصنيف",
+              "key": "categories",
+              "value": "categories"
+            },
+            {
+              "label": "ماركة تجارية",
+              "key": "brands",
+              "value": "brands"
+            },
+            {
+              "label": "صفحة تعريفية",
+              "key": "pages",
+              "value": "pages"
+            },
+            {
+              "label": "مقالة",
+              "key": "blog_articles",
+              "value": "blog_articles"
+            },
+            {
+              "label": "تصنيف ضمن المدونة",
+              "key": "blog_categories",
+              "value": "blog_categories"
+            },
+            {
+              "label": "التخفيضات",
+              "key": "offers_link",
+              "value": "offers_link"
+            },
+            {
+              "label": "الماركات التجارية",
+              "key": "brands_link",
+              "value": "brands_link"
+            },
+            {
+              "label": "المدونة",
+              "key": "blog_link",
+              "value": "blog_link"
+            },
+            {
+              "label": "رابط خارجي",
+              "key": "custom",
+              "value": "custom"
+            }
+          ],
+          "icon": "sicon-link",
+          "description": "الصفحة التي تُفتح عند الضغط على صورة القسم. اتركه فارغاً لفتح جميع حسابات الإكستريم.",
+          "conditions": [
+            {
+              "id": "show_stage",
+              "operation": "=",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": "show_title",
+          "type": "boolean",
+          "format": "switch",
+          "label": "كتابة العنوان فوق الخلفية",
+          "required": false,
+          "value": false,
+          "selected": false,
+          "description": "فعّله عند رفع خلفية بدون اسم القسم.",
+          "icon": "sicon-toggle-off",
           "conditions": [
             {
               "id": "show_stage",
@@ -5347,7 +5520,7 @@
           "searchable": true,
           "maxLength": 30,
           "required": false,
-          "description": "اتركها فارغة لعرض المنتجات المميزة في متجرك.",
+          "description": "اتركها فارغة لعرض الأكثر مبيعاً في متجرك.",
           "icon": "sicon-keyboard_arrow_down",
           "conditions": [
             {
@@ -5384,7 +5557,7 @@
           "format": "integer",
           "label": "عدد المنتجات",
           "required": false,
-          "value": 8,
+          "value": 10,
           "description": "من 1 إلى 30.",
           "icon": "sicon-list"
         },
@@ -5426,14 +5599,72 @@
         },
         {
           "id": "view_all_url",
-          "type": "string",
-          "format": "text",
+          "type": "items",
+          "format": "variable-list",
           "label": "رابط الزر",
+          "value": null,
           "required": false,
-          "value": "/products",
-          "placeholder": "/products",
-          "description": "رابط داخلي مثل /products أو /products?offers=1.",
+          "searchable": true,
+          "source": "custom",
+          "sources": [
+            {
+              "label": "منتج",
+              "key": "products",
+              "value": "products"
+            },
+            {
+              "label": "منتجات مع وسم",
+              "key": "products_tags",
+              "value": "products_tags"
+            },
+            {
+              "label": "تصنيف",
+              "key": "categories",
+              "value": "categories"
+            },
+            {
+              "label": "ماركة تجارية",
+              "key": "brands",
+              "value": "brands"
+            },
+            {
+              "label": "صفحة تعريفية",
+              "key": "pages",
+              "value": "pages"
+            },
+            {
+              "label": "مقالة",
+              "key": "blog_articles",
+              "value": "blog_articles"
+            },
+            {
+              "label": "تصنيف ضمن المدونة",
+              "key": "blog_categories",
+              "value": "blog_categories"
+            },
+            {
+              "label": "التخفيضات",
+              "key": "offers_link",
+              "value": "offers_link"
+            },
+            {
+              "label": "الماركات التجارية",
+              "key": "brands_link",
+              "value": "brands_link"
+            },
+            {
+              "label": "المدونة",
+              "key": "blog_link",
+              "value": "blog_link"
+            },
+            {
+              "label": "رابط خارجي",
+              "key": "custom",
+              "value": "custom"
+            }
+          ],
           "icon": "sicon-link",
+          "description": "اتركه فارغاً لفتح صفحة العروض.",
           "conditions": [
             {
               "id": "show_view_all",
@@ -6223,6 +6454,71 @@
           "value": "",
           "description": "اختياري.",
           "icon": "sicon-link"
+        }
+      ]
+    },
+    {
+      "key": "5b0f6a3e-91c7-4c28-8d0e-2f6b7a94c1d3",
+      "title": {
+        "ar": "كاموي: عروض تنتهي قريباً",
+        "en": "Kamui: Flash discount"
+      },
+      "icon": "sicon-discount-calculator",
+      "path": "home.flash-discount",
+      "fields": [
+        {
+          "type": "static",
+          "format": "description",
+          "id": "flash-help",
+          "value": "<div style='padding:6px 0'>العداد يقرأ تاريخ انتهاء التخفيض المحفوظ في المنتج نفسه. بدون تاريخ تظهر العروض الحالية بلا عداد.</div>"
+        },
+        {
+          "id": "title",
+          "type": "string",
+          "format": "text",
+          "label": "عنوان القسم",
+          "required": false,
+          "value": "",
+          "multilanguage": true,
+          "placeholder": "عروض تنتهي قريباً",
+          "minLength": 0,
+          "maxLength": 80,
+          "icon": "sicon-format-text-alt"
+        },
+        {
+          "id": "products",
+          "type": "items",
+          "format": "dropdown-list",
+          "label": "منتجات محددة",
+          "source": "products",
+          "options": [],
+          "selected": [],
+          "multichoice": true,
+          "searchable": true,
+          "maxLength": 30,
+          "required": false,
+          "description": "اتركها فارغة لعرض كل المنتجات المخفضة في متجرك.",
+          "icon": "sicon-keyboard_arrow_down"
+        },
+        {
+          "id": "limit",
+          "type": "number",
+          "format": "integer",
+          "label": "عدد المنتجات",
+          "required": false,
+          "value": 10,
+          "description": "من 1 إلى 30.",
+          "icon": "sicon-list"
+        },
+        {
+          "id": "show_view_all",
+          "type": "boolean",
+          "format": "switch",
+          "label": "إظهار زر «عرض الكل»",
+          "required": false,
+          "value": true,
+          "selected": true,
+          "icon": "sicon-toggle-off"
         }
       ]
     },
@@ -7116,7 +7412,7 @@
           "options": [],
           "selected": [],
           "searchable": true,
-          "description": "في حال إختيار منتج، سيتم عرضه بشكل بارز وبجواره بطاقات لأربعة منتجات"
+          "description": "في حال اختيار منتج، يظهر بشكل بارز وتحته بطاقات لأربعة منتجات"
         },
         {
           "id": "items",

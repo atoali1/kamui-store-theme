@@ -1,22 +1,40 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { CSSProperties, MouseEvent } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { ComponentType, CSSProperties, KeyboardEvent, MouseEvent, SVGProps } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
+import { SallaSocial } from '@salla.sa/twilight-components-react/social';
+import { SallaUserMenu } from '@salla.sa/twilight-components-react/user-menu';
+import { menu } from '@salla.sa/twilight-theme-engine/api/menu';
+import { Link } from '@salla.sa/twilight-theme-engine/common';
+import { useUser } from '@salla.sa/twilight-theme-engine/hooks/useUser';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useTwilight } from '@salla.sa/twilight-theme-engine/providers';
-import { menu } from '@salla.sa/twilight-theme-engine/api/menu';
 import type { MenuItem } from '@salla.sa/twilight-theme-engine/types';
-import { ChevronDownIcon, CloseIcon, DiscountTagIcon, LanguagesIcon } from '../icons';
+import { ChevronDownIcon, CloseIcon, DiscountTagIcon, LanguagesIcon, MapPinIcon } from '../icons';
+import { KAMUI_ICONS, KAMUI_LINKS, KAMUI_STORE_CONTACT, kamuiExMini } from '../home/kamui/kamuiAssets';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { useFirstInteraction } from '../../hooks/useFirstInteraction';
 import { useKamuiTheme } from '../../hooks/useKamuiTheme';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { afterNextPaint } from '../../lib/afterNextPaint';
 import { pruneUntitled } from '../../lib/menuOverflow';
 import { openStoreSwitcher } from '../../lib/storeSwitchers';
+import { readFooterSettings, whatsappUrl } from '../../lib/theme/kamuiFooterSettings';
 import type { KamuiThemePreference } from '../../lib/theme/kamuiTheme';
 import { KamuiBrandMark } from './KamuiBrandMark';
 import { readKamuiBrand, readKamuiDrawerSettings } from './kamuiHeaderSettings';
-import { readFooterSettings, whatsappUrl } from '../../lib/theme/kamuiFooterSettings';
+import {
+  HeartIcon,
+  MonitorIcon,
+  MoonIcon,
+  PackageIcon,
+  PersonIcon,
+  SparkIcon,
+  SunIcon,
+  SupportIcon,
+  TicketIcon,
+  WhatsAppIcon,
+} from './kamuiShellIcons';
 
 export interface KamuiNavDrawerProps {
   open: boolean;
@@ -24,328 +42,289 @@ export interface KamuiNavDrawerProps {
 }
 
 const TRANSITION_MS = 340;
-// The WhatsApp number comes from the footer/contact setting `kamui_whatsapp_number`
-// (default +966 56 056 9948); this is the built-in fallback link only.
-const CUSTOM_ACCOUNT_WA_MESSAGE = 'مرحباً كاموي ستور، أرغب في طلب حساب مخصص';
-const CUSTOM_ACCOUNT_WA_URL = whatsappUrl('+966560569948', CUSTOM_ACCOUNT_WA_MESSAGE);
+/** Anchor of the "browse by character" section on the home page. */
+const EX_GALLERY_ID = 'kamui-ex-gallery';
+
+type Icon = ComponentType<SVGProps<SVGSVGElement>>;
+type Translate = (key: string, fallback: string) => string;
+
+interface DrawerLink {
+  title: string;
+  url: string;
+  newTab?: boolean;
+  /** 0 = direct child; deeper menu levels are listed in the same group, indented. */
+  depth?: number;
+}
+
+interface DrawerRow {
+  title: string;
+  url?: string;
+  newTab?: boolean;
+  image?: string;
+  icon?: Icon;
+  children?: DrawerLink[];
+}
 
 const subscribeNothing = () => () => {};
+const isSafeUrl = (url?: string | null): url is string =>
+  !!url && !/^(?:#|javascript:|data:|vbscript:)/i.test(url.trim());
 
-interface PrimaryNavChild {
-  id: string;
-  label: string;
-  href: string;
+/** A picture for a menu item that has none of its own, guessed from its name. */
+function guessPicture(title: string): Pick<DrawerRow, 'image' | 'icon'> {
+  const gems = /جواهر|جوهرة|الماس|gem|diamond/i.test(title);
+  const ex = /اكستريم|اكسريم|إكستريم|extreme/i.test(title);
+  if (gems && ex) return { image: KAMUI_ICONS.fragment };
+  if (gems) return { image: KAMUI_ICONS.diamond };
+  if (ex) return { image: kamuiExMini('38') };
+  if (/عروض|خصم|تخفيض|offer|sale/i.test(title)) return { icon: DiscountTagIcon };
+  if (/تيكت|تذكرة|تذاكر|ticket/i.test(title)) return { icon: TicketIcon };
+  if (/خدم|service/i.test(title)) return { icon: SparkIcon };
+  if (/حساب|account/i.test(title)) return { image: KAMUI_ICONS.opbrLogo };
+  return {};
 }
 
-interface PrimaryNavItem {
-  id: string;
-  label: string;
-  href?: string;
-  iconImg?: string;
-  iconKind?: 'offers' | 'custom' | 'none';
-  external?: boolean;
-  badge?: string;
-  scrollTargetId?: string;
-  children?: PrimaryNavChild[];
+function flatten(items: MenuItem[], depth = 0): DrawerLink[] {
+  return items.flatMap((item) => [
+    ...(isSafeUrl(item.url)
+      ? [{ title: item.title, url: item.url, newTab: item.target === '_blank', depth }]
+      : []),
+    ...flatten(item.children ?? [], depth + 1),
+  ]);
 }
 
-const PRIMARY_NAV_ITEMS: PrimaryNavItem[] = [
-  {
-    id: 'home',
-    label: 'الرئيسية',
-    href: '/',
-    iconImg: '/assets/kamui/icons/kamui-logo.webp',
-  },
-  {
-    id: 'all-accounts',
-    label: 'جميع الحسابات',
-    href: '/products',
-    iconImg: '/assets/kamui/icons/opbr-logo.webp',
-  },
-  {
-    id: 'gems',
-    label: 'حسابات الجواهر',
-    iconImg: '/assets/kamui/icons/rainbow-diamond.webp',
-    children: [
-      {
-        id: 'gems-android',
-        label: 'جواهر أندرويد',
-        href: '/products?os=android&minDiamonds=3000',
-      },
-      {
-        id: 'gems-ios',
-        label: 'جواهر آيفون',
-        href: '/products?os=ios&minDiamonds=3000',
-      },
-    ],
-  },
-  {
-    id: 'extreme',
-    label: 'حسابات الاكستريم',
-    iconImg: '/assets/kamui/ex-mini/38.webp',
-    children: [
-      {
-        id: 'ex-1-10',
-        label: '1–10 اكستريم',
-        href: '/products?exTier=1-10',
-      },
-      {
-        id: 'ex-11-20',
-        label: '11–20 اكستريم',
-        href: '/products?exTier=11-20',
-      },
-      {
-        id: 'ex-21-plus',
-        label: '21+ اكستريم',
-        href: '/products?exTier=21+',
-      },
-    ],
-  },
-  {
-    id: 'gems-extreme',
-    label: 'جواهر + اكستريم',
-    iconImg: '/assets/kamui/icons/fragment.webp',
-    children: [
-      {
-        id: 'gems-ex-android',
-        label: 'أندرويد',
-        href: '/products?os=android&minDiamonds=2000&exTier=1-10',
-      },
-      {
-        id: 'gems-ex-ios',
-        label: 'آيفون',
-        href: '/products?os=ios&minDiamonds=2000&exTier=1-10',
-      },
-    ],
-  },
-  {
-    id: 'browse-character',
-    label: 'تصفح حسب الشخصية',
-    href: '/#kamui-ex-gallery',
-    scrollTargetId: 'kamui-ex-gallery',
-    iconImg: '/assets/kamui/ex-mini/28.webp',
-  },
-  {
-    id: 'offers',
-    label: 'العروض والخصومات',
-    href: '/products?offers=1',
-    iconKind: 'offers',
-  },
-  {
-    id: 'custom-request',
-    label: 'طلب حساب مخصص',
-    href: CUSTOM_ACCOUNT_WA_URL,
-    iconKind: 'custom',
-    external: true,
-    badge: 'واتساب',
-  },
-];
-
-function WhatsAppSmallIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-      <path d="M12.03 2C6.51 2 2.04 6.47 2.04 11.98c0 1.98.58 3.83 1.57 5.39L2 22l4.78-1.56a9.95 9.95 0 0 0 5.25 1.49c5.51 0 9.98-4.47 9.98-9.98C22.01 6.47 17.54 2 12.03 2Zm0 18.18c-1.64 0-3.17-.49-4.45-1.33l-.32-.2-2.84.93.94-2.77-.21-.33a8.18 8.18 0 0 1-1.36-4.5c0-4.53 3.69-8.22 8.24-8.22 4.53 0 8.22 3.69 8.22 8.22 0 4.53-3.69 8.2-8.22 8.2Zm4.51-6.15c-.25-.12-1.46-.72-1.69-.8-.22-.08-.39-.12-.55.12-.17.25-.63.8-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.24-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.55-1.34-.76-1.83-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.66.31-.23.25-.86.84-.86 2.06 0 1.21.88 2.39 1 2.55.12.17 1.74 2.66 4.21 3.73.59.25 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.46-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.23-.16-.47-.29Z" />
-    </svg>
-  );
+/** The store's own header menu (Salla dashboard → القوائم) as drawer rows. */
+function menuRows(items: MenuItem[]): DrawerRow[] {
+  return pruneUntitled(items)
+    .map((item) => ({
+      title: item.title,
+      url: isSafeUrl(item.url) ? item.url : undefined,
+      newTab: item.target === '_blank',
+      ...(item.image ? { image: item.image } : guessPicture(item.title)),
+      children: flatten(item.children ?? []),
+    }))
+    .filter((row) => row.url || row.children.length > 0);
 }
 
-function HeartSmallIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572" />
-    </svg>
-  );
+/** Kamui's own categories, for a store whose menu is still empty. */
+function defaultRows(t: Translate): DrawerRow[] {
+  return [
+    {
+      title: t('kamui.menu.all_accounts', 'جميع الحسابات'),
+      url: '/products',
+      image: KAMUI_ICONS.opbrLogo,
+    },
+    {
+      title: t('kamui.menu.gems', 'حسابات الجواهر'),
+      url: KAMUI_LINKS.gemsAll,
+      image: KAMUI_ICONS.diamond,
+      children: [
+        { title: t('kamui.menu.gems_android', 'جواهر أندرويد'), url: KAMUI_LINKS.gemsAndroid },
+        { title: t('kamui.menu.gems_iphone', 'جواهر آيفون'), url: KAMUI_LINKS.gemsIphone },
+      ],
+    },
+    {
+      title: t('kamui.menu.ex', 'حسابات الاكستريم'),
+      url: KAMUI_LINKS.exAll,
+      image: kamuiExMini('38'),
+      children: [
+        { title: t('kamui.menu.ex_1_10', '1–10 اكستريم'), url: KAMUI_LINKS.ex1To10 },
+        { title: t('kamui.menu.ex_11_20', '11–20 اكستريم'), url: KAMUI_LINKS.ex11To20 },
+        { title: t('kamui.menu.ex_21_plus', '21+ اكستريم'), url: KAMUI_LINKS.ex21Plus },
+      ],
+    },
+    {
+      title: t('kamui.menu.gems_ex', 'جواهر + اكستريم'),
+      image: KAMUI_ICONS.fragment,
+      children: [
+        { title: t('kamui.menu.android', 'أندرويد'), url: KAMUI_LINKS.gemsExAndroid },
+        { title: t('kamui.menu.iphone', 'آيفون'), url: KAMUI_LINKS.gemsExIphone },
+      ],
+    },
+  ];
 }
 
-function PackageSmallIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
-      <path d="M12 12l8-4.5" />
-      <path d="M12 12v9" />
-      <path d="M12 12L4 7.5" />
-    </svg>
-  );
-}
-
-function UserSmallIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 20c0-4 3.5-6 8-6s8 2 8 6" />
-    </svg>
-  );
-}
-
-function SupportSmallIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M4 13v-1a8 8 0 0 1 16 0v1" />
-      <path d="M4 13h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H4v-6z" />
-      <path d="M20 13h-2a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h2v-6z" />
-    </svg>
-  );
-}
-
-function SunSmallIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2.5v2" />
-      <path d="M12 19.5v2" />
-      <path d="M4.93 4.93l1.41 1.41" />
-      <path d="M17.66 17.66l1.41 1.41" />
-      <path d="M2.5 12h2" />
-      <path d="M19.5 12h2" />
-      <path d="M4.93 19.07l1.41-1.41" />
-      <path d="M17.66 6.34l1.41-1.41" />
-    </svg>
-  );
-}
-
-function MoonSmallIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M20.354 15.354A8.5 8.5 0 0 1 8.646 3.646a8.5 8.5 0 1 0 11.708 11.708Z" />
-    </svg>
-  );
-}
-
-function MonitorSmallIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="12" rx="2" />
-      <path d="M8 20h8" />
-      <path d="M12 16v4" />
-    </svg>
-  );
-}
-
-const THEME_OPTIONS: ReadonlyArray<{
-  value: KamuiThemePreference;
-  label: string;
-  Icon: () => React.JSX.Element;
-}> = [
-  { value: 'light', label: 'فاتح', Icon: SunSmallIcon },
-  { value: 'dark', label: 'داكن', Icon: MoonSmallIcon },
-  { value: 'system', label: 'تلقائي', Icon: MonitorSmallIcon },
-];
-
-/** A real destination — the menus API uses `#` / empty for "group only" items. */
-const isLinkable = (url?: string): url is string => !!url && url !== '#';
-
-/**
- * The merchant's header menu (Salla dashboard → القوائم) in the drawer's item
- * shape: root items with their sub-items (deeper levels are flattened into the
- * same accordion), the menu image as the row icon, and the parent's own link
- * as a first "browse all" row.
- */
-function menuToNavItems(items: MenuItem[], browseAll: string): PrimaryNavItem[] {
-  const flatten = (list: MenuItem[]): MenuItem[] =>
-    list.flatMap((child) => [child, ...flatten(child.children ?? [])]);
-
-  return items.map((item) => {
-    const children = flatten(item.children ?? []).filter((child) => isLinkable(child.url));
-    const navItem: PrimaryNavItem = {
-      id: `menu-${item.id}`,
-      label: item.title,
-      href: isLinkable(item.url) ? item.url : undefined,
-      iconImg: item.image || undefined,
-      iconKind: item.image ? undefined : 'none',
-      external: item.target === '_blank',
-    };
-    if (children.length) {
-      navItem.children = [
-        ...(isLinkable(item.url)
-          ? [{ id: `menu-${item.id}-all`, label: `${browseAll} ${item.title}`, href: item.url }]
-          : []),
-        ...children.map((child) => ({
-          id: `menu-${item.id}-${child.id}`,
-          label: child.title,
-          href: child.url,
-        })),
-      ];
-    }
-    return navItem;
-  });
-}
-
-/** The drawer's rows: the built-in Kamui links, or the store's header menu. */
-function useDrawerItems(source: 'kamui' | 'salla'): PrimaryNavItem[] {
-  const { t } = useTranslation();
-  const { data, isSuccess } = useQuery({
-    ...menu.queries.header(),
-    enabled: source === 'salla',
-  });
-  if (source !== 'salla') return PRIMARY_NAV_ITEMS;
-  const items = pruneUntitled(data ?? []);
-  if (!isSuccess) return [];
-  // An empty menu falls back to the built-in links rather than an empty drawer.
-  return items.length
-    ? menuToNavItems(items, t('blocks.header.browse_all', 'عرض الكل'))
-    : PRIMARY_NAV_ITEMS;
-}
-
-function PrimaryNavIcon({
-  item,
-  withPlaceholder,
-}: {
-  item: PrimaryNavItem;
-  withPlaceholder: boolean;
-}) {
-  if (item.iconKind === 'none') {
-    // Keeps titles aligned with the rows that do have a menu image.
-    return withPlaceholder ? (
-      <span className="kamui-drawer__item-media kamui-drawer__item-media--empty" aria-hidden="true" />
-    ) : null;
-  }
-
-  if (item.iconImg) {
+function RowPicture({ image, icon: Glyph, tone = 'crimson' }: Pick<DrawerRow, 'image' | 'icon'> & { tone?: 'crimson' | 'wa' }) {
+  const [failed, setFailed] = useState(false);
+  if (Glyph) {
     return (
-      <span className="kamui-drawer__item-media" aria-hidden="true">
-        <img
-          src={item.iconImg}
-          alt=""
-          width={32}
-          height={32}
-          loading="lazy"
-          decoding="async"
-          className="kamui-drawer__item-img"
-        />
+      <span className={`kamui-drawer__item-media kamui-drawer__item-media--${tone}`} aria-hidden="true">
+        <Glyph className="kamui-drawer__item-svg" />
       </span>
     );
   }
-
-  if (item.iconKind === 'offers') {
-    return (
-      <span className="kamui-drawer__item-media kamui-drawer__item-media--crimson" aria-hidden="true">
-        <DiscountTagIcon className="kamui-drawer__item-svg" />
-      </span>
-    );
+  if (!image || failed) {
+    return <span className="kamui-drawer__item-media kamui-drawer__item-media--empty" aria-hidden="true" />;
   }
-
   return (
-    <span className="kamui-drawer__item-media kamui-drawer__item-media--wa" aria-hidden="true">
-      <WhatsAppSmallIcon />
+    <span className="kamui-drawer__item-media" aria-hidden="true">
+      <img
+        src={image}
+        alt=""
+        width={32}
+        height={32}
+        decoding="async"
+        className="kamui-drawer__item-img"
+        onError={() => setFailed(true)}
+      />
     </span>
   );
 }
 
+const newTabProps = (newTab?: boolean) =>
+  newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+
+/** A menu item with sub-items: a button that opens the list below it. */
+function AccordionRow({
+  id,
+  row,
+  showIcon,
+  onNavigate,
+}: {
+  id: string;
+  row: DrawerRow;
+  showIcon: boolean;
+  onNavigate: () => void;
+}) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const state = expanded ? ' is-expanded' : '';
+  const links: DrawerLink[] = [
+    ...(row.url
+      ? [
+          {
+            title: `${t('blocks.header.browse_all', 'تصفّح كل')} ${row.title}`,
+            url: row.url,
+            newTab: row.newTab,
+          },
+        ]
+      : []),
+    ...(row.children ?? []),
+  ];
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`kamui-drawer__row kamui-drawer__row--accordion${state}`}
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <span className="kamui-drawer__row-start">
+          {showIcon && <RowPicture image={row.image} icon={row.icon} />}
+          <span className="kamui-drawer__label">{row.title}</span>
+        </span>
+        <ChevronDownIcon className="kamui-drawer__chevron" aria-hidden="true" />
+      </button>
+      {/* `inert` keeps the closed list out of the Tab order and away from screen readers. */}
+      <div id={id} className={`kamui-drawer__accordion${state}`} inert={!expanded}>
+        <div className="kamui-drawer__accordion-inner">
+          <ul className="kamui-drawer__sublist">
+            {links.map((link) => (
+              <li key={`${link.url} ${link.title}`}>
+                <Link
+                  to={link.url}
+                  className="kamui-drawer__sublink"
+                  style={
+                    link.depth
+                      ? { paddingInlineStart: `${0.75 + Math.min(link.depth, 3) * 0.9}rem` }
+                      : undefined
+                  }
+                  onClick={onNavigate}
+                  {...newTabProps(link.newTab)}
+                >
+                  <span className="kamui-drawer__subdot" aria-hidden="true" />
+                  <span>{link.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}
+
+const THEME_OPTIONS: ReadonlyArray<[KamuiThemePreference, string, string, Icon]> = [
+  ['light', 'kamui.menu.light', 'فاتح', SunIcon],
+  ['dark', 'kamui.menu.dark', 'داكن', MoonIcon],
+  ['system', 'kamui.menu.auto', 'تلقائي', MonitorIcon],
+];
+
+/** Light · dark · automatic, as one radio group: Tab reaches it once, arrows change it. */
+function ThemeChoice() {
+  const { t, isRTL } = useTranslation();
+  const { preference, setPreference } = useKamuiTheme();
+  const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    const last = THEME_OPTIONS.length - 1;
+    const next = { ArrowDown: 1, ArrowUp: -1, ArrowRight: isRTL ? -1 : 1, ArrowLeft: isRTL ? 1 : -1 };
+    let target: number;
+    if (event.key === 'Home') target = 0;
+    else if (event.key === 'End') target = last;
+    else if (event.key in next) {
+      target = (index + next[event.key as keyof typeof next] + last + 1) % (last + 1);
+    } else return;
+    event.preventDefault();
+    setPreference(THEME_OPTIONS[target][0]);
+    buttons.current[target]?.focus();
+  };
+
+  return (
+    <div className="kamui-drawer__theme-section">
+      <span id="kamui-drawer-theme-label" className="kamui-drawer__theme-label">
+        {t('kamui.menu.appearance', 'المظهر')}
+      </span>
+      <div
+        className="kamui-theme-segmented"
+        role="radiogroup"
+        aria-labelledby="kamui-drawer-theme-label"
+      >
+        {THEME_OPTIONS.map(([value, key, fallback, Glyph], index) => {
+          const selected = preference === value;
+          return (
+            <button
+              key={value}
+              ref={(el) => {
+                buttons.current[index] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              tabIndex={selected ? 0 : -1}
+              className={`kamui-theme-segmented__btn${selected ? ' is-selected' : ''}`}
+              onClick={() => setPreference(value)}
+              onKeyDown={(event) => onKeyDown(event, index)}
+            >
+              <Glyph />
+              <span>{t(key, fallback)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /**
- * Physical right-side pearl-white floating navigation drawer for Kamui Store.
- * Works identically from the physical right edge on both Desktop (400px) and Mobile (min(90vw, 400px)).
+ * The menu: a floating panel on the right with the store's own header menu, a WhatsApp row for
+ * custom accounts, the light / dark switch, account links, language and currency, and support.
  *
- * Theme Editor (group "header"): `kamui_drawer_links_source` (built-in Kamui links or the
- * store's header menu from Salla), `kamui_drawer_style`, `kamui_drawer_width`,
+ * Theme Editor (group "header"): `kamui_drawer_style`, `kamui_drawer_width`,
  * `kamui_drawer_show_category_icons`, `kamui_drawer_show_theme_switch`,
  * `kamui_drawer_show_account_links`, `kamui_drawer_show_support`, plus the shared
- * `kamui_logo_*` / `kamui_brand_*` brand settings.
+ * `kamui_logo_*` / `kamui_brand_*` brand settings. Styles: `06-kamui/header.scss`.
  */
 export function KamuiNavDrawer({ open, onClose }: KamuiNavDrawerProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(open);
   const [entered, setEntered] = useState(false);
   const [itemsIn, setItemsIn] = useState(false);
+  // Loaded at the visitor's first move, so the menu is ready before the drawer opens without
+  // adding a request to the page load.
+  const interacted = useFirstInteraction();
+  const { data, isPending } = useQuery({ ...menu.queries.header(), enabled: interacted || open });
 
   useScrollLock(open);
 
@@ -374,103 +353,101 @@ export function KamuiNavDrawer({ open, onClose }: KamuiNavDrawerProps) {
   if (!mounted) return null;
 
   return (
-    <KamuiNavDrawerContent
+    <DrawerPanel
       rootRef={rootRef}
       entered={entered}
       itemsIn={itemsIn}
+      menuItems={isPending ? null : (data ?? [])}
       onClose={onClose}
     />
   );
 }
 
-interface KamuiNavDrawerContentProps {
+interface DrawerPanelProps {
   rootRef: React.RefObject<HTMLDivElement | null>;
   entered: boolean;
   itemsIn: boolean;
+  /** `null` while the store's menu loads. */
+  menuItems: MenuItem[] | null;
   onClose: () => void;
 }
 
-function KamuiNavDrawerContent({
-  rootRef,
-  entered,
-  itemsIn,
-  onClose,
-}: KamuiNavDrawerContentProps) {
-  const { languageName, locale } = useTranslation();
+function DrawerPanel({ rootRef, entered, itemsIn, menuItems, onClose }: DrawerPanelProps) {
+  const { t, languageName, locale } = useTranslation();
   const { store, currency, theme } = useTwilight();
-  const { preference, setPreference } = useKamuiTheme();
-  const brand = readKamuiBrand(theme?.settings, store?.logo);
+  const { isLoggedIn } = useUser();
+  const brand = readKamuiBrand(
+    theme?.settings,
+    store?.logo,
+    t('kamui.header.brand_sub', 'كاموي ستور')
+  );
   const drawer = readKamuiDrawerSettings(theme?.settings);
-  const whatsapp = readFooterSettings(
+  const { whatsapp } = readFooterSettings(
     theme?.settings as Record<string, unknown> | undefined,
     locale
-  ).whatsapp;
-  const navItems = useDrawerItems(drawer.linksSource).map((item) =>
-    item.id === 'custom-request'
-      ? { ...item, href: whatsappUrl(whatsapp.display, CUSTOM_ACCOUNT_WA_MESSAGE) || item.href }
-      : item
   );
-  const withIconPlaceholder = navItems.some((item) => item.iconKind !== 'none');
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
+  const customUrl =
+    whatsappUrl(
+      whatsapp.display || KAMUI_STORE_CONTACT.whatsappDisplay,
+      t('kamui.menu.custom_message', 'مرحباً كاموي ستور، أرغب في طلب حساب مخصص')
+    ) || KAMUI_STORE_CONTACT.whatsappUrl;
 
+  const panelRef = useRef<HTMLDivElement>(null);
   useDialogFocus(panelRef, entered);
 
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      onClose();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
-
-  const toggleAccordion = useCallback((id: string) => {
-    setOpenAccordions((prev) => ({ ...prev, [id]: !prev[id] }));
-  }, []);
-
-  const handleScrollLinkClick = useCallback(
-    (e: MouseEvent<HTMLAnchorElement>, targetId?: string) => {
-      onClose();
-      if (!targetId) return;
-      const target = document.getElementById(targetId);
-      if (target) {
-        e.preventDefault();
-        window.setTimeout(() => {
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 120);
-      }
-    },
-    [onClose]
-  );
-
-  const canSwitchLocalization =
-    !!store?.settings?.is_multilingual || !!store?.settings?.currencies_enabled;
-
-  const handleOpenLocalization = useCallback(() => {
-    onClose();
-    if (store?.settings?.is_multilingual) {
-      openStoreSwitcher('language');
-    } else if (store?.settings?.currencies_enabled) {
-      openStoreSwitcher('currency');
-    } else {
-      openStoreSwitcher('language');
-    }
-  }, [onClose, store?.settings?.currencies_enabled, store?.settings?.is_multilingual]);
 
   const portalTarget = useSyncExternalStore(
     subscribeNothing,
     () => document.body,
     () => null
   );
-
   if (!portalTarget) return null;
 
-  const hasSecondary = drawer.showAccountLinks || drawer.showSupport || canSwitchLocalization;
-  const currencyLabel = currency?.code || currency?.symbol || 'SAR';
-  const locSummary = [languageName || 'العربية', currencyLabel].filter(Boolean).join(' • ');
+  const storeRows = menuItems ? menuRows(menuItems) : [];
+  const rows = storeRows.length ? storeRows : defaultRows(t);
+  // The store's menu may already link to the offers page: never list it twice.
+  const hasOffers = rows.some((row) => /\/offers\/?(?:[?#]|$)/.test(row.url ?? ''));
+
+  // On the home page the character section is a scroll away; elsewhere the link opens home at it.
+  const goToCharacters = (e: MouseEvent) => {
+    onClose();
+    const section = document.getElementById(EX_GALLERY_ID);
+    if (!section) return;
+    e.preventDefault();
+    // After the drawer gave the scroll position back to the page.
+    window.setTimeout(() => section.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  };
+
+  // Orders, wishlist and profile need an account: a guest gets Salla's login window instead.
+  const openForMember = (e: MouseEvent) => {
+    onClose();
+    if (isLoggedIn || !window.salla?.event) return;
+    e.preventDefault();
+    window.salla.event.dispatch('login::open');
+  };
+
+  const canSwitchLocale = !!store?.settings?.is_multilingual || !!store?.settings?.currencies_enabled;
+  const hasSocial = Object.entries(store?.social ?? {}).some(([k, v]) => !!v && k !== 'whatsapp');
+  const hasSecondary =
+    drawer.showAccountLinks || drawer.showSupport || canSwitchLocale || !!store?.scope;
+
+  const memberLinks: Array<[string, string, Icon]> = [
+    ['/account/wishlist', t('kamui.menu.wishlist', 'المفضلة'), HeartIcon],
+    ['/account/orders', t('kamui.menu.orders', 'طلباتي'), PackageIcon],
+    ['/account/profile', t('kamui.menu.account', 'حسابي'), PersonIcon],
+  ];
+
+  let index = 0;
+  const place = () => ({ '--kamui-item-i': index++ }) as CSSProperties;
 
   return createPortal(
     <div
@@ -481,214 +458,216 @@ function KamuiNavDrawerContent({
       {...drawer.attrs}
       role="dialog"
       aria-modal="true"
-      aria-label="قائمة التنقل"
+      aria-label={t('kamui.menu.title', 'قائمة التنقل')}
     >
       <div className="kamui-drawer__backdrop" role="presentation" onClick={onClose} />
 
       <div ref={panelRef} tabIndex={-1} className="kamui-drawer__panel">
-        {/* Header */}
         <div className="kamui-drawer__head">
-          <a href={store?.url || '/'} className="kamui-brand kamui-drawer__brand" onClick={onClose}>
+          <Link
+            to="/"
+            className="kamui-brand kamui-drawer__brand"
+            aria-label={store?.name || 'Kamui Store'}
+            onClick={onClose}
+          >
             <KamuiBrandMark brand={brand} size={36} />
-          </a>
-
+          </Link>
           <button
             type="button"
             className="kamui-drawer__close"
-            aria-label="إغلاق القائمة"
+            aria-label={t('kamui.menu.close', 'إغلاق القائمة')}
             onClick={onClose}
           >
             <CloseIcon aria-hidden="true" />
           </button>
         </div>
 
-        {/* Scrollable Body */}
         <div className="kamui-drawer__body">
-          <nav aria-label="التنقل الرئيسي">
-            <ul className={`kamui-drawer__list${itemsIn ? ' is-in' : ''}`}>
-              {navItems.map((item, idx) => {
-                const isExpanded = !!openAccordions[item.id];
-                const style = { '--kamui-item-i': idx } as CSSProperties;
+          <nav aria-label={t('kamui.menu.main_nav', 'التنقل الرئيسي')}>
+            {menuItems === null ? (
+              <ul className="kamui-drawer__list" aria-busy="true">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <li key={i} className="kamui-drawer__skel" aria-hidden="true">
+                    <span />
+                    <span />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <ul className={`kamui-drawer__list${itemsIn ? ' is-in' : ''}`}>
+                <li className="kamui-drawer__item" style={place()}>
+                  <Link to="/" className="kamui-drawer__row" onClick={onClose}>
+                    <span className="kamui-drawer__row-start">
+                      {drawer.showIcons && <RowPicture image={KAMUI_ICONS.logo} />}
+                      <span className="kamui-drawer__label">{t('kamui.menu.home', 'الرئيسية')}</span>
+                    </span>
+                  </Link>
+                </li>
 
-                if (item.children?.length) {
-                  const subId = `kamui-drawer-sub-${item.id}`;
-                  return (
-                    <li key={item.id} className="kamui-drawer__item" style={style}>
-                      <button
-                        type="button"
-                        className={`kamui-drawer__row kamui-drawer__row--accordion${
-                          isExpanded ? ' is-expanded' : ''
-                        }`}
-                        aria-expanded={isExpanded}
-                        aria-controls={subId}
-                        onClick={() => toggleAccordion(item.id)}
+                {rows.map((row, i) => (
+                  <li key={`${row.title} ${row.url ?? ''}`} className="kamui-drawer__item" style={place()}>
+                    {row.children?.length ? (
+                      <AccordionRow
+                        id={`kamui-drawer-sub-${i}`}
+                        row={row}
+                        showIcon={drawer.showIcons}
+                        onNavigate={onClose}
+                      />
+                    ) : (
+                      <Link
+                        to={row.url}
+                        className="kamui-drawer__row"
+                        onClick={onClose}
+                        {...newTabProps(row.newTab)}
                       >
                         <span className="kamui-drawer__row-start">
-                          {drawer.showIcons && (
-                            <PrimaryNavIcon item={item} withPlaceholder={withIconPlaceholder} />
-                          )}
-                          <span className="kamui-drawer__label">{item.label}</span>
+                          {drawer.showIcons && <RowPicture image={row.image} icon={row.icon} />}
+                          <span className="kamui-drawer__label">{row.title}</span>
                         </span>
-                        <ChevronDownIcon className="kamui-drawer__chevron" aria-hidden="true" />
-                      </button>
-
-                      <div
-                        id={subId}
-                        className={`kamui-drawer__accordion${isExpanded ? ' is-expanded' : ''}`}
-                      >
-                        <div className="kamui-drawer__accordion-inner">
-                          <ul className="kamui-drawer__sublist">
-                            {item.children.map((child) => (
-                              <li key={child.id}>
-                                <a
-                                  href={child.href}
-                                  className="kamui-drawer__sublink"
-                                  onClick={onClose}
-                                >
-                                  <span className="kamui-drawer__subdot" aria-hidden="true" />
-                                  <span>{child.label}</span>
-                                </a>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                }
-
-                return (
-                  <li key={item.id} className="kamui-drawer__item" style={style}>
-                    <a
-                      href={item.href || '/'}
-                      className={`kamui-drawer__row${item.external ? ' kamui-drawer__row--custom' : ''}`}
-                      target={item.external ? '_blank' : undefined}
-                      rel={item.external ? 'noopener noreferrer' : undefined}
-                      onClick={(e) => handleScrollLinkClick(e, item.scrollTargetId)}
-                    >
-                      <span className="kamui-drawer__row-start">
-                        {drawer.showIcons && (
-                          <PrimaryNavIcon item={item} withPlaceholder={withIconPlaceholder} />
-                        )}
-                        <span className="kamui-drawer__label">{item.label}</span>
-                      </span>
-                      {item.badge && <span className="kamui-drawer__pill">{item.badge}</span>}
-                    </a>
+                      </Link>
+                    )}
                   </li>
-                );
-              })}
-            </ul>
+                ))}
+
+                <li className="kamui-drawer__item" style={place()}>
+                  <Link
+                    to="/"
+                    {...{ hash: EX_GALLERY_ID }}
+                    className="kamui-drawer__row"
+                    onClick={goToCharacters}
+                  >
+                    <span className="kamui-drawer__row-start">
+                      {drawer.showIcons && <RowPicture image={kamuiExMini('28')} />}
+                      <span className="kamui-drawer__label">
+                        {t('kamui.menu.by_character', 'تصفح حسب الشخصية')}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+
+                {!hasOffers && (
+                  <li className="kamui-drawer__item" style={place()}>
+                    <Link to={KAMUI_LINKS.offers} className="kamui-drawer__row" onClick={onClose}>
+                      <span className="kamui-drawer__row-start">
+                        {drawer.showIcons && <RowPicture icon={DiscountTagIcon} />}
+                        <span className="kamui-drawer__label">
+                          {t('kamui.menu.offers', 'العروض والخصومات')}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                )}
+
+                <li className="kamui-drawer__item" style={place()}>
+                  <a
+                    href={customUrl}
+                    className="kamui-drawer__row kamui-drawer__row--custom"
+                    onClick={onClose}
+                    {...newTabProps(true)}
+                  >
+                    <span className="kamui-drawer__row-start">
+                      {drawer.showIcons && <RowPicture icon={WhatsAppIcon} tone="wa" />}
+                      <span className="kamui-drawer__label">
+                        {t('kamui.menu.custom', 'طلب حساب مخصص')}
+                      </span>
+                    </span>
+                    <span className="kamui-drawer__pill">{t('kamui.menu.whatsapp', 'واتساب')}</span>
+                  </a>
+                </li>
+              </ul>
+            )}
           </nav>
 
-          {/* Clean Divider */}
           {(drawer.showThemeSwitch || hasSecondary) && (
             <div className="kamui-drawer__divider" role="separator" />
           )}
 
-          {/* Appearance / Theme Selector */}
-          {drawer.showThemeSwitch && (
-            <div className="kamui-drawer__theme-section">
-              <span id="kamui-drawer-theme-label" className="kamui-drawer__theme-label">
-                المظهر
-              </span>
-              <div
-                className="kamui-theme-segmented"
-                role="radiogroup"
-                aria-labelledby="kamui-drawer-theme-label"
-              >
-                {THEME_OPTIONS.map(({ value, label, Icon }) => {
-                  const selected = preference === value;
-                  return (
-                    <button
-                      key={value}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      className={`kamui-theme-segmented__btn${selected ? ' is-selected' : ''}`}
-                      onClick={() => setPreference(value)}
-                    >
-                      <Icon />
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          {drawer.showThemeSwitch && <ThemeChoice />}
 
-          {/* Secondary Navigation */}
           {hasSecondary && (
-            <nav aria-label="روابط الحساب والمساعدة">
+            <nav aria-label={t('kamui.menu.more_links', 'روابط الحساب والمساعدة')}>
               <ul className={`kamui-drawer__secondary${itemsIn ? ' is-in' : ''}`}>
-                {drawer.showAccountLinks && (
-                  <>
-                    <li>
-                      <a href="/wishlist" className="kamui-drawer__sec-link" onClick={onClose}>
-                        <HeartSmallIcon />
-                        <span>المفضلة</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a href="/orders" className="kamui-drawer__sec-link" onClick={onClose}>
-                        <PackageSmallIcon />
-                        <span>طلباتي</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a href="/profile" className="kamui-drawer__sec-link" onClick={onClose}>
-                        <UserSmallIcon />
-                        <span>حسابي</span>
-                      </a>
-                    </li>
-                  </>
+                {/* Signed-in customers get Salla's own account rows, logout included. */}
+                {drawer.showAccountLinks && isLoggedIn && (
+                  <li className="kamui-drawer__account">
+                    <SallaUserMenu inline />
+                  </li>
                 )}
-                {canSwitchLocalization && (
+                {drawer.showAccountLinks &&
+                  !isLoggedIn &&
+                  memberLinks.map(([url, label, Glyph]) => (
+                    <li key={url}>
+                      <Link to={url} className="kamui-drawer__sec-link" onClick={openForMember}>
+                        <Glyph className="kamui-drawer__sec-svg" />
+                        <span className="kamui-drawer__sec-label">{label}</span>
+                      </Link>
+                    </li>
+                  ))}
+                {canSwitchLocale && (
                   <li>
                     <button
                       type="button"
-                      className="kamui-drawer__sec-link kamui-drawer__sec-btn"
+                      className="kamui-drawer__sec-link"
                       aria-haspopup="dialog"
-                      onClick={handleOpenLocalization}
+                      onClick={() => {
+                        onClose();
+                        openStoreSwitcher(store?.settings?.is_multilingual ? 'language' : 'currency');
+                      }}
                     >
                       <LanguagesIcon className="kamui-drawer__sec-svg" aria-hidden="true" />
-                      <span>اللغة والعملة</span>
-                      <span className="kamui-drawer__sec-meta">{locSummary}</span>
+                      <span className="kamui-drawer__sec-label">
+                        {t('kamui.header.language_currency', 'اللغة والعملة')}
+                      </span>
+                      <span className="kamui-drawer__sec-meta">
+                        {`${languageName || 'العربية'} • ${currency?.code || 'SAR'}`}
+                      </span>
+                    </button>
+                  </li>
+                )}
+                {store?.scope && (
+                  <li>
+                    <button
+                      type="button"
+                      className="kamui-drawer__sec-link"
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        onClose();
+                        openStoreSwitcher('branch');
+                      }}
+                    >
+                      <MapPinIcon className="kamui-drawer__sec-svg" aria-hidden="true" />
+                      <span className="kamui-drawer__sec-label">
+                        {store.scope.name || t('blocks.header.branches', 'Branches')}
+                      </span>
                     </button>
                   </li>
                 )}
                 {drawer.showSupport && (
-                  <>
-                    <li>
-                      <a
-                        href={whatsapp.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="kamui-drawer__sec-link"
-                        onClick={onClose}
-                      >
-                        <SupportSmallIcon />
-                        <span>خدمة العملاء</span>
-                      </a>
-                    </li>
-                    <li>
-                      <a
-                        href={whatsapp.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="kamui-drawer__sec-link"
-                        onClick={onClose}
-                      >
-                        <WhatsAppSmallIcon />
-                        <span>تواصل معنا</span>
-                        <span className="kamui-drawer__sec-meta" dir="ltr">
-                          {whatsapp.display}
-                        </span>
-                      </a>
-                    </li>
-                  </>
+                  <li>
+                    <a
+                      href={whatsapp.url}
+                      className="kamui-drawer__sec-link"
+                      onClick={onClose}
+                      {...newTabProps(true)}
+                    >
+                      <SupportIcon className="kamui-drawer__sec-svg" />
+                      <span className="kamui-drawer__sec-label">
+                        {t('kamui.menu.support', 'خدمة العملاء')}
+                      </span>
+                      <span className="kamui-drawer__sec-meta" dir="ltr">
+                        {whatsapp.display}
+                      </span>
+                    </a>
+                  </li>
                 )}
               </ul>
             </nav>
+          )}
+
+          {drawer.showSupport && hasSocial && (
+            <div className="kamui-drawer__social">
+              <SallaSocial />
+            </div>
           )}
         </div>
       </div>

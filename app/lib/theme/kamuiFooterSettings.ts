@@ -1,12 +1,12 @@
 /**
- * Footer & contact Theme Editor settings (`groups: ["footer"]` in `twilight.json`).
+ * Footer & contact Theme Editor settings (`groups: ["footer"]` in `twilight.json`), and the
+ * store's own contacts and social links read through them, for the footer and the account sheet.
  *
- * Every value falls back to the built-in Kamui footer, and the visual overrides
- * (colours, logo size) are only reported when they DIFFER from that default, so
- * a store with nothing configured renders the original footer unchanged.
- *
- * The matching CSS lives in `app/styles/04-components/kamui-settings-footer.scss`.
+ * Every value falls back to the built-in Kamui footer. The colours and the logo size are only
+ * reported when they differ from it, so a store with nothing configured keeps the design.
+ * The styles are in `app/styles/06-kamui/footer.scss`.
  */
+import type { StoreContacts, StoreSocial } from '@salla.sa/twilight-theme-engine/types';
 import { KAMUI_STORE_CONTACT } from '../../components/home/kamui/kamuiAssets';
 import {
   getSetting,
@@ -47,30 +47,33 @@ export const SOCIAL_NETWORKS = [
   'discord',
   'telegram',
 ] as const;
-export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+/** The Theme Editor's networks, plus the ones only Salla's store settings have. */
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number] | 'facebook' | 'pinterest';
+export interface SocialLink {
+  network: SocialNetwork;
+  url: string;
+}
 
 /** The Kamui footer's own values -- what every setting falls back to. */
 export const KAMUI_FOOTER_DEFAULTS = {
   layout: 'columns' as FooterLayout,
   order: 'about-links-contact' as FooterOrder,
   socialSource: 'store' as SocialSource,
-  /** `.kamui-brand__logo--lg` */
   logoSize: 46,
   logo: '/assets/kamui/icons/kamui-logo.webp',
-  /** Light theme: the end colour of the desktop footer's light gradient (`kamui.scss`). */
+  /** Light theme: the end of the light footer's gradient, and its text. */
   bgLight: '#f1f3f8',
-  /** Light theme: the footer's description / link colour (`kamui.scss`). */
   textLight: '#334155',
-  /** Dark theme: the Obsidian footer (`kamui-dark.scss`). */
+  /** Dark theme. */
   bgDark: '#141217',
-  /** Dark theme: `--kamui-dark-text-muted`. */
   textDark: '#b8adb7',
   /** `--kamui-crimson` */
   accent: '#b91c1c',
   whatsappNumber: KAMUI_STORE_CONTACT.whatsappDisplay,
-  whatsappLabel: 'واتساب خدمة العملاء',
-  description: KAMUI_STORE_CONTACT.descriptionAr,
 } as const;
+
+/** Only the digits of a phone number (or chat link), without a leading `00`. */
+const digits = (value: string): string => value.replace(/\D/g, '').replace(/^00/, '');
 
 /**
  * A `wa.me` link for a WhatsApp number typed in any form (`+966 56 …`,
@@ -83,10 +86,9 @@ export function whatsappUrl(number: string, message = ''): string {
   if (/^https?:\/\//i.test(value)) {
     base = value;
   } else {
-    let digits = value.replace(/\D/g, '');
-    if (digits.startsWith('00')) digits = digits.slice(2);
-    if (!digits) return '';
-    base = `https://wa.me/${digits}`;
+    const number = digits(value);
+    if (!number) return '';
+    base = `https://wa.me/${number}`;
   }
   const text = message.trim();
   if (!text) return base;
@@ -101,6 +103,8 @@ const HANDLE_URLS: Record<SocialNetwork, (handle: string) => string> = {
   youtube: (h) => `https://www.youtube.com/@${h}`,
   discord: (h) => `https://discord.gg/${h}`,
   telegram: (h) => `https://t.me/${h}`,
+  facebook: (h) => `https://www.facebook.com/${h}`,
+  pinterest: (h) => `https://www.pinterest.com/${h}`,
 };
 
 /**
@@ -148,15 +152,18 @@ export interface KamuiFooterSettings {
   whatsapp: {
     display: string;
     url: string;
+    /** Text the chat opens with; empty for none. */
+    message: string;
+    /** Merchant text; empty keeps the theme's own label (`kamui.contact.whatsapp`). */
     label: string;
-    /** The merchant changed the number or message from the Kamui default. */
+    /** The merchant typed a number of their own: it beats the one in the Salla settings. */
     custom: boolean;
   };
   supportEmail: string;
   supportHours: string;
   supportNote: string;
   socialSource: SocialSource;
-  social: { network: SocialNetwork; url: string }[];
+  social: SocialLink[];
   /** Only the colours that differ from the defaults (empty string = keep the design). */
   colors: { bgLight: string; textLight: string; bgDark: string; textDark: string; accent: string };
   show: {
@@ -182,8 +189,6 @@ export function readFooterSettings(
   const message = readText(get('kamui_whatsapp_message'), '', locale);
   const display = numberRaw || d.whatsappNumber;
   const url = whatsappUrl(display, message) || whatsappUrl(d.whatsappNumber, message);
-  const customNumber =
-    !!numberRaw && numberRaw.replace(/\D/g, '') !== d.whatsappNumber.replace(/\D/g, '');
 
   const size = readNumber(get('kamui_footer_logo_size'), d.logoSize, 20, 200);
   const logo = readImage(get('kamui_footer_logo'));
@@ -199,8 +204,9 @@ export function readFooterSettings(
     whatsapp: {
       display,
       url,
-      label: readText(get('kamui_whatsapp_label'), d.whatsappLabel, locale),
-      custom: customNumber || !!message,
+      message,
+      label: readText(get('kamui_whatsapp_label'), '', locale),
+      custom: !!numberRaw && digits(numberRaw) !== digits(d.whatsappNumber),
     },
     supportEmail: EMAIL.test(email) ? email : '',
     supportHours: readText(get('kamui_support_hours'), '', locale),
@@ -231,23 +237,119 @@ export function readFooterSettings(
   };
 }
 
-/** CSS custom properties + `data-*` flags for the footer root (only for overridden values). */
-export function footerRootAttributes(s: KamuiFooterSettings): {
-  style: Record<string, string>;
-  data: Record<string, string>;
-} {
-  const style: Record<string, string> = {};
-  const data: Record<string, string> = {};
-  const set = (name: string, value: string) => {
-    if (!value) return;
-    style[`--kamui-footer-${name}`] = value;
-    data[`data-kamui-footer-${name}`] = '';
+/** The merchant's colours and logo size as CSS variables for the footer root; undefined when all are the defaults. */
+export function footerRootStyle(s: KamuiFooterSettings): Record<string, string> | undefined {
+  const values = {
+    'bg-light': s.colors.bgLight,
+    'text-light': s.colors.textLight,
+    'bg-dark': s.colors.bgDark,
+    'text-dark': s.colors.textDark,
+    accent: s.colors.accent,
+    'logo-size': s.logoSize === null ? '' : `${s.logoSize}px`,
   };
-  set('bg-light', s.colors.bgLight);
-  set('text-light', s.colors.textLight);
-  set('bg-dark', s.colors.bgDark);
-  set('text-dark', s.colors.textDark);
-  set('accent', s.colors.accent);
-  if (s.logoSize !== null) set('logo-size', `${s.logoSize}px`);
-  return { style, data };
+  const set = Object.entries(values).filter(([, value]) => value);
+  if (!set.length) return undefined;
+  return Object.fromEntries(set.map(([name, value]) => [`--kamui-footer-${name}`, value]));
+}
+
+/**
+ * Text a new or demo store still has from Salla: it names the Raed demo, not this store, so the
+ * theme's own text takes its place. Also true for no text at all.
+ */
+export function isDemoText(html?: string | null): boolean {
+  const text = (html ?? '').replace(/<[^>]*>/g, ' ').trim();
+  return (
+    !text ||
+    /(?:ثيم|قالب) رائد(?![ء-ي])|^(?:متجر )?رائد$|raed (?:theme|store)|^raed$|demo store/i.test(text)
+  );
+}
+
+/** Salla's own support number and address, the demo store's contacts. */
+const DEMO_CONTACT = /8001111210|@salla\.sa$/i;
+
+/** The same number, with or without its country code. */
+const sameNumber = (a: string, b: string): boolean =>
+  !!digits(a) && digits(a).slice(-9) === digits(b).slice(-9);
+
+/** `+966560569948` reads as `+966 56 056 9948`; other numbers stay as the merchant typed them. */
+function readablePhone(value: string): string {
+  const saudi = /^966(5\d)(\d{3})(\d{4})$/.exec(digits(value));
+  if (saudi) return `+966 ${saudi.slice(1).join(' ')}`;
+  // A chat link (`https://wa.me/123`): its number, or nothing for a link without one.
+  if (/^https?:/i.test(value)) return /^\d{8,15}$/.test(digits(value)) ? `+${digits(value)}` : '';
+  return value;
+}
+
+export interface StoreContactRow {
+  kind: 'mobile' | 'phone' | 'email' | 'telegram' | 'support';
+  href: string;
+  value: string;
+  /** The WhatsApp card already shows this number, so the row says "Call us" instead of repeating it. */
+  callOnly: boolean;
+}
+
+/**
+ * How customers reach the store: the WhatsApp card's number (the Theme Editor's own, else the one
+ * in the Salla settings, else Kamui's) and a row for every other channel the store has set.
+ */
+export function readStoreContacts(
+  contacts: StoreContacts | null | undefined,
+  s: KamuiFooterSettings
+): { whatsapp: { url: string; display: string }; rows: StoreContactRow[] } {
+  const own = (key: keyof StoreContacts) => {
+    const value = contacts?.[key]?.trim() ?? '';
+    return DEMO_CONTACT.test(value) ? '' : value;
+  };
+
+  const stored = s.whatsapp.custom ? '' : own('whatsapp');
+  const storedUrl = whatsappUrl(stored, s.whatsapp.message);
+  const whatsapp = storedUrl
+    ? { url: storedUrl, display: readablePhone(stored) }
+    : { url: s.whatsapp.url, display: readablePhone(s.whatsapp.display) };
+
+  const rows: StoreContactRow[] = [];
+  const add = (kind: StoreContactRow['kind'], href: string, value: string, callOnly = false) =>
+    rows.push({ kind, href, value, callOnly });
+
+  const mobile = own('mobile');
+  const phone = own('phone');
+  for (const [kind, number] of [['mobile', mobile], ['phone', phone]] as const) {
+    if (!number || (kind === 'phone' && sameNumber(number, mobile))) continue;
+    add(kind, `tel:${number}`, readablePhone(number), sameNumber(number, whatsapp.display));
+  }
+  const email = own('email');
+  if (email) add('email', `mailto:${email}`, email);
+  const telegram = socialUrl('telegram', own('telegram'));
+  if (telegram) add('telegram', telegram, telegram.replace(/^https?:\/\/t\.me\//i, '@'));
+  if (s.supportEmail && s.supportEmail !== email) {
+    add('support', `mailto:${s.supportEmail}`, s.supportEmail);
+  }
+  return { whatsapp, rows };
+}
+
+/** Salla's keys for the networks this theme has an icon for. WhatsApp is not one: it has its own card. */
+const STORE_NETWORKS: Partial<Record<keyof StoreSocial, SocialNetwork>> = {
+  instagram: 'instagram',
+  tiktok: 'tiktok',
+  snapchat: 'snapchat',
+  twitter: 'x',
+  youtube: 'youtube',
+  facebook: 'facebook',
+  pinterest: 'pinterest',
+};
+
+/** The links the merchant chose to show (`kamui_social_source`): the store's, their own, or both without repeats. */
+export function readSocialLinks(
+  social: StoreSocial | null | undefined,
+  s: KamuiFooterSettings
+): SocialLink[] {
+  const stored = Object.entries(s.socialSource === 'custom' ? {} : (social ?? {})).flatMap(
+    ([key, value]) => {
+      const network = STORE_NETWORKS[key as keyof StoreSocial];
+      const url = network ? socialUrl(network, value) : '';
+      return network && url ? [{ network, url }] : [];
+    }
+  );
+  const links = [...stored, ...(s.socialSource === 'store' ? [] : s.social)];
+  return links.filter((link, i) => links.findIndex((other) => other.url === link.url) === i);
 }

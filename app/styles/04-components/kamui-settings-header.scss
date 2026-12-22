@@ -10,7 +10,8 @@
    .kamui-drawer-root   [data-kd-style=translucent|solid]  [data-kd-width] --kd-width
    ========================================================================= */
 
-$kh-glass: '.site-header__bar-inner.kamui-header__glass';
+/* The glass is painted on `::before` (06-kamui/header.scss says why). */
+$kh-glass: '.site-header__bar-inner.kamui-header__glass::before';
 $kh-dark: "html[data-kamui-theme='dark']";
 
 /* -------------------------------------------------------------------------
@@ -105,51 +106,22 @@ header.kamui-header[data-kh-logo-size] {
   }
 }
 
-header.kamui-header[data-kh-logo-size] .site-header__brand img.kamui-brand__logo,
-header.kamui-header[data-kh-logo-size]
-  .site-header__bar.is-scrolled
-  .site-header__brand
-  img.kamui-brand__logo {
+header.kamui-header[data-kh-logo-size] .site-header__brand img.kamui-brand__logo {
   width: var(--kh-logo);
   height: var(--kh-logo);
   max-width: var(--kh-logo);
 }
 
-/* The pinned desktop bar shrinks the logo by 4px, as the original 38 → 34. */
-@media (min-width: 768px) {
-  header.kamui-header[data-kh-logo-size]
-    .site-header__bar.is-scrolled
-    .site-header__brand
-    img.kamui-brand__logo {
-    width: calc(var(--kh-logo) - 4px);
-    height: calc(var(--kh-logo) - 4px);
-    max-width: calc(var(--kh-logo) - 4px);
-  }
-}
-
 /* Store / uploaded logos keep their own proportions: height-driven, no frame. */
-header.kamui-header .site-header__brand img.kamui-brand__logo.kamui-brand__logo--fit,
-header.kamui-header
-  .site-header__bar.is-scrolled
-  .site-header__brand
-  img.kamui-brand__logo.kamui-brand__logo--fit {
+header.kamui-header .site-header__brand img.kamui-brand__logo.kamui-brand__logo--fit {
   width: auto;
   height: var(--kh-logo, 38px);
   max-width: calc(var(--kh-logo, 38px) * 4);
   object-fit: contain;
   border: 0;
   border-radius: 0;
+  background: transparent;
   box-shadow: none;
-}
-
-@media (min-width: 768px) {
-  header.kamui-header
-    .site-header__bar.is-scrolled
-    .site-header__brand
-    img.kamui-brand__logo.kamui-brand__logo--fit {
-    height: calc(var(--kh-logo, 38px) - 4px);
-    max-width: calc((var(--kh-logo, 38px) - 4px) * 4);
-  }
 }
 
 .kamui-drawer__brand img.kamui-brand__logo.kamui-brand__logo--fit {
@@ -159,6 +131,7 @@ header.kamui-header
   object-fit: contain;
   border: 0;
   border-radius: 0;
+  background: transparent;
   box-shadow: none;
 }
 
@@ -179,10 +152,9 @@ img.kamui-brand__logo.kamui-brand__logo--dark {
    4. MENU BUTTON WITHOUT THE «القائمة» LABEL — a round icon button
    ------------------------------------------------------------------------- */
 header.kamui-header .site-header__nav-toggle button.kamui-menu-btn.kamui-menu-btn--icon-only {
-  width: auto;
-  aspect-ratio: 1;
-  padding-inline: 0;
   gap: 0;
+  width: 44px;
+  padding-inline: 0;
 }
 
 /* -------------------------------------------------------------------------
@@ -207,20 +179,8 @@ header.kamui-header .site-header__nav-toggle button.kamui-menu-btn.kamui-menu-bt
   );
 }
 
-.kamui-announcement[data-ka-text],
-.kamui-announcement[data-ka-text] .kamui-announcement__link,
-.kamui-announcement[data-ka-text] .kamui-announcement__link:hover,
-.kamui-announcement[data-ka-text] .kamui-announcement__badge,
-.kamui-announcement[data-ka-text] .kamui-announcement__close,
-#{$kh-dark} .kamui-announcement[data-ka-text],
-#{$kh-dark} .kamui-announcement[data-ka-text] .kamui-announcement__badge,
-#{$kh-dark} .kamui-announcement[data-ka-text] .kamui-announcement__close {
+.kamui-announcement[data-ka-text] {
   color: var(--ka-text);
-}
-
-.kamui-announcement[data-ka-text] .kamui-announcement__link:focus-visible,
-.kamui-announcement[data-ka-text] .kamui-announcement__close:focus-visible {
-  outline-color: var(--ka-text);
 }
 
 @media (max-width: 767.98px) {
@@ -275,12 +235,6 @@ header.kamui-header .site-header__nav-toggle button.kamui-menu-btn.kamui-menu-bt
   border-radius: 0;
   border-block: 0;
   border-right: 0;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-
-/* Menu-image alignment spacer (store menu mode, rows without an image). */
-.kamui-drawer__item-media.kamui-drawer__item-media--empty {
-  background: transparent;
-  border-color: transparent;
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
 }

@@ -25,11 +25,11 @@ const tailwindConfig = createRequire(`${themeRoot}package.json`)(`${themeRoot}ta
 
 const PHONE = '(max-width: 640px)';
 
-/** Selectors of the rules that hide something at phone width in `product.scss`. */
+/** Selectors of the rules that hide something at phone width in `06-kamui/product.scss`. */
 let phoneHiders: string[] = [];
 
 beforeAll(async () => {
-  const { css } = sass.compile(`${themeRoot}app/styles/04-components/product.scss`);
+  const { css } = sass.compile(`${themeRoot}app/styles/06-kamui/product.scss`);
   const { root } = await postcss([
     tailwindcss({ ...tailwindConfig, content: [{ raw: '' }] }),
   ]).process(css, { from: undefined });
@@ -81,9 +81,10 @@ const makeProduct = (overrides: Partial<Product> = {}): Product =>
     ...overrides,
   }) as Product;
 
-/** True when a phone-width `display: none` rule matches `el` or one of its ancestors. */
+/** True when `el` or an ancestor is `hidden`, or matches a phone-width `display: none` rule. */
 function hiddenOnPhone(el: Element | null): boolean {
   for (let node = el; node; node = node.parentElement) {
+    if (node.hasAttribute('hidden')) return true;
     if (phoneHiders.some((sel) => node!.matches(sel))) return true;
   }
   return false;

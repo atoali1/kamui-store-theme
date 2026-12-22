@@ -10,6 +10,7 @@
  * Keep in step with the default `layout` in `twilight.preview.json`.
  */
 import type { HomeLoaderData } from '@salla.sa/twilight-theme-engine/routes/home';
+import { KAMUI_LINKS } from './kamuiAssets';
 
 export interface KamuiDefaultBlock {
   path: string;
@@ -17,34 +18,18 @@ export interface KamuiDefaultBlock {
 }
 
 export const KAMUI_DEFAULT_BLOCKS: KamuiDefaultBlock[] = [
-  // 1. Panoramic main hero banner ("تصفح الحسابات" gradient CTA)
-  { path: 'kamui-hero-banner', enable_animation: true },
-  // 2. Gems stage: Android & iPhone gem cards
-  { path: 'kamui-section-stage', preset: 'gems', enable_animation: true },
-  // 3. Latest accounts carousel
-  { path: 'kamui-product-rail', source: 'latest', limit: 8, view_all_url: '/products' },
-  // 4. EX character gallery: manual, no autoplay, no loop, newest → oldest
+  { path: 'kamui-hero-banner' },
+  // Gems: Android and iPhone cards
+  { path: 'kamui-section-stage', preset: 'gems' },
+  { path: 'kamui-product-rail', source: 'latest' },
+  // The 38 EX characters, newest to oldest
   { path: 'kamui-ex-carousel', order: 'newest' },
-  // 5. EX tiers stage: 1-10 / 11-20 / 21+ cards
-  { path: 'kamui-section-stage', preset: 'ex-tiers', enable_animation: true },
-  // 6. Featured accounts carousel
-  {
-    path: 'kamui-product-rail',
-    source: 'selected',
-    title: { ar: 'حسابات مميزة', en: 'Featured Accounts' },
-    limit: 8,
-    view_all_url: '/products?exTier=11-20',
-  },
-  // 7. Gems + EX stage
-  { path: 'kamui-section-stage', preset: 'gems-ex', enable_animation: true },
-  // 8. Offers carousel
-  {
-    path: 'kamui-product-rail',
-    source: 'offers',
-    title: { ar: 'العروض والخصومات', en: 'Special Offers' },
-    limit: 8,
-    view_all_url: '/products?offers=1',
-  },
+  // EX tiers: 1-10, 11-20 and 21+ cards
+  { path: 'kamui-section-stage', preset: 'ex-tiers' },
+  { path: 'kamui-product-rail', source: 'selected', view_all_url: KAMUI_LINKS.exAll },
+  // Gems + EX: Android and iPhone cards
+  { path: 'kamui-section-stage', preset: 'gems-ex' },
+  { path: 'kamui-product-rail', source: 'offers' },
 ];
 
 type HomeBlocks = HomeLoaderData['components'];

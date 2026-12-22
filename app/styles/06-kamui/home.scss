@@ -1,0 +1,471 @@
+/* Kamui homepage: main banner, section stages and category cards.
+   The copy is part of each picture, so nothing but an optional heading is layered over it and
+   the same file serves light and dark mode. Carousels: ex-gallery.scss and rails.scss. */
+
+.kamui-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--kamui-section-gap);
+  width: 100%;
+  padding-block: clamp(0.5rem, 1vw, 0.75rem) clamp(1.5rem, 3vw, 2.5rem);
+  overflow-x: clip;
+}
+
+/* The first section follows the banner closely, so its cards start above the fold. */
+.kamui-home.kamui-home--blocks > .s-block--kamui-hero + .s-block--kamui-stage {
+  margin-top: clamp(0.75rem, 1.2vw, 1rem);
+}
+
+@media (max-width: 767.98px) {
+  .kamui-home {
+    padding-block: 0.65rem 2.25rem;
+  }
+
+  .kamui-home.kamui-home--blocks > .s-block--kamui-hero + .s-block--kamui-stage {
+    margin-top: 10px;
+  }
+}
+
+/* ---------- pictures ---------- */
+.kamui-hero__art,
+.kamui-stage__art,
+.kamui-poster-card__img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s var(--motion-ease-fluid);
+}
+
+/* ---------- main banner ---------- */
+.kamui-hero {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--kamui-hero-ratio, 3 / 1);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--kamui-radius-xl);
+  background: #7d0a1c;
+  box-shadow: var(--kamui-shadow-soft);
+}
+
+.kamui-hero__link {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
+}
+
+.kamui-hero__art {
+  object-position: var(--kamui-hero-position, 50% 50%);
+}
+
+.kamui-hero__link:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: -6px;
+}
+
+/* Optional copy over a picture without text. Clicks outside its button reach the banner link. */
+.kamui-hero__content {
+  --hero-halo: rgba(255, 255, 255, 0.92);
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(0.4rem, 1vw, 0.9rem);
+  width: min(50%, 560px);
+  padding: clamp(0.9rem, 2.8vw, 2.6rem) clamp(1rem, 3.2vw, 3.1rem);
+  color: #111827;
+  pointer-events: none;
+}
+
+.kamui-hero--content-center .kamui-hero__content {
+  inset-inline: 0;
+  align-items: center;
+  width: min(70%, 680px);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.kamui-hero--content-end .kamui-hero__content {
+  inset-inline: auto 0;
+}
+
+.kamui-hero--text-light .kamui-hero__content {
+  --hero-halo: rgba(0, 0, 0, 0.7);
+  color: #ffffff;
+}
+
+.kamui-hero__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.82rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #111827;
+  font-size: clamp(0.66rem, 0.95vw, 0.8rem);
+  font-weight: 800;
+}
+
+.kamui-hero__kicker-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kamui-crimson);
+}
+
+.kamui-hero__title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08em;
+  margin: 0;
+  font-size: clamp(1.18rem, 3.15vw, 2.75rem);
+  font-weight: 900;
+  line-height: 1.18;
+  text-shadow: 0 0 2px var(--hero-halo), 0 0 14px var(--hero-halo), 0 0 26px var(--hero-halo);
+}
+
+.kamui-hero__title-accent {
+  color: var(--kamui-crimson-bright);
+}
+
+.kamui-hero__subtitle {
+  max-width: 34ch;
+  margin: 0;
+  font-size: clamp(0.76rem, 1.1vw, 0.98rem);
+  font-weight: 700;
+  line-height: 1.55;
+  text-shadow: 0 0 2px var(--hero-halo), 0 0 14px var(--hero-halo);
+}
+
+.kamui-hero__cta-anchor {
+  margin-top: 0.3rem;
+  pointer-events: auto;
+}
+
+.kamui-hero__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.55rem clamp(1.15rem, 2.2vw, 1.95rem);
+  border-radius: 999px;
+  background: var(--kamui-grad-cta);
+  color: #ffffff;
+  font-size: clamp(0.82rem, 1.15vw, 1.02rem);
+  font-weight: 800;
+  box-shadow: var(--kamui-cta-shadow);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.kamui-hero__cta:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: var(--kamui-cta-shadow-hover);
+}
+
+.kamui-hero__cta-icon {
+  width: 18px;
+  height: 18px;
+}
+
+[dir='ltr'] .kamui-hero__cta-icon {
+  transform: rotate(180deg);
+}
+
+/* ---------- section stage ----------
+   The artwork is the backdrop. Its top band (`--ks-title`, in % of the width) shows the
+   section's name; the cards sit over the rest, where the artwork fades into the page. */
+.kamui-stage {
+  width: 100%;
+  scroll-margin-top: 96px;
+}
+
+.kamui-stage__panel {
+  --ks-title: 21.6;
+  --ks-inset: clamp(14px, 1.7vw, 22px);
+  position: relative;
+  padding: calc(var(--ks-title) * 1%) var(--ks-inset) 0;
+}
+
+.kamui-stage__backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  display: block;
+  aspect-ratio: 1920 / 800;
+  overflow: hidden;
+  border-radius: var(--kamui-radius-xl) var(--kamui-radius-xl) 0 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 56%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 56%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
+}
+
+a.kamui-stage__backdrop:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: -6px;
+}
+
+.kamui-stage__overlap {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+}
+
+.kamui-stage--overlap-none .kamui-stage__panel {
+  --ks-title: 41.7;
+}
+
+.kamui-stage--overlap-small .kamui-stage__panel {
+  --ks-title: 30;
+}
+
+.kamui-stage--overlap-large .kamui-stage__panel {
+  --ks-title: 14;
+}
+
+.kamui-stage--no-art .kamui-stage__panel {
+  --ks-title: 0;
+  --ks-inset: 0px;
+}
+
+/* Written heading: in the flow without artwork, over the title band with `show_title`. */
+.kamui-stage__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 1.15rem;
+  color: var(--kamui-text);
+  text-align: center;
+}
+
+.kamui-stage--titled .kamui-stage__header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  justify-content: center;
+  aspect-ratio: 100 / var(--ks-title);
+  margin: 0;
+  padding-inline: 5%;
+  color: #ffffff;
+  text-shadow: 0 2px 14px rgba(42, 5, 16, 0.7);
+  pointer-events: none;
+}
+
+.kamui-stage__kicker {
+  padding: 0.24rem 0.9rem;
+  border: 1px solid rgba(185, 28, 28, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #b91c1c;
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-shadow: none;
+}
+
+.kamui-stage__heading {
+  margin: 0;
+  font-size: clamp(1.24rem, 3vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.kamui-stage__sub {
+  max-width: 56ch;
+  margin: 0;
+  font-size: clamp(0.78rem, 1.15vw, 0.98rem);
+  font-weight: 600;
+  opacity: 0.86;
+}
+
+/* ---------- category cards ---------- */
+.kamui-poster-grid {
+  --cols: 2;
+  display: grid;
+  grid-template-columns: repeat(var(--kamui-cols-d, var(--cols)), minmax(0, 1fr));
+  gap: clamp(0.75rem, 1.4vw, 1.15rem);
+  width: 100%;
+}
+
+.kamui-poster-grid--cols-1 {
+  --cols: 1;
+}
+
+.kamui-poster-grid--cols-3 {
+  --cols: 3;
+}
+
+.kamui-poster-grid--cols-4 {
+  --cols: 4;
+}
+
+.kamui-poster-card-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.kamui-poster-card {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--kamui-card-ratio, 4 / 5);
+  overflow: hidden;
+  isolation: isolate;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: var(--kamui-radius-lg);
+  background: #7d0a1c;
+  box-shadow: 0 22px 40px -22px rgba(42, 5, 16, 0.6), 0 4px 14px -6px rgba(42, 5, 16, 0.3);
+  transition:
+    transform 0.36s var(--motion-ease-fluid),
+    box-shadow 0.36s var(--motion-ease-fluid),
+    border-color 0.3s ease;
+}
+
+.kamui-poster-card--wide {
+  aspect-ratio: var(--kamui-card-ratio, 2 / 1);
+}
+
+.kamui-poster-card:focus-visible {
+  outline: 3px solid var(--kamui-crimson);
+  outline-offset: 4px;
+}
+
+/* Sheen that follows the mouse (`useSpecularLight` sets --mx / --my). */
+.kamui-specular::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.32),
+    rgba(185, 28, 28, 0.06) 42%,
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity 0.35s var(--motion-ease-fluid);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kamui-hero--animated:hover .kamui-hero__art {
+    transform: scale(1.012);
+  }
+
+  .kamui-poster-card--animated:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 30px 50px -22px rgba(120, 6, 26, 0.7);
+  }
+
+  .kamui-poster-card--animated:hover .kamui-poster-card__img {
+    transform: scale(1.032);
+  }
+
+  html:not([data-motion='off']):not([data-motion='minimal']) .kamui-specular:hover::after {
+    opacity: 1;
+  }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 767.98px) {
+  .kamui-hero {
+    aspect-ratio: var(--kamui-hero-ratio-m, 1080 / 800);
+    border-radius: 18px;
+  }
+
+  .kamui-hero__art {
+    object-position: var(--kamui-hero-position-m, var(--kamui-hero-position, 50% 50%));
+  }
+
+  .kamui-hero__content,
+  .kamui-hero--content-center .kamui-hero__content,
+  .kamui-hero--content-end .kamui-hero__content {
+    inset-inline: 0;
+    justify-content: flex-start;
+    width: 100%;
+    margin-inline: 0;
+    padding: 1rem;
+  }
+
+  .kamui-hero--content-end .kamui-hero__content {
+    align-items: flex-end;
+    text-align: end;
+  }
+
+  .kamui-stage__panel {
+    --ks-title: 32.4;
+    --ks-inset: 8px;
+  }
+
+  .kamui-stage--overlap-none .kamui-stage__panel {
+    --ks-title: 70.4;
+  }
+
+  .kamui-stage--overlap-small .kamui-stage__panel {
+    --ks-title: 48;
+  }
+
+  .kamui-stage--overlap-large .kamui-stage__panel {
+    --ks-title: 20;
+  }
+
+  .kamui-stage__backdrop {
+    aspect-ratio: 1080 / 760;
+    border-radius: 18px 18px 0 0;
+  }
+
+  .kamui-poster-grid {
+    grid-template-columns: repeat(var(--kamui-cols-m, var(--cols)), minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .kamui-poster-grid--cols-3 {
+    gap: 7px;
+  }
+
+  .kamui-poster-grid--cols-4 {
+    --cols: 2;
+  }
+
+  .kamui-poster-card {
+    aspect-ratio: var(--kamui-card-ratio-m, 600 / 780);
+    border-width: 1.5px;
+    border-radius: 12px;
+  }
+
+  .kamui-poster-card--wide {
+    aspect-ratio: var(--kamui-card-ratio-m, 4 / 5);
+    border-radius: 14px;
+  }
+}
+
+/* ---------- dark mode: the artwork stays, only its edges change ---------- */
+html[data-kamui-theme='dark'] {
+  .kamui-hero {
+    box-shadow: 0 22px 48px -22px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  }
+
+  .kamui-poster-card {
+    border-color: rgba(246, 237, 239, 0.2);
+    box-shadow: 0 24px 46px -22px rgba(0, 0, 0, 0.85), 0 4px 14px -6px rgba(0, 0, 0, 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kamui-hero__art,
+  .kamui-stage__art,
+  .kamui-poster-card__img,
+  .kamui-poster-card {
+    transition: none;
+  }
+
+  .kamui-specular::after {
+    display: none;
+  }
+}

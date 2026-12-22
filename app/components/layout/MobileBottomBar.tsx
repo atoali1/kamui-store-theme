@@ -4,7 +4,6 @@ import { useRouterState } from '@tanstack/react-router';
 import { Link } from '@salla.sa/twilight-theme-engine/common';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useMobileViewport } from '../../hooks/useMobileViewport';
-import { useNavHasContent } from '../../hooks/useNavHasContent';
 import {
   DashboardSquare01Icon,
   HomeIcon,
@@ -329,7 +328,6 @@ export function MobileBottomBar({
   const { t } = useTranslation();
   const cartCount = useCartCount();
   const isMobile = useMobileViewport();
-  const navHasContent = useNavHasContent();
   const searchOpen = useSearchOpen(isMobile);
   const headerMenuOpen = useUserMenuOpen(isMobile);
   // The second-level sheets live under the More tab too -- light it the same way.
@@ -366,7 +364,7 @@ export function MobileBottomBar({
     home: t('common.titles.home', 'Home'),
     search: t('blocks.header.search', 'Search'),
     // opens the main menu drawer, so it's labelled "menu", not "categories"
-    categories: t('blocks.header.main_menu', 'Menu'),
+    categories: t('kamui.header.menu', 'القائمة'),
     cart: t('blocks.header.cart', 'Cart'),
     // The sheet opens with the customer's own links (orders, wishlist, …).
     account: t('common.titles.my_account', 'My Account'),
@@ -378,7 +376,10 @@ export function MobileBottomBar({
           bar. Styling: `04-components/mobile-bottom-bar.scss`. */}
       <div className="mobile-bottom-bar-scrim" aria-hidden="true" />
 
-      <nav className="mobile-bottom-bar" aria-label={t('blocks.header.main_menu', 'Menu')}>
+      <nav
+        className="mobile-bottom-bar"
+        aria-label={t('kamui.menu.bottom_nav', 'شريط التنقل السفلي')}
+      >
         <div className="mobile-bottom-bar__inner">
           <BarLink
             to="/"
@@ -389,20 +390,19 @@ export function MobileBottomBar({
             onClick={() => openTab('home')}
           />
 
-          {navHasContent && (
-            <button
-              type="button"
-              className={`mobile-bottom-bar__item${active === 'categories' ? ' is-active' : ''}`}
-              aria-expanded={active === 'categories'}
-              data-testid="mobile-bottom-bar-categories"
-              onClick={handleCategories}
-            >
-              <span className="mobile-bottom-bar__icon">
-                <DashboardSquare01Icon aria-hidden="true" />
-              </span>
-              <span className="mobile-bottom-bar__label">{labels.categories}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            className={`mobile-bottom-bar__item${active === 'categories' ? ' is-active' : ''}`}
+            aria-haspopup="dialog"
+            aria-expanded={active === 'categories'}
+            data-testid="mobile-bottom-bar-categories"
+            onClick={handleCategories}
+          >
+            <span className="mobile-bottom-bar__icon">
+              <DashboardSquare01Icon aria-hidden="true" />
+            </span>
+            <span className="mobile-bottom-bar__label">{labels.categories}</span>
+          </button>
 
           <button
             type="button"

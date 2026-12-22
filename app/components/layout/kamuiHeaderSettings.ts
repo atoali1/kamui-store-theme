@@ -4,8 +4,10 @@ import {
   readChoice,
   readColor,
   readNumber,
+  readText,
   readUrl,
 } from '../../lib/theme/settingsValue';
+import { KAMUI_ICONS, KAMUI_STORE_CONTACT } from '../home/kamui/kamuiAssets';
 
 /**
  * Theme Editor settings for the Kamui header, announcement bar and nav drawer
@@ -18,8 +20,6 @@ import {
  * leaves the original design pixel-for-pixel.
  */
 
-export const KAMUI_LOGO_SRC = '/assets/kamui/icons/kamui-logo.webp';
-
 export const KAMUI_HEADER_DEFAULTS = {
   logoSizeDesktop: 38,
   logoSizeMobile: 30,
@@ -30,13 +30,15 @@ export const KAMUI_HEADER_DEFAULTS = {
   drawerWidth: 400,
   brandName: 'KAMUI',
   brandAccent: 'STORE',
+  // Arabic texts saved with the theme by default. They count as "not filled in", so an
+  // English page shows the English text of the locale files instead.
   brandSubtitle: 'كاموي ستور',
+  announcement: 'لمزيد من طرق الدفع، تواصل معنا عبر واتساب',
 } as const;
 
 export type KamuiLogoSource = 'kamui' | 'store' | 'custom';
 export type KamuiHeaderTransparency = 'glass' | 'solid' | 'transparent';
 export type KamuiDrawerStyle = 'glass' | 'translucent' | 'solid';
-export type KamuiDrawerLinksSource = 'kamui' | 'salla';
 
 const get = (settings: unknown, id: string): unknown =>
   settings && typeof settings === 'object' ? (settings as Record<string, unknown>)[id] : undefined;
@@ -76,7 +78,12 @@ export interface KamuiBrand {
   subtitle: string;
 }
 
-export function readKamuiBrand(settings: unknown, storeLogo?: unknown): KamuiBrand {
+/** `subtitle` is the locale text shown while the merchant has not written one of their own. */
+export function readKamuiBrand(
+  settings: unknown,
+  storeLogo?: unknown,
+  subtitle: string = KAMUI_HEADER_DEFAULTS.brandSubtitle
+): KamuiBrand {
   const source = readChoice<KamuiLogoSource>(
     get(settings, 'kamui_logo_source'),
     ['kamui', 'store', 'custom'],
@@ -85,21 +92,20 @@ export function readKamuiBrand(settings: unknown, storeLogo?: unknown): KamuiBra
   const custom = readUrl(get(settings, 'kamui_logo_image'));
   const store = typeof storeLogo === 'string' ? storeLogo.trim() : '';
 
-  let logo: string = KAMUI_LOGO_SRC;
+  const ownSubtitle = clearableText(get(settings, 'kamui_brand_subtitle'), subtitle);
+
+  let logo: string = KAMUI_ICONS.logo;
   if (source === 'store' && store) logo = store;
   if (source === 'custom' && custom) logo = custom;
 
   return {
     logo,
-    logoFit: logo !== KAMUI_LOGO_SRC,
+    logoFit: logo !== KAMUI_ICONS.logo,
     logoDark: readUrl(get(settings, 'kamui_logo_image_dark')),
     textVisible: readBool(get(settings, 'kamui_brand_text_visible'), true),
     name: clearableText(get(settings, 'kamui_brand_name'), KAMUI_HEADER_DEFAULTS.brandName),
     accent: clearableText(get(settings, 'kamui_brand_accent'), KAMUI_HEADER_DEFAULTS.brandAccent),
-    subtitle: clearableText(
-      get(settings, 'kamui_brand_subtitle'),
-      KAMUI_HEADER_DEFAULTS.brandSubtitle
-    ),
+    subtitle: ownSubtitle === KAMUI_HEADER_DEFAULTS.brandSubtitle ? subtitle : ownSubtitle,
   };
 }
 
@@ -176,27 +182,39 @@ export function readKamuiHeaderSettings(
 }
 
 export interface KamuiAnnouncementSettings {
+  enabled: boolean;
+  text: string;
+  url: string;
   dismissible: boolean;
   attrs: Record<string, string>;
   style: CSSProperties;
 }
 
-export function readKamuiAnnouncementSettings(settings: unknown): KamuiAnnouncementSettings {
+/** `text` is the locale text shown while the merchant has not written one of their own. */
+export function readKamuiAnnouncementSettings(
+  settings: unknown,
+  text: string = KAMUI_HEADER_DEFAULTS.announcement,
+  locale?: string
+): KamuiAnnouncementSettings {
   const d = KAMUI_HEADER_DEFAULTS;
+  const ownText = readText(get(settings, 'announcement_text'), text, locale);
   const attrs: Record<string, string> = {};
   const style: Record<string, string> = {};
   const bg = customColor(get(settings, 'announcement_bg_color'), d.announcementBg);
-  const text = customColor(get(settings, 'announcement_text_color'), d.announcementText);
+  const color = customColor(get(settings, 'announcement_text_color'), d.announcementText);
   if (bg) {
     attrs['data-ka-bg'] = '';
     style['--ka-bg'] = bg;
   }
-  if (text) {
+  if (color) {
     attrs['data-ka-text'] = '';
-    style['--ka-text'] = text;
+    style['--ka-text'] = color;
   }
   if (!readBool(get(settings, 'announcement_mobile_visible'), true)) attrs['data-ka-mobile'] = 'off';
   return {
+    enabled: readBool(get(settings, 'announcement_enabled'), true),
+    text: ownText === d.announcement ? text : ownText,
+    url: readUrl(get(settings, 'announcement_url'), KAMUI_STORE_CONTACT.whatsappUrl),
     dismissible: readBool(get(settings, 'announcement_dismissible'), true),
     attrs,
     style: style as CSSProperties,
@@ -204,7 +222,6 @@ export function readKamuiAnnouncementSettings(settings: unknown): KamuiAnnouncem
 }
 
 export interface KamuiDrawerSettings {
-  linksSource: KamuiDrawerLinksSource;
   showIcons: boolean;
   showThemeSwitch: boolean;
   showAccountLinks: boolean;
@@ -230,11 +247,6 @@ export function readKamuiDrawerSettings(settings: unknown): KamuiDrawerSettings 
     style['--kd-width'] = `${width}px`;
   }
   return {
-    linksSource: readChoice<KamuiDrawerLinksSource>(
-      get(settings, 'kamui_drawer_links_source'),
-      ['kamui', 'salla'],
-      'kamui'
-    ),
     showIcons: readBool(get(settings, 'kamui_drawer_show_category_icons'), true),
     showThemeSwitch: readBool(get(settings, 'kamui_drawer_show_theme_switch'), true),
     showAccountLinks: readBool(get(settings, 'kamui_drawer_show_account_links'), true),

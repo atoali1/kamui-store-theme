@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import type { CartItem as CartItemType } from '@salla.sa/twilight-theme-engine/types';
+import { cartEditsSettled } from '../../../app/components/cart/cartEdits';
 import { CartItem } from '../../../app/components/cart/CartItem';
 
 vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
@@ -16,6 +17,14 @@ vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
     <a href={to}>{children as never}</a>
   ),
   Image: ({ alt }: { alt?: string }) => <img alt={alt} />,
+}));
+
+// A guest's removal: no wishlist question first.
+vi.mock('@salla.sa/twilight-theme-engine/cart', () => ({
+  useCartItemRemoval: (_item: unknown, { onDelete }: { onDelete: () => Promise<void> }) => ({
+    requestRemove: () => void onDelete().catch(() => {}),
+    prompt: null,
+  }),
 }));
 
 const item = {
@@ -86,6 +95,18 @@ describe('CartItem quantity', () => {
     renderWithOption('');
     await act(async () => {});
     expect(updateItem).not.toHaveBeenCalled();
+    expect(screen.getByLabelText<HTMLInputElement>('pages.products.quantity').value).toBe('1');
+  });
+
+  it("goes back and shows Salla's reason when the quantity is refused", async () => {
+    const error = vi.fn();
+    (window as { salla?: unknown }).salla = { cart: { updateItem }, notify: { error } };
+    updateItem.mockRejectedValueOnce({
+      response: { data: { error: { message: 'Invalid', fields: { quantity: ['Only 1 left'] } } } },
+    });
+    renderWithOption('Red');
+    await act(async () => {});
+    expect(error).toHaveBeenCalledWith('Only 1 left');
     expect(screen.getByLabelText<HTMLInputElement>('pages.products.quantity').value).toBe('1');
   });
 
@@ -160,6 +181,97 @@ describe('CartItem quantity', () => {
   });
 });
 
+describe('CartItem note', () => {
+  const updateItem = vi.fn((_form: FormData) => Promise.resolve());
+  const withNote = { ...item, can_add_note: true, notes: null } as unknown as CartItemType;
+  let originalSalla: unknown;
+
+  beforeEach(() => {
+    originalSalla = (window as { salla?: unknown }).salla;
+    (window as { salla?: unknown }).salla = { cart: { updateItem } };
+  });
+
+  afterEach(() => {
+    (window as { salla?: unknown }).salla = originalSalla;
+    updateItem.mockReset();
+    updateItem.mockImplementation(() => Promise.resolve());
+  });
+
+  async function write(note: string) {
+    const box = screen.getByLabelText('pages.products.notes_placeholder');
+    fireEvent.change(box, { target: { value: note } });
+    await act(async () => void fireEvent.blur(box));
+  }
+
+  it('is offered only for products that accept one', () => {
+    render(<CartItem item={item} />);
+    expect(screen.queryByText('pages.products.add_note')).toBeNull();
+  });
+
+  it('opens on its button, with the focus in the box', () => {
+    render(<CartItem item={withNote} />);
+    const button = screen.getByText('pages.products.add_note');
+    const box = screen.getByLabelText('pages.products.notes_placeholder');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(box.closest('[hidden]')).toBeTruthy();
+
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(box.closest('[hidden]')).toBeNull();
+    expect(document.activeElement).toBe(box);
+  });
+
+  it('is saved with the item form on leaving the box, once per change', async () => {
+    render(<CartItem item={withNote} />);
+    fireEvent.click(screen.getByText('pages.products.add_note'));
+    await write('Call me first');
+    await write('Call me first');
+
+    expect(updateItem).toHaveBeenCalledOnce();
+    const form = updateItem.mock.calls[0][0];
+    expect(form.get('id')).toBe('1');
+    expect(form.get('quantity')).toBe('1');
+    expect(form.get('notes')).toBe('Call me first');
+    expect(screen.getByRole('status').textContent).toBe('kamui.cart.note_saved');
+  });
+
+  it('says so when it could not be saved, and tries again on the next leave', async () => {
+    updateItem.mockImplementationOnce(() => Promise.reject(new Error('no connection')));
+    render(<CartItem item={withNote} />);
+    fireEvent.click(screen.getByText('pages.products.add_note'));
+    await write('Call me first');
+    expect(screen.getByRole('status').textContent).toBe('kamui.cart.note_failed');
+
+    await write('Call me first');
+    expect(updateItem).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('status').textContent).toBe('kamui.cart.note_saved');
+  });
+});
+
+describe('cartEditsSettled', () => {
+  it('waits for a quantity that was changed a moment ago', async () => {
+    vi.useFakeTimers();
+    const originalSalla = (window as { salla?: unknown }).salla;
+    let saved!: () => void;
+    const updateItem = vi.fn(() => new Promise<void>((resolve) => (saved = resolve)));
+    (window as { salla?: unknown }).salla = { cart: { updateItem } };
+    render(<CartItem item={item} />);
+
+    fireEvent.click(screen.getByLabelText('pages.products.quantity +'));
+    const settled = vi.fn();
+    void cartEditsSettled().then(settled);
+
+    await act(async () => void vi.advanceTimersByTime(400));
+    expect(updateItem).toHaveBeenCalledOnce();
+    expect(settled).not.toHaveBeenCalled();
+
+    await act(async () => saved());
+    expect(settled).toHaveBeenCalled();
+    vi.useRealTimers();
+    (window as { salla?: unknown }).salla = originalSalla;
+  });
+});
+
 describe('CartItem delete', () => {
   const deleteItem = vi.fn(() => Promise.resolve());
   let originalSalla: unknown;
@@ -178,7 +290,7 @@ describe('CartItem delete', () => {
     const onMutated = vi.fn();
     const { container } = render(<CartItem item={item} onMutated={onMutated} />);
     await act(async () => {
-      fireEvent.click(screen.getByLabelText('common.elements.remove'));
+      fireEvent.click(screen.getByLabelText('common.elements.remove: Product'));
     });
     expect(deleteItem).toHaveBeenCalledWith(1);
     expect(onMutated).toHaveBeenCalledOnce();
@@ -188,7 +300,7 @@ describe('CartItem delete', () => {
   it('drops its own row after a delete when nothing refetches the cart', async () => {
     const { container } = render(<CartItem item={item} />);
     await act(async () => {
-      fireEvent.click(screen.getByLabelText('common.elements.remove'));
+      fireEvent.click(screen.getByLabelText('common.elements.remove: Product'));
     });
     expect(deleteItem).toHaveBeenCalledWith(1);
     expect(container.querySelector('#item-1')).toBeNull();

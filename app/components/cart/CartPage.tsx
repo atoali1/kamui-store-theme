@@ -1,31 +1,55 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SallaConditionalOffer } from '@salla.sa/twilight-components-react/conditional-offer';
 import { SallaOffer } from '@salla.sa/twilight-components-react/offer';
 import { HookSlot, usePageConfig } from '@salla.sa/twilight-theme-engine/hooks';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
-import { Breadcrumb, NoContent } from '@salla.sa/twilight-theme-engine/common';
-import { CartSummary, SeoCartWidget } from '@salla.sa/twilight-theme-engine/cart';
+import { Breadcrumb, Link } from '@salla.sa/twilight-theme-engine/common';
+import { SeoCartWidget } from '@salla.sa/twilight-theme-engine/cart';
 import { useTwilight } from '@salla.sa/twilight-theme-engine/providers';
-import { CartSkeleton } from '@salla.sa/twilight-theme-engine/skeleton';
 import { loyalty } from '@salla.sa/twilight-theme-engine/api/loyalty';
 import { cart } from '@salla.sa/twilight-theme-engine/api/cart';
 import type { CartPageProps } from '@salla.sa/twilight-theme-engine/routes/cart';
+import { ShoppingBagIcon } from '../icons';
 import { CartItem } from './CartItem';
+import { CartSkeleton } from './CartSkeleton';
+import { CartSummary } from './CartSummary';
+
+/** Where an empty cart sends the shopper: the store's discounted products. */
+const PRODUCTS_URL = '/offers';
 
 /** Whether a failed request was answered 404 (the engine's API client throws ky's `HTTPError`). */
 function isNotFound(error: unknown): boolean {
   return (error as { response?: { status?: number } } | null)?.response?.status === 404;
 }
 
+/** The page when there is nothing to list: an empty cart, or a cart that did not load. */
+function CartNotice({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="cart-notice">
+      <span className="cart-notice__icon" aria-hidden="true">
+        <ShoppingBagIcon />
+      </span>
+      <p className="cart-notice__title">{title}</p>
+      <p className="cart-notice__hint">{hint}</p>
+      {children}
+    </section>
+  );
+}
+
 /**
- * Theme fork of the engine `CartPage`.
- *
- * Same data flow as upstream, plus a column-heading row above the items
- * (Products (N) · Quantity · Total) so the flat {@link CartItem} rows read as a
- * table, and an error state with a retry when the cart can't be loaded
- * (upstream keeps its skeleton up for good). A cart the API no longer knows
- * (404) is dropped from the SDK and shown empty. Upgrade notes: `FORKS.md`.
+ * Theme fork of the engine `CartPage`: same data flow as upstream, with the store's own item cards
+ * and summary, and an error state with a retry when the cart can't be loaded (upstream keeps its
+ * skeleton up for good). A cart the API no longer knows (404) is dropped from the SDK and shown
+ * empty. Upgrade notes: `FORKS.md`.
  */
 function CartPageContent({ page }: CartPageProps) {
   const { store } = useTwilight();
@@ -82,14 +106,15 @@ function CartPageContent({ page }: CartPageProps) {
 
   if (failed) {
     return (
-      <div className="container">
+      <div className="container cart-page">
         <Breadcrumb page={page} />
-        <div className="no-content-placeholder">
-          <i className="sicon-shopping-bag icon"></i>
-          <p>{t('common.errors.error_occurred', 'Something went wrong')}</p>
+        <CartNotice
+          title={t('common.errors.error_occurred', 'Something went wrong')}
+          hint={t('kamui.cart.error_hint')}
+        >
           <button
             type="button"
-            className="btn btn--outline-primary btn--rounded-full"
+            className="cart-notice__button"
             onClick={() => {
               if (cartIdQuery.isError) cartIdQuery.refetch();
               else cartQuery.refetch();
@@ -97,7 +122,7 @@ function CartPageContent({ page }: CartPageProps) {
           >
             {t('common.elements.try_again', 'Try again')}
           </button>
-        </div>
+        </CartNotice>
       </div>
     );
   }
@@ -109,20 +134,23 @@ function CartPageContent({ page }: CartPageProps) {
   // No cart: it was already turned into an order, shown empty like Twig.
   if (noCart || !cartData || cartData.items.length === 0) {
     return (
-      <div className="container">
+      <div className="container cart-page">
         <Breadcrumb page={page} />
-        <NoContent
-          icon="sicon-shopping-bag"
-          message={t('pages.cart.empty_cart', 'Your cart is empty')}
-          actionLabel={t('common.elements.back_home', 'Back to Home')}
-          actionUrl="/"
-        />
+        <h1 className="sr-only">{t('common.titles.cart', 'Cart')}</h1>
+        <CartNotice
+          title={t('pages.cart.empty_cart', 'Your cart is empty')}
+          hint={t('kamui.cart.empty_hint')}
+        >
+          <Link to={PRODUCTS_URL} className="cart-notice__button">
+            {t('kamui.cart.browse_products')}
+          </Link>
+        </CartNotice>
       </div>
     );
   }
 
   return (
-    <div className="container">
+    <div className="container cart-page">
       {/* Analytics — no visible UI, fires GTM checkout events */}
       <SeoCartWidget cart={cartData} />
 
@@ -132,22 +160,9 @@ function CartPageContent({ page }: CartPageProps) {
 
       <HookSlot name="cart:start" />
 
-      <div className="pt-5 flex flex-col items-start lg:flex-row pb-6 lg:pb-20">
-        <div className="main-content w-full lg:w-[calc(100%-384px)]">
+      <div className="cart-page__layout">
+        <div className="main-content cart-page__items">
           <HookSlot name="cart:items.start" context={{ cartItems: cartData.items }} />
-
-          <div className="cart-titles hidden md:flex rtl:space-x-reverse md:space-x-12 items-center border-b border-gray-200 pb-4 text-sm font-bold text-gray-900 mb-5">
-            <span className="flex-1">
-              {t('blocks.cart.products', 'Products')} ({cartData.items.length})
-            </span>
-            <span className="flex gap-6 md:gap-8">
-              <span className="w-[120px] text-center">
-                {t('pages.products.quantity', 'Quantity')}
-              </span>
-              <span>{t('blocks.cart.item_total', 'Total')}</span>
-              <span className="w-5" aria-hidden="true"></span>
-            </span>
-          </div>
 
           {cartData.items.map((item, index) => (
             <CartItem key={item.id} item={item} isFirst={index === 0} onMutated={refetchCart} />
@@ -158,7 +173,6 @@ function CartPageContent({ page }: CartPageProps) {
               {cartData.options.map((option) => (
                 <form
                   key={option.id}
-                  className="first:pt-5 relative"
                   onChange={(e) => window.salla?.form.onChange('cart.updateItem', e)}
                   id={`item-${option.id}`}
                 >
@@ -182,12 +196,9 @@ function CartPageContent({ page }: CartPageProps) {
         </div>
 
         <CartSummary
-          cart={cartData}
-          applyCouponEnabled={store.settings?.cart?.apply_coupon_enabled}
-          taxAmount={cartData.tax_amount}
           key={cartData.id}
-          loyalty={cartData.loyalty}
-          gift={cartData.gift}
+          cart={cartData}
+          couponsEnabled={store.settings?.cart?.apply_coupon_enabled}
           loyaltyPoints={loyaltyPoints ?? undefined}
         />
       </div>

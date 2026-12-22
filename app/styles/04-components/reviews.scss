@@ -18,9 +18,9 @@
      store's primary colour (same rationale as the cart-count badge). */
   --rev-accent: #fbbf24;
   --rev-accent-d: #d8a116;
-  --rev-line: #f0f0f0;
-  --rev-muted: #9ca3af;
-  --rev-ink: #1f2937;
+  --rev-line: var(--kamui-border);
+  --rev-muted: var(--kamui-text-muted);
+  --rev-ink: var(--kamui-text);
 
   /* ---- section heading + comment form (full-width band) ---------------- */
   .s-comments-title {
@@ -29,21 +29,85 @@
   }
 
   .s-comment-form-input {
-    @apply w-full rounded border border-gray-200 px-4 py-3 text-sm;
+    @apply w-full px-4 py-3 text-sm;
+    border: 1.5px solid var(--kamui-silver);
+    border-radius: 14px;
+    background: var(--kamui-surface);
+    color: var(--kamui-text);
 
     &:focus {
       @apply outline-none;
-      border-color: var(--rev-accent);
+      border-color: var(--kamui-crimson);
+      box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
+    }
+
+    html[data-kamui-theme='dark'] & {
+      border-color: var(--kamui-border);
+      background: var(--kamui-surface-2);
     }
   }
 
+  .s-comment-form-content > br {
+    @apply hidden;
+  }
+
   .s-comment-form-action {
-    @apply mt-3;
+    @apply mb-0 mt-3;
+
+    .s-button-btn {
+      min-height: 44px;
+      border-radius: 999px;
+      font-weight: 800;
+    }
+  }
+
+  /* ---- no reviews yet ------------------------------------------------- */
+  .s-comments-placeholder {
+    @apply h-full p-4;
+    border-radius: 16px;
+    background: var(--kamui-surface-2);
+
+    span {
+      @apply mb-2.5 h-[60px] w-[60px];
+      background: var(--kamui-crimson-soft);
+    }
+
+    svg {
+      @apply h-[26px] w-[26px];
+      fill: var(--kamui-accent-text);
+    }
+
+    p {
+      @apply m-0 p-0 text-sm font-bold;
+      color: var(--kamui-text-muted);
+    }
+  }
+
+  .s-comments-container {
+    @apply p-0;
+  }
+
+  .s-comments-container:has(.s-comments-placeholder) {
+    display: grid;
+    gap: 1rem;
+
+    @media (min-width: 768px) {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+
+      /* Nobody may write yet: the message takes the card alone. */
+      &:has(> salla-comment-form:empty) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    > :is(salla-comment-form:empty, salla-reviews-summary, .s-comments-header) {
+      display: none;
+    }
   }
 
   /* ---- two-column layout (desktop) ----------------------------------- */
   @media (min-width: 1024px) {
-    .s-comments-container {
+    .s-comments-container:not(:has(.s-comments-placeholder)) {
       display: grid;
       /* two equal halves — list track first (inline-start), summary last */
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -53,14 +117,14 @@
 
     /* the title, form, list, header and translate toggle all stack in the wide
        track … */
-    .s-comments-container > * {
+    .s-comments-container:not(:has(.s-comments-placeholder)) > * {
       grid-column: 1;
       min-width: 0;
     }
 
     /* … and the summary is the sticky rail on the inline-end side, spanning the
        full height alongside them. */
-    .s-comments-container > salla-reviews-summary {
+    .s-comments-container:not(:has(.s-comments-placeholder)) > salla-reviews-summary {
       grid-column: 2;
       grid-row: 1 / span 999;
       position: sticky;
@@ -120,7 +184,7 @@
       height: 60%;
       width: 1px;
       transform: translateY(-50%);
-      @apply bg-gray-200;
+      background: var(--kamui-border);
     }
 
     .s-reviews-summary-recommendation-percentage {
@@ -140,7 +204,7 @@
   .s-reviews-summary-row-rate {
     @apply inline-flex shrink-0 items-center justify-end gap-1 text-xs;
     min-width: 2.4ch;
-    color: #6b7280;
+    color: var(--rev-muted);
 
     span {
       @apply inline-flex h-3 w-3;
@@ -173,7 +237,7 @@
     .s-progress-bar-wrapper {
       height: 7px;
       border-radius: 9999px;
-      background: #ededed;
+      background: var(--kamui-surface-2);
       overflow: hidden;
     }
 
@@ -214,7 +278,10 @@
   }
 
   .s-comments-sort-input {
-    @apply rounded-full border border-gray-200 bg-white py-1.5 pe-8 ps-3.5 text-xs;
+    @apply rounded-full border py-1.5 pe-8 ps-3.5 text-xs;
+    border-color: var(--kamui-silver-light);
+    background-color: var(--kamui-surface);
+    color: var(--kamui-text);
   }
 
   .s-translate-all-wrap {
@@ -289,7 +356,7 @@
     inset-block-start: 1.25rem;
     inset-inline-end: 0;
     gap: 0.3rem;
-    background: #f4f4f5;
+    background: var(--kamui-surface-2);
   }
 
   .s-comments-item salla-rating-stars {
@@ -320,7 +387,7 @@
      doesn't reserve a blank line */
   .s-comments-item-content-container p {
     @apply mb-0 text-sm leading-7;
-    color: #4b5563;
+    color: var(--kamui-text-muted);
 
     &:empty {
       @apply hidden;

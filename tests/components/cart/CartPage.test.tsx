@@ -52,19 +52,18 @@ vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
 }));
 vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
   Breadcrumb: () => null,
-  NoContent: ({ message }: { message: string }) => <p data-testid="cart-empty-message">{message}</p>,
-  Link: ({ children }: { children?: unknown }) => <a>{children as never}</a>,
+  Link: ({ to, children }: { to: string; children?: unknown }) => (
+    <a href={to}>{children as never}</a>
+  ),
   Image: () => <img alt="" />,
 }));
 vi.mock('@salla.sa/twilight-theme-engine/cart', () => ({
-  CartSummary: () => null,
   SeoCartWidget: () => null,
+  useCartItemRemoval: () => ({ requestRemove: () => {}, prompt: null }),
 }));
+vi.mock('../../../app/components/cart/CartSummary', () => ({ CartSummary: () => null }));
 vi.mock('@salla.sa/twilight-theme-engine/providers', () => ({
   useTwilight: () => ({ store: { settings: {} } }),
-}));
-vi.mock('@salla.sa/twilight-theme-engine/skeleton', () => ({
-  CartSkeleton: () => <div data-testid="skeleton" />,
 }));
 vi.mock('@salla.sa/twilight-theme-engine/api/loyalty', () => ({
   loyalty: { queries: { points: () => ({ queryKey: ['points'], queryFn: () => null }) } },
@@ -125,8 +124,8 @@ describe('CartPage', () => {
       (window as unknown as { salla: { onReady: () => Promise<void> } }).salla.onReady = () =>
         sdkReady;
 
-      const { getByTestId, container } = renderPage();
-      expect(getByTestId('skeleton')).toBeTruthy();
+      const { container } = renderPage();
+      expect(container.querySelector('.cart-skeleton')).toBeTruthy();
       expect(getCurrentCartId).not.toHaveBeenCalled();
 
       ready();
@@ -182,10 +181,10 @@ describe('CartPage', () => {
       cartError = Object.assign(new Error('Request failed with status code 500'), {
         response: { status: 500 },
       });
-      const { getByText, queryByTestId, container } = renderPage();
+      const { getByText, container } = renderPage();
 
       await waitFor(() => expect(getByText('common.errors.error_occurred')).toBeTruthy());
-      expect(queryByTestId('skeleton')).toBeNull();
+      expect(container.querySelector('.cart-skeleton')).toBeNull();
 
       cartError = null;
       fireEvent.click(getByText('common.elements.try_again'));
@@ -198,31 +197,28 @@ describe('CartPage', () => {
       cartError = Object.assign(new Error('Request failed with status code 404'), {
         response: { status: 404 },
       });
-      const { getByTestId, queryByText } = renderPage();
+      const { getByText, queryByText } = renderPage();
 
-      await waitFor(() =>
-        expect(getByTestId('cart-empty-message').textContent).toBe('pages.cart.empty_cart')
-      );
+      await waitFor(() => expect(getByText('pages.cart.empty_cart')).toBeTruthy());
       expect(reset).toHaveBeenCalledTimes(1);
       expect(queryByText('common.errors.error_occurred')).toBeNull();
     });
 
     it('shows the error when the SDK fails to give the cart id', async () => {
       getCurrentCartId.mockImplementation(() => Promise.reject(new Error('no cart id')));
-      const { getByText, queryByTestId } = renderPage();
+      const { getByText, container } = renderPage();
 
       await waitFor(() => expect(getByText('common.errors.error_occurred')).toBeTruthy());
-      expect(queryByTestId('skeleton')).toBeNull();
+      expect(container.querySelector('.cart-skeleton')).toBeNull();
     });
 
-    it('shows the empty cart, not the skeleton, when the SDK knows of no cart', async () => {
+    it('shows the empty cart with a way back to the products when the SDK knows of no cart', async () => {
       getCurrentCartId.mockImplementation(() => Promise.resolve(null));
-      const { getByTestId, queryByTestId } = renderPage();
+      const { getByText, container } = renderPage();
 
-      await waitFor(() =>
-        expect(getByTestId('cart-empty-message').textContent).toBe('pages.cart.empty_cart')
-      );
-      expect(queryByTestId('skeleton')).toBeNull();
+      await waitFor(() => expect(getByText('pages.cart.empty_cart')).toBeTruthy());
+      expect(getByText('kamui.cart.browse_products').getAttribute('href')).toBe('/offers');
+      expect(container.querySelector('.cart-skeleton')).toBeNull();
     });
   });
 });

@@ -1,0 +1,1522 @@
+/* Kamui product page (`components/product/ProductPage.tsx`): the gallery beside one card with the
+   price, the form and the description, then the reviews card and the similar products. Salla's own
+   components (options, stepper, buy buttons, share, comments) keep their markup and are styled here. */
+
+/* ---------- layout ---------- */
+.product-layout {
+  display: grid;
+  gap: 0.85rem;
+  align-items: start;
+
+  > * {
+    min-width: 0;
+  }
+
+  @media (min-width: 768px) {
+    grid-template-columns: minmax(0, 1.056fr) minmax(0, 1fr);
+    gap: clamp(1rem, 2.6vw, 2rem);
+  }
+}
+
+.product-page:not(:has(> .breadcrumbs)) .product-layout {
+  padding-top: 1rem;
+}
+
+.product-buybox,
+.product-reviews__card {
+  border: 1px solid var(--kamui-border);
+  border-radius: 24px;
+  background: var(--kamui-surface);
+  box-shadow: var(--kamui-shadow-soft);
+
+  @media (max-width: 767.98px) {
+    border-radius: 18px;
+  }
+}
+
+/* Salla's hosts are inline: as column items they take the card's width, and an empty one no room. */
+.product-buybox {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(0.95rem, 1.75vw, 1.25rem);
+
+  @media (min-width: 768px) {
+    position: sticky;
+    top: 6rem;
+  }
+}
+
+/* ---------- gallery ---------- */
+.product-gallery {
+  --kg-ratio: 2.169;
+  --kg-strip: 56px;
+  --kg-thumb: 64px;
+
+  position: relative;
+  top: auto;
+  width: 100%;
+  container-type: inline-size;
+
+  @media (max-width: 767.98px) {
+    --kg-strip: 58px;
+    --kg-thumb: 54px;
+  }
+
+  @media (min-width: 768px) {
+    &--sticky {
+      position: sticky;
+      top: 6rem;
+    }
+  }
+
+  &--square,
+  &--model {
+    --kg-strip: 0px;
+  }
+
+  &__strip {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 56px;
+    padding-inline: 12px 8px;
+    pointer-events: none;
+
+    @media (max-width: 767.98px) {
+      min-height: 58px;
+    }
+  }
+
+  &__promo {
+    min-width: 0;
+    max-width: calc(100% - 160px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    background: var(--kamui-grad-active);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 900;
+    line-height: 1.5;
+    box-shadow: 0 8px 18px -8px rgba(185, 28, 28, 0.55);
+  }
+
+  &__heart {
+    display: none;
+    margin-inline-start: auto;
+    pointer-events: auto;
+
+    @media (max-width: 767.98px) {
+      display: inline-flex;
+    }
+  }
+
+  /* The frame has the picture's own proportions, so nothing is cropped or padded with bars. */
+  &__slide.swiper-slide,
+  &__poster {
+    display: block;
+    padding-top: var(--kg-strip);
+  }
+
+  &__slide {
+    position: relative;
+    cursor: zoom-in;
+  }
+
+  &__frame {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--kg-ratio);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  &__poster {
+    position: absolute;
+    inset: 1px 1px auto;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  /* "Full screen" is part of the picture's link, so the click stays the lightbox's own. */
+  &__full {
+    position: absolute;
+    top: 11px;
+    inset-inline-end: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.36rem 0.85rem;
+    border: 1px solid var(--kamui-silver-light);
+    border-radius: 999px;
+    background: var(--kamui-elevated);
+    color: var(--kamui-text);
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1.5;
+    box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.28);
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    @media (max-width: 767.98px) {
+      top: 14px;
+      inset-inline-end: 60px;
+      padding-inline: 0.7rem;
+      font-size: 0.72rem;
+    }
+  }
+
+  &--square &__full {
+    top: auto;
+    bottom: 14px;
+    inset-inline-end: 12px;
+  }
+
+  &__calories {
+    position: absolute;
+    bottom: 12px;
+    inset-inline-start: 12px;
+    z-index: 2;
+    display: flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    background: var(--kamui-elevated);
+    color: var(--kamui-text);
+    font-size: 0.78rem;
+
+    b {
+      color: var(--kamui-accent-text);
+    }
+  }
+
+  &__slider .s-slider-container,
+  .s-skeleton-slider {
+    overflow: hidden;
+    border: 1px solid var(--kamui-border);
+    border-radius: 24px;
+    background: linear-gradient(160deg, #ffffff 0%, #f3f4f8 100%);
+
+    @media (max-width: 767.98px) {
+      border-radius: 18px;
+    }
+  }
+
+  /* Before Swiper lays the slides out they would stack: only the first shows. */
+  &__slider:not(.hydrated) .swiper-slide:not(:first-child) {
+    display: none;
+  }
+
+  &__slider .s-slider-block__title-nav {
+    top: calc(var(--kg-strip) + 50cqw / var(--kg-ratio));
+    width: calc(100% - 20px);
+  }
+
+  &__slider--single .s-slider-block__title-nav {
+    display: none;
+  }
+
+  &__slider .s-slider-block__title-nav .s-slider-nav-arrow {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--kamui-silver-light);
+    background: var(--kamui-elevated);
+    box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.3);
+
+    svg {
+      fill: var(--kamui-text);
+    }
+
+    &.swiper-button-disabled {
+      opacity: 0.45;
+    }
+  }
+
+  &__slider .s-slider-thumbs {
+    margin-top: 0.85rem;
+    overflow: hidden;
+
+    @media (max-width: 767.98px) {
+      margin-top: 0.65rem;
+    }
+
+    .s-slider-thumbs-container {
+      margin: 0;
+      padding: 0;
+    }
+
+    .s-slider-thumbs-container .swiper-slide {
+      width: auto;
+      height: var(--kg-thumb);
+      margin-block: 0;
+      aspect-ratio: var(--kg-ratio);
+      border-radius: 12px;
+      background: var(--kamui-surface-2);
+
+      &::after {
+        border-radius: 12px;
+        box-shadow: inset 0 0 0 2px var(--kamui-silver-light);
+      }
+
+      &.swiper-slide-thumb-active::after {
+        box-shadow: inset 0 0 0 2.5px var(--kamui-crimson);
+      }
+    }
+  }
+
+  .s-skeleton-slider {
+    padding-top: var(--kg-strip);
+    margin-bottom: calc(var(--kg-thumb) + 0.85rem);
+  }
+
+  .s-skeleton-slider-image {
+    height: auto !important; /* the component sets its height inline */
+    aspect-ratio: var(--kg-ratio);
+    border-radius: 0;
+  }
+
+  .s-skeleton-thumbs-centered {
+    display: none;
+  }
+
+  &--model .s-skeleton-slider-image {
+    height: 500px !important;
+    aspect-ratio: auto;
+  }
+
+  .product-metadata {
+    margin-top: 1.25rem;
+  }
+}
+
+html[data-kamui-theme='dark'] .product-gallery {
+  .s-slider-container,
+  .s-skeleton-slider {
+    background: linear-gradient(160deg, #242027 0%, #1e1b22 100%);
+  }
+}
+
+/* ---------- round icon buttons: heart, share ---------- */
+.product-gallery__heart,
+.product-details__title-actions .btn--wishlist,
+.product-details__share .s-social-share-btn > button {
+  width: 44px;
+  height: 44px;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-width: 1px;
+  /* `.s-button-light-outline` sets the colour as important. */
+  border-color: var(--kamui-silver-light) !important;
+  border-radius: 50%;
+  background: var(--kamui-elevated);
+  color: #64748b;
+  font-size: 1.1rem;
+  box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.3);
+  transition: color 0.2s ease, border-color 0.2s ease;
+
+  &:hover,
+  &.is-added {
+    border-color: rgba(185, 28, 28, 0.38) !important;
+    background: var(--kamui-elevated);
+    color: var(--kamui-accent-text);
+  }
+
+  svg {
+    fill: currentColor;
+  }
+
+  html[data-kamui-theme='dark'] & {
+    border-color: var(--kamui-border) !important;
+    color: var(--kamui-text-muted);
+  }
+
+  html[data-kamui-theme='dark'] &.is-added {
+    color: var(--kamui-accent-text);
+  }
+}
+
+/* ---------- top of the card ---------- */
+.product-details__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+}
+
+.product-details__instant {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.32rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.5;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10b981;
+  }
+
+  html[data-kamui-theme='dark'] & {
+    background: rgba(16, 185, 129, 0.16);
+    color: #6ee7b7;
+  }
+}
+
+.product-details__title-actions {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+
+  @media (max-width: 767.98px) {
+    > .s-button-wrap {
+      display: none;
+    }
+  }
+}
+
+.product-details__share {
+  min-width: 44px;
+  min-height: 44px;
+
+  .s-social-share-list {
+    z-index: 5;
+    border: 1px solid var(--kamui-border);
+    background: var(--kamui-elevated);
+
+    svg {
+      fill: var(--kamui-text);
+    }
+  }
+}
+
+.product-buybox .product-brand {
+  width: 3rem;
+  margin-bottom: 0.4rem;
+}
+
+.product-details__title {
+  margin: 0;
+  color: var(--kamui-text);
+  font-size: clamp(1.24rem, 2.4vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+
+.product-details__subtitle,
+.product-details__tax {
+  margin-top: 0.4rem;
+  color: var(--kamui-text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.product-details__rating {
+  min-height: 30px;
+  margin-top: 0.4rem;
+
+  .s-skeleton-card {
+    height: 30px;
+    overflow: hidden;
+  }
+
+  .s-rating-stars-wrapper {
+    display: inline-flex;
+    gap: 1px;
+  }
+
+  .s-rating-stars-btn-star {
+    padding-inline: 0;
+
+    svg {
+      width: 15px;
+      height: 16px;
+    }
+  }
+
+  /* Salla's light gray reads as five full stars on the dark card. */
+  html[data-kamui-theme='dark'] & .s-rating-stars-btn-star:not(.s-rating-stars-selected) svg {
+    fill: #4d4450;
+  }
+
+  .s-rating-stars-reviews {
+    margin-inline: 6px 0;
+    color: var(--kamui-text-muted);
+    font-size: 0.75rem;
+  }
+}
+
+/* ---------- price ---------- */
+.product-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.7rem;
+  min-height: 60px;
+  margin-top: 0.65rem;
+  padding: 0.62rem 0.92rem;
+  border: 1px solid rgba(185, 28, 28, 0.16);
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fdf4f5 0%, #f7f8fb 100%);
+
+  html[data-kamui-theme='dark'] & {
+    border-color: rgba(226, 59, 73, 0.34);
+    background: linear-gradient(135deg, #34232c 0%, #242027 100%);
+  }
+
+  &__label {
+    color: var(--kamui-text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  &__now {
+    margin: 0;
+    color: var(--kamui-accent-text);
+    font-size: clamp(1.55rem, 2.4vw, 1.85rem);
+    font-weight: 900;
+    line-height: 1.3;
+    white-space: nowrap;
+  }
+
+  &__old {
+    color: var(--kamui-strike);
+    font-size: 1.05rem;
+    font-weight: 700;
+    text-decoration: line-through;
+    white-space: nowrap;
+  }
+
+  &__save {
+    padding: 0.22rem 0.65rem;
+    border: 1px solid rgba(185, 28, 28, 0.26);
+    border-radius: 999px;
+    background: rgba(185, 28, 28, 0.11);
+    color: var(--kamui-accent-text);
+    font-size: 0.78rem;
+    font-weight: 900;
+    white-space: nowrap;
+
+    html[data-kamui-theme='dark'] & {
+      border-color: rgba(226, 59, 73, 0.4);
+      background: rgba(226, 59, 73, 0.18);
+    }
+  }
+}
+
+.product-price,
+.sticky-product-bar__price {
+  .out-of-stock {
+    padding: 0.32rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.15);
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 800;
+    line-height: 1.5;
+
+    html[data-kamui-theme='dark'] & {
+      background: rgba(100, 116, 139, 0.22);
+      color: #cbd5e1;
+    }
+  }
+}
+
+/* A short pulse when an option changes the price (`usePriceBump`). */
+@keyframes price-bump {
+  30% {
+    transform: scale(1.07);
+  }
+  55% {
+    transform: scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .price-bump {
+    animation: price-bump 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* ---------- panels: SKU, branch, weight, files, attachments ---------- */
+.product-panel {
+  margin-top: 0.65rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--kamui-border);
+  border-radius: 16px;
+  background: var(--kamui-surface-2);
+  color: var(--kamui-text);
+  font-size: 0.88rem;
+
+  &__rows {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+
+  &__label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--kamui-text-muted);
+    font-weight: 700;
+  }
+
+  &__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 44px;
+    margin-block: -0.5rem;
+    color: var(--kamui-accent-text);
+    font-weight: 800;
+  }
+}
+
+.product-counters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin-top: 0.65rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+
+  &__sold,
+  &__left {
+    color: var(--kamui-accent-text);
+  }
+
+  &__stock {
+    color: #047857;
+
+    html[data-kamui-theme='dark'] & {
+      color: #6ee7b7;
+    }
+  }
+}
+
+.product-buybox .form-label {
+  margin: 0;
+  color: var(--kamui-text);
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+/* Label and buttons share one row; the opened field goes under it. */
+.product-attachments {
+  padding: 0.45rem;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.75rem;
+    padding-inline-start: 0.55rem;
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .btn--collapse {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--kamui-silver-light);
+    border-radius: 12px;
+    background: var(--kamui-elevated);
+    color: var(--kamui-text);
+    font-size: 0.82rem;
+    font-weight: 800;
+    transition: border-color 0.2s ease, color 0.2s ease;
+
+    &:hover,
+    &.is-opened {
+      border-color: rgba(185, 28, 28, 0.45);
+      color: var(--kamui-accent-text);
+    }
+  }
+
+  .collapse-content.is-opened {
+    margin-top: 0.55rem;
+  }
+
+  textarea {
+    height: 84px;
+    padding: 0.6rem 0.9rem;
+    border: 1.5px solid var(--kamui-silver);
+    border-radius: 12px;
+    background: var(--kamui-surface);
+    color: var(--kamui-text);
+  }
+
+  textarea:focus {
+    border-color: var(--kamui-crimson);
+    outline: none;
+    box-shadow: inset 0 0 0 1px var(--kamui-crimson);
+  }
+
+  html[data-kamui-theme='dark'] & :is(.btn--collapse, textarea) {
+    border-color: var(--kamui-border);
+  }
+}
+
+/* ---------- options ---------- */
+.product-form {
+  display: flex;
+  flex-direction: column;
+
+  salla-product-options,
+  salla-multiple-bundle-product {
+    display: block;
+    margin-top: 0.75rem;
+  }
+
+  .options-panel {
+    margin-top: 0.75rem;
+
+    salla-product-options {
+      margin-top: 0;
+    }
+  }
+
+  .s-product-options-wrapper {
+    padding: 0;
+    background: transparent;
+  }
+
+  .s-product-options-option:not(.hidden):not(.s-product-options-option-booking) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.6rem;
+    margin: 0;
+  }
+
+  .s-product-options-option-container {
+    margin: 0;
+
+    + .s-product-options-option-container {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px dashed var(--kamui-silver-light);
+    }
+  }
+
+  .s-product-options-option-label {
+    display: block;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    color: var(--kamui-text);
+    font-size: 0.92rem;
+    font-weight: 900;
+
+    b span {
+      color: var(--kamui-accent-text);
+    }
+
+    small {
+      display: block;
+      margin-top: 0.15rem;
+      color: var(--kamui-text-muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+  }
+
+  .s-product-options-option-error .s-product-options-option-label {
+    color: var(--kamui-accent-text);
+  }
+
+  .s-product-options-option-content {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .s-product-options-grid-mode {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+    gap: 0.6rem;
+    margin: 0;
+  }
+
+  .s-product-options-grid-mode-span,
+  .s-product-options-multiple-options-wrapper label,
+  .s-product-options-thumbnails-wrapper input[type='radio'] + label {
+    border: 1.5px solid var(--kamui-silver-light);
+    background: var(--kamui-surface-2);
+    color: var(--kamui-text);
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .s-product-options-grid-mode-span {
+    min-width: 56px;
+    min-height: 44px;
+    padding: 0.55rem 1rem;
+    border-radius: 14px;
+    font-size: 0.86rem;
+    font-weight: 800;
+    line-height: 1.35;
+  }
+
+  label:hover > input:not(:disabled) + .s-product-options-grid-mode-span,
+  .s-product-options-multiple-options-wrapper label:hover {
+    border-color: rgba(185, 28, 28, 0.45);
+  }
+
+  input:checked + .s-product-options-grid-mode-span,
+  .s-product-options-multiple-options-wrapper label:has(input:checked),
+  .s-product-options-thumbnails-wrapper input[type='radio']:checked + label {
+    border-color: var(--kamui-crimson);
+    background: var(--kamui-crimson-soft);
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14);
+    color: var(--kamui-text);
+  }
+
+  input:focus-visible + :is(.s-product-options-grid-mode-span, label) {
+    outline: 2px solid var(--kamui-crimson);
+    outline-offset: 2px;
+  }
+
+  input:disabled + .s-product-options-grid-mode-span,
+  .s-product-options-option-stock-out,
+  .s-product-options-disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  .s-product-options-colors-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+
+    .s-product-options-colors-item {
+      width: auto;
+      margin: 0;
+    }
+
+    input[type='radio'] + label span {
+      width: 36px;
+      height: 36px;
+      margin-bottom: 0.35rem;
+      border: 3px solid var(--kamui-surface);
+      box-shadow: 0 0 0 1px var(--kamui-silver);
+    }
+
+    input[type='radio']:checked + label span {
+      box-shadow: 0 0 0 2.5px var(--kamui-crimson);
+    }
+
+    input[type='radio'] + label div {
+      color: var(--kamui-text);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+  }
+
+  .s-product-options-thumbnails-wrapper {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 0.6rem;
+
+    @media (max-width: 767.98px) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    > div {
+      min-width: 0;
+      margin: 0;
+    }
+
+    input[type='radio'] + label {
+      display: block;
+      overflow: hidden;
+      aspect-ratio: 1 / 1;
+      border-radius: 16px;
+    }
+
+    p {
+      margin-top: 0.35rem;
+      color: var(--kamui-text);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-align: center;
+    }
+  }
+
+  .s-product-options-multiple-options-wrapper {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: 0.55rem;
+
+    label {
+      width: auto;
+      min-height: 48px;
+      margin: 0;
+      padding: 0.6rem 0.85rem;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+
+    input {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--kamui-crimson);
+    }
+
+    span {
+      margin: 0;
+      color: var(--kamui-text);
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+  }
+
+  .s-product-options-option-content :is(select, textarea, .s-form-control, input[type='text'], input[type='number']) {
+    width: 100%;
+    min-height: 46px;
+    padding-inline: 1rem;
+    border: 1.5px solid var(--kamui-silver);
+    border-radius: 14px;
+    background-color: var(--kamui-surface);
+    color: var(--kamui-text);
+    font-size: 0.92rem;
+    box-shadow: none;
+
+    &:focus {
+      border-color: var(--kamui-crimson);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
+    }
+
+    /* iPhones zoom into a field with smaller text. */
+    @media (max-width: 639.98px) {
+      font-size: 16px;
+    }
+  }
+
+  .s-product-options-option-content select {
+    padding-inline-end: 2.35rem;
+  }
+
+  .s-product-options-option-content textarea {
+    min-height: 96px;
+    padding-block: 0.7rem;
+  }
+}
+
+html[data-kamui-theme='dark'] .product-form {
+  .s-product-options-grid-mode-span,
+  .s-product-options-multiple-options-wrapper label,
+  .s-product-options-thumbnails-wrapper input[type='radio'] + label {
+    border-color: var(--kamui-border);
+    background: var(--kamui-elevated);
+  }
+
+  input:checked + .s-product-options-grid-mode-span,
+  .s-product-options-multiple-options-wrapper label:has(input:checked),
+  .s-product-options-thumbnails-wrapper input[type='radio']:checked + label {
+    border-color: #e23b49;
+    background: #34232c;
+    box-shadow: 0 0 0 3px rgba(226, 59, 73, 0.24);
+  }
+
+  .s-product-options-option-container + .s-product-options-option-container {
+    border-color: var(--kamui-border);
+  }
+
+  .s-product-options-option-content :is(select, textarea, .s-form-control, input[type='text'], input[type='number']) {
+    border-color: var(--kamui-border);
+    background-color: var(--kamui-surface-2);
+  }
+}
+
+.product-preorder,
+.product-gifting,
+.product-quick-order:not(:empty) {
+  display: block;
+  margin-top: 0.75rem;
+}
+
+/* ---------- quantity and buy buttons ---------- */
+.sticky-product-bar {
+  margin-top: 0.75rem;
+
+  &__price {
+    display: none;
+  }
+
+  &__quantity {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 48px;
+
+    &[hidden],
+    .sticky-product-bar--one-only & {
+      display: none;
+    }
+  }
+
+  &__btn {
+    --salla-fast-checkout-button-border-radius: 9999px;
+    --salla-fast-checkout-button-height: 52px;
+
+    display: block;
+    width: 100%;
+    min-height: 52px;
+    margin-top: 0.65rem;
+  }
+
+  .s-add-product-button-main {
+    gap: 0.6rem;
+  }
+
+  .s-button-btn {
+    min-height: 52px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--kamui-grad-cta);
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 900;
+    box-shadow: var(--kamui-cta-shadow);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.26s ease, filter 0.2s ease;
+
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    &:disabled {
+      background: #64748b;
+      box-shadow: none;
+      opacity: 1;
+      cursor: not-allowed;
+
+      html[data-kamui-theme='dark'] & {
+        background: #3c333e;
+        color: #b8adb7;
+      }
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .s-button-btn:hover:not(:disabled) {
+      filter: brightness(1.07);
+      transform: translateY(-2px);
+      box-shadow: var(--kamui-cta-shadow-hover);
+    }
+  }
+
+  /* "Notify me" is an outline: nothing is bought yet. */
+  .s-product-availability-wrap .s-button-btn {
+    border: 1.5px solid rgba(185, 28, 28, 0.45);
+    background: transparent;
+    color: var(--kamui-accent-text);
+    box-shadow: none;
+  }
+
+  .s-product-availability-subscribed {
+    min-height: 52px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.12);
+    color: #047857;
+
+    html[data-kamui-theme='dark'] & {
+      color: #6ee7b7;
+    }
+  }
+
+  /* Salla's "buy now" asks for a font this store does not load. */
+  .s-add-product-button-mini-checkout,
+  .s-fast-checkout-button {
+    font-family: inherit !important;
+  }
+
+  .s-fast-checkout-button {
+    min-height: 52px;
+    border: 1.5px solid var(--kamui-silver) !important;
+    border-radius: 999px !important;
+    background: var(--kamui-elevated) !important;
+    color: var(--kamui-text) !important;
+    font-size: 0.95rem;
+    font-weight: 900;
+
+    :is(span, div) {
+      color: inherit;
+    }
+
+    svg {
+      fill: currentColor;
+    }
+
+    &:hover {
+      border-color: var(--kamui-crimson) !important;
+    }
+  }
+}
+
+/* ---------- pinned phone bar ----------
+   The section stays in the form, so "buy now" and Apple Pay keep their place; only the price, the
+   stepper and the main button are pinned, over the bar drawn by `::before`, above the bottom menu.
+   Nothing around them may have a transform, or they would follow it. */
+@media (max-width: 640px) {
+  .sticky-product-bar--pinned {
+    --bar-bottom: calc(74px + var(--safe-bottom, 0px));
+    --bar-cta: clamp(112px, 35vw, 160px);
+    --bar-qty: 124px;
+
+    &::before {
+      content: '';
+      position: fixed;
+      inset-inline: 10px;
+      bottom: var(--bar-bottom);
+      z-index: 40;
+      height: 64px;
+      border: 1px solid rgba(185, 28, 28, 0.22);
+      border-radius: 22px;
+      background: var(--kamui-surface);
+      box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.34);
+    }
+
+    .sticky-product-bar__price {
+      position: fixed;
+      inset-inline: 24px calc(20px + var(--bar-cta) + var(--bar-qty) + 6px);
+      bottom: var(--bar-bottom);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      height: 64px;
+      line-height: 1.3;
+    }
+
+    .sticky-product-bar__label {
+      color: var(--kamui-text-muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .total-price {
+      color: var(--kamui-accent-text);
+      font-size: 1.08rem;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .is-long .total-price {
+      font-size: 0.95rem;
+    }
+
+    .sticky-product-bar__quantity {
+      position: fixed;
+      inset-inline: auto calc(20px + var(--bar-cta) + 6px);
+      bottom: calc(var(--bar-bottom) + 10px);
+      z-index: 40;
+      width: 118px;
+      min-height: 0;
+
+      .form-label {
+        display: none;
+      }
+
+      .s-quantity-input,
+      .s-quantity-input-container {
+        width: 100%;
+        height: 44px;
+        padding: 1px;
+        gap: 0;
+      }
+
+      .s-quantity-input-input {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+        padding: 0;
+      }
+    }
+
+    :is(
+        .sticky-product-bar__btn,
+        .sticky-product-bar__btn > div,
+        .s-add-product-button-main,
+        .s-product-availability-wrap
+      )
+      > salla-button {
+      position: fixed;
+      inset-inline: auto 20px;
+      bottom: calc(var(--bar-bottom) + 10px);
+      z-index: 40;
+      width: var(--bar-cta) !important; /* Salla forces 50% */
+
+      .s-button-btn {
+        height: 44px;
+        min-height: 44px;
+        padding-inline: 0.5rem;
+        font-size: 0.86rem;
+      }
+    }
+
+    /* Beside Apple Pay, Salla swaps the label for a cart icon: keep the words. */
+    .s-button-text:has(.s-add-product-button-sr-only) > svg {
+      display: none;
+    }
+
+    .s-add-product-button-sr-only {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip: auto;
+    }
+
+    .sticky-product-bar__btn {
+      flex-direction: column;
+      min-height: 0;
+      margin-top: 0;
+    }
+
+    .s-add-product-button-main,
+    .s-add-product-button-mini-checkout,
+    salla-quick-buy {
+      display: block;
+      width: 100% !important;
+    }
+
+    salla-quick-buy:not(:empty) {
+      margin-top: 0.6rem;
+    }
+  }
+
+  .sticky-product-bar--pinned:is(.sticky-product-bar--one-only, :has(.sticky-product-bar__quantity[hidden])) {
+    --bar-cta: min(52vw, 220px);
+    --bar-qty: 0px;
+  }
+
+  /* Sold out with no "notify me": the bar only says so. */
+  .sticky-product-bar--pinned.sticky-product-bar--sold-out {
+    .sticky-product-bar__btn {
+      display: none;
+    }
+
+    .sticky-product-bar__price {
+      inset-inline: 24px;
+      align-items: center;
+    }
+  }
+
+  .app-inner:has(.sticky-product-bar--pinned) {
+    padding-bottom: calc(148px + var(--flow-safe-bottom, 0px));
+  }
+}
+
+/* A price of four digits needs the stepper's place on the smallest phones: it goes back in the form. */
+@media (max-width: 379.98px) {
+  .sticky-product-bar--pinned:has(> .is-long) {
+    --bar-cta: min(50vw, 160px);
+    --bar-qty: 0px;
+
+    .sticky-product-bar__quantity {
+      position: static;
+      width: auto;
+      margin-bottom: 0.65rem;
+
+      .form-label {
+        display: block;
+      }
+
+      .s-quantity-input {
+        width: 132px;
+      }
+    }
+  }
+}
+
+html[data-kamui-theme='dark'] .sticky-product-bar--pinned::before {
+  border-color: rgba(226, 59, 73, 0.38);
+  box-shadow: 0 12px 34px -10px rgba(0, 0, 0, 0.72);
+}
+
+/* ---------- WhatsApp ---------- */
+.product-whatsapp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 0.85rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid rgba(22, 163, 74, 0.28);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(240, 253, 244, 0.92) 0%, rgba(248, 250, 252, 0.96) 100%);
+
+  html[data-kamui-theme='dark'] & {
+    border-color: rgba(34, 197, 94, 0.34);
+    background: linear-gradient(135deg, rgba(20, 83, 45, 0.34) 0%, var(--kamui-surface) 100%);
+  }
+
+  &__text {
+    flex: 1 1 200px;
+    margin: 0;
+    color: var(--kamui-text);
+    font-size: 0.83rem;
+    font-weight: 800;
+    line-height: 1.6;
+  }
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 44px;
+    padding: 0.42rem 0.95rem;
+    border-radius: 999px;
+    background: #15803d;
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 8px 18px -10px rgba(21, 128, 61, 0.55);
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background: #166534;
+      color: #ffffff;
+    }
+
+    svg {
+      width: 17px;
+      height: 17px;
+      fill: currentColor;
+    }
+  }
+}
+
+/* ---------- description, tags, notes before buying ---------- */
+.product__description,
+.kamui-instructions {
+  margin-top: 0.75rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--kamui-border);
+  border-radius: 18px;
+  background: var(--kamui-surface-2);
+  color: var(--kamui-text);
+  font-size: 0.92rem;
+  line-height: 1.85;
+
+  a {
+    color: var(--kamui-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  ul,
+  ol {
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+  }
+
+  ol {
+    list-style: decimal;
+  }
+}
+
+.product__description {
+  overflow-wrap: anywhere;
+}
+
+.product__read-more {
+  display: inline-block;
+  min-height: 32px;
+  margin-top: 0.4rem;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &.is-expanded {
+    display: none;
+  }
+}
+
+.kamui-instructions {
+  font-size: 0.84rem;
+  line-height: 1.7;
+
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 0.98rem;
+    font-weight: 900;
+  }
+
+  ul {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0;
+    color: var(--kamui-text-muted);
+  }
+
+  strong {
+    color: var(--kamui-text);
+  }
+}
+
+.product-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0.65rem 0 0;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 0.2rem 0.85rem;
+    border: 1px solid var(--kamui-silver-light);
+    border-radius: 999px;
+    background: var(--kamui-surface);
+    color: var(--kamui-text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    transition: border-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      border-color: rgba(185, 28, 28, 0.45);
+      color: var(--kamui-accent-text);
+    }
+
+    html[data-kamui-theme='dark'] & {
+      border-color: var(--kamui-border);
+      background: var(--kamui-elevated);
+    }
+  }
+}
+
+/* ---------- reviews ---------- */
+.product-reviews {
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+
+  &__card {
+    padding: clamp(0.95rem, 1.75vw, 1.35rem);
+  }
+
+  &__title {
+    margin: 0 0 0.9rem;
+    color: var(--kamui-text);
+    font-size: 1.08rem;
+    font-weight: 900;
+  }
+
+  /* Nothing to show yet (the component loads when it comes near the screen, or comments are off). */
+  &:not(:has(.s-comments-container > :not(:empty))) {
+    margin-top: 0;
+
+    .product-reviews__card {
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+    }
+
+    .product-reviews__title {
+      display: none;
+    }
+  }
+}
+
+.product-related {
+  margin-block: clamp(1.75rem, 3.5vw, 3rem);
+
+  &:not(:has(.s-product-card-entry)) {
+    margin-block: 0;
+  }
+
+  .s-products-carousel__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    color: var(--kamui-text);
+    font-size: clamp(1.15rem, 2vw, 1.5rem);
+    font-weight: 900;
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 5px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--kamui-crimson-bright) 0%, var(--kamui-charcoal) 100%);
+    }
+  }
+}
+
+/* ---------- phones: header trail on one line that scrolls ---------- */
+@media (max-width: 767.98px) {
+  .product-page .breadcrumbs {
+    display: block;
+    margin-bottom: 0.6rem;
+    padding-block: 0.6rem;
+
+    .s-breadcrumb-wrapper {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-inline-end: 26px;
+      white-space: nowrap;
+      scrollbar-width: none;
+      mask-image: linear-gradient(to left, #000 calc(100% - 30px), transparent 100%);
+
+      &:where([dir='ltr'] *) {
+        mask-image: linear-gradient(to right, #000 calc(100% - 30px), transparent 100%);
+      }
+    }
+
+    .s-breadcrumb-wrapper > li {
+      flex: none;
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useKamuiTheme } from '../../../hooks/useKamuiTheme';
 import { useMagnetic, useMotionIntensity } from '../../../hooks/useMotionSystem';
 import { readBool, readChoice, readText, readUrl } from '../../../lib/theme/settingsValue';
-import { KAMUI_BANNERS } from './kamuiAssets';
+import { KAMUI_HERO_ART, KAMUI_LINKS } from './kamuiAssets';
 import { readImageSet, readPosition, readRadius, readRatio, resolveThemedImage } from './kamuiBlockOptions';
 import { KamuiThemedImage } from './KamuiThemedImage';
 
@@ -22,20 +22,16 @@ const CONTENT_POSITIONS = ['start', 'center', 'end'] as const;
 const TEXT_MODES = ['auto', 'dark', 'light'] as const;
 
 /**
- * Kamui Store full-width panoramic main hero banner (home block `kamui-hero-banner`).
+ * Main banner (home block `kamui-hero-banner`): one picture that is a single link.
  *
- * The artwork is shown exactly as uploaded: no scrim, gradient, mask or colour
- * filter sits over it in either colour scheme. Four image variants (desktop /
- * mobile × light / dark) fall back to one another, then to the built-in Kamui
- * artwork. Keeps the scroll parallax, hover zoom and the magnetic
- * charcoal-to-crimson "تصفح الحسابات" CTA.
+ * The built-in artwork already carries its own copy, so nothing is layered over it.
+ * A merchant who uploads a picture without copy can switch on the theme's own text
+ * (`show_content`). Desktop / mobile × light / dark uploads fall back to one another,
+ * then to the built-in artwork.
  */
 export function KamuiHeroBanner({ data }: KamuiHeroBannerProps) {
   const { t, locale } = useTranslation();
   const { isDark } = useKamuiTheme();
-  const intensity = useMotionIntensity();
-  const magneticRef = useMagnetic(intensity, 0.24) as RefObject<HTMLDivElement>;
-  const isEn = locale === 'en';
   const text = (id: string, fallback: string) => readText(data?.[id], fallback, locale);
 
   const images = readImageSet(data, {
@@ -44,26 +40,11 @@ export function KamuiHeroBanner({ data }: KamuiHeroBannerProps) {
     mobileLight: 'mobile_image',
     mobileDark: 'mobile_image_dark',
   });
-  const { desktop, mobile, usesDarkArt } = resolveThemedImage(images, isDark, KAMUI_BANNERS.hero);
+  const { desktop, mobile, usesDarkArt } = resolveThemedImage(images, isDark, KAMUI_HERO_ART);
 
-  const kickerText = text('badge', isEn ? 'KAMUI STORE • BOUNTY RUSH' : 'كاموي ستور • باونتي راش');
-  const headingLine1 = text('title', isEn ? 'Bounty Rush Accounts' : 'حسابات باونتي راش');
-  const headingLine2 = text('title_accent', isEn ? 'On a Legendary Level' : 'بمستوى أسطوري');
-  const subtitleText = text(
-    'subtitle',
-    isEn
-      ? 'Rainbow Diamonds, Extreme Characters & Custom Accounts for Android & iOS'
-      : 'حسابات جواهر وإكستريم وحسابات مخصصة للأندرويد والآيفون'
-  );
-  const ctaLabel = text('cta_label', t('kamui.hero.cta', isEn ? 'Explore Accounts' : 'تصفح الحسابات'));
-  const url = readUrl(data?.cta_url, '/products');
-  const altText = text(
-    'image_alt',
-    t('kamui.hero.title', isEn ? 'Kamui Store — Legendary OPBR Accounts' : 'كاموي ستور — حسابات باونتي راش بمستوى أسطوري')
-  );
-
-  const showContent = readBool(data?.show_content, true);
-  const showCta = readBool(data?.show_cta, true);
+  const url = readUrl(data?.cta_url, KAMUI_LINKS.offers);
+  const alt = text('image_alt', t('kamui.hero.alt', 'Kamui Store'));
+  const showContent = readBool(data?.show_content, false);
   const enableAnimation = readBool(data?.enable_animation, true);
   const priority = data?.priority === true || readBool(data?.eager_load, true);
   const contentPosition = readChoice(data?.content_position, CONTENT_POSITIONS, 'start');
@@ -76,13 +57,12 @@ export function KamuiHeroBanner({ data }: KamuiHeroBannerProps) {
   const mobilePosition = readPosition(data?.mobile_image_position);
   const radius = readRadius(data?.radius);
 
-  const heroStyle: Record<string, string> = {};
-  if (ratio) heroStyle['--kamui-hero-ratio'] = ratio;
-  if (mobileRatio) heroStyle['--kamui-hero-mobile-ratio'] = mobileRatio;
-  if (radius) heroStyle.borderRadius = radius;
-  const artStyle: Record<string, string> = {};
-  if (position) artStyle['--kamui-hero-position'] = position;
-  if (mobilePosition) artStyle['--kamui-hero-mobile-position'] = mobilePosition;
+  const style: Record<string, string> = {};
+  if (ratio) style['--kamui-hero-ratio'] = ratio;
+  if (mobileRatio) style['--kamui-hero-ratio-m'] = mobileRatio;
+  if (position) style['--kamui-hero-position'] = position;
+  if (mobilePosition) style['--kamui-hero-position-m'] = mobilePosition;
+  if (radius) style.borderRadius = radius;
 
   const heroClass = [
     'kamui-hero',
@@ -94,70 +74,76 @@ export function KamuiHeroBanner({ data }: KamuiHeroBannerProps) {
     .join(' ');
 
   return (
-    <section className="kamui-container kamui-hero-wrap" aria-label={altText}>
-      <div
-        className={heroClass}
-        data-reveal="hero"
-        data-ratio={ratio ? '' : undefined}
-        data-mobile-ratio={mobileRatio ? '' : undefined}
-        style={heroStyle as CSSProperties}
-      >
-        <div className="kamui-hero__parallax" data-parallax={enableAnimation ? '-18' : undefined}>
+    <section className="kamui-container kamui-hero-wrap" aria-label={alt}>
+      <div className={heroClass} data-reveal="hero" style={style as CSSProperties}>
+        <Link to={url} className="kamui-hero__link" aria-label={alt}>
           <KamuiThemedImage
             desktop={desktop}
             mobile={mobile}
-            alt={altText}
+            alt={alt}
             className="kamui-hero__art"
-            width={1920}
-            height={800}
+            width={2160}
+            height={720}
             priority={priority}
-            style={artStyle as CSSProperties}
-            imgProps={{
-              'data-position': position ? '' : undefined,
-              'data-mobile-position': mobilePosition ? '' : undefined,
-            }}
           />
-        </div>
-
-        {showContent && (
-          <div className="kamui-hero__content">
-            {kickerText && (
-              <span className="kamui-hero__kicker">
-                <span className="kamui-hero__kicker-dot" aria-hidden="true" />
-                {kickerText}
-              </span>
-            )}
-            {(headingLine1 || headingLine2) && (
-              <h2 className="kamui-hero__title">
-                {headingLine1 && <span>{headingLine1}</span>}
-                {headingLine2 && <span className="kamui-hero__title-accent">{headingLine2}</span>}
-              </h2>
-            )}
-            {subtitleText && <p className="kamui-hero__subtitle">{subtitleText}</p>}
-
-            {showCta && ctaLabel && (
-              <div ref={magneticRef} className="kamui-hero__cta-anchor kamui-magnetic">
-                <Link to={url} className="kamui-hero__cta">
-                  <span>{ctaLabel}</span>
-                  <svg
-                    className="kamui-hero__cta-icon"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M19 12H5" />
-                    <path d="M12 19l-7-7 7-7" />
-                  </svg>
-                </Link>
-              </div>
-            )}
-          </div>
-        )}
+        </Link>
+        {showContent && <HeroContent data={data} url={url} text={text} />}
       </div>
     </section>
+  );
+}
+
+/** Optional copy and button over a merchant's own picture. */
+function HeroContent({
+  data,
+  url,
+  text,
+}: {
+  data: KamuiHeroBannerProps['data'];
+  url: string;
+  text: (id: string, fallback: string) => string;
+}) {
+  const { t } = useTranslation();
+  const magneticRef = useMagnetic(useMotionIntensity(), 0.24) as RefObject<HTMLDivElement>;
+  const kicker = text('badge', t('kamui.hero.badge', 'KAMUI STORE'));
+  const title = text('title', t('kamui.hero.title', 'Bounty Rush Accounts'));
+  const accent = text('title_accent', '');
+  const subtitle = text('subtitle', t('kamui.hero.subtitle', ''));
+  const ctaLabel = text('cta_label', t('kamui.hero.cta', 'Explore Accounts'));
+
+  return (
+    <div className="kamui-hero__content">
+      {kicker && (
+        <span className="kamui-hero__kicker">
+          <span className="kamui-hero__kicker-dot" aria-hidden="true" />
+          {kicker}
+        </span>
+      )}
+      <h2 className="kamui-hero__title">
+        <span>{title}</span>
+        {accent && <span className="kamui-hero__title-accent">{accent}</span>}
+      </h2>
+      {subtitle && <p className="kamui-hero__subtitle">{subtitle}</p>}
+      {readBool(data?.show_cta, true) && ctaLabel && (
+        <div ref={magneticRef} className="kamui-hero__cta-anchor kamui-magnetic">
+          <Link to={url} className="kamui-hero__cta">
+            <span>{ctaLabel}</span>
+            <svg
+              className="kamui-hero__cta-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5" />
+              <path d="M12 19l-7-7 7-7" />
+            </svg>
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }

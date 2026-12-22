@@ -214,7 +214,10 @@ describe('AddToCartForm sticky bar when sold out', () => {
 
   it('marks the bar sold out, so phones show only the out-of-stock label', () => {
     const { container } = render(
-      <AddToCartForm product={makeProduct({ is_out_of_stock: true, status: 'out' })} />
+      <AddToCartForm
+        product={makeProduct({ is_out_of_stock: true, status: 'out' })}
+        stickyAddToCart
+      />
     );
     expect(bar(container).classList.contains('sticky-product-bar--sold-out')).toBe(true);
     expect(container.querySelector('.out-of-stock:not(.hidden)')).toBeTruthy();

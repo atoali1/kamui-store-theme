@@ -2,6 +2,12 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { AddProductToast } from '../../../app/components/cart/AddProductToast';
+import { flyToCart } from '../../../app/lib/motion/flyToCart';
+
+vi.mock('../../../app/lib/motion/flyToCart', () => ({
+  flyToCart: vi.fn(),
+  rememberPressedCard: vi.fn(),
+}));
 
 // Translations a test sets; other keys fall back. `vi.hoisted` shares them with
 // the hoisted `vi.mock` factory; `beforeEach` empties them.
@@ -94,6 +100,7 @@ describe('AddProductToast', () => {
 
   beforeEach(() => {
     for (const key of Object.keys(translations)) delete translations[key];
+    vi.mocked(flyToCart).mockClear();
     listeners = new Map();
     details = vi.fn().mockResolvedValue({ data: { cart: { items: CART_ITEMS } } });
     (window as unknown as { salla: unknown }).salla = {
@@ -211,7 +218,7 @@ describe('AddProductToast', () => {
 
     act(() => screen.getByText('Show more').click());
 
-    expect(container.querySelector('.s-add-product-toast--visible')).toBeNull();
+    expect(container.querySelector('.s-add-product-toast')).toBeNull();
   });
 
   it('stays hidden when the cart has no line for the added product', async () => {
@@ -221,6 +228,18 @@ describe('AddProductToast', () => {
 
     await waitFor(() => expect(details).toHaveBeenCalledTimes(1));
     expect(container.querySelector('.s-add-product-toast')).toBeNull();
+  });
+
+  it('sends the picture to the cart once per added product, when Salla has confirmed it', async () => {
+    render(<AddProductToast />);
+    expect(flyToCart).not.toHaveBeenCalled();
+
+    emitAdd(addResponse(ALL_LINES), ADDED.product_id);
+
+    expect(flyToCart).toHaveBeenCalledOnce();
+    expect(flyToCart).toHaveBeenCalledWith(String(ADDED.product_id));
+    await waitFor(() => expect(screen.getAllByText('Added product').length).toBeGreaterThan(0));
+    expect(flyToCart).toHaveBeenCalledOnce();
   });
 
   it('keeps a single listener and removes it on unmount', () => {

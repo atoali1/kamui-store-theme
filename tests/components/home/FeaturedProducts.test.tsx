@@ -58,8 +58,6 @@ vi.mock('@salla.sa/twilight-components-react', async () => {
     '@salla.sa/twilight-components-react'
   );
   return {
-    ProductsListSkeleton: () => <div data-testid="list-skeleton" />,
-    ProductCardSkeleton: () => <div data-testid="card-skeleton" />,
     SallaProductsList: (props: {
       loader: () => unknown;
       children: (items: unknown[]) => unknown;
@@ -132,7 +130,7 @@ describe('FeaturedProducts', () => {
       />
     );
     expect(getAllByText('Old A').length).toBeGreaterThan(0);
-    expect(container.querySelector('h2.s-block__title')?.textContent).toBe('Legacy heading');
+    expect(container.querySelector('h2.kamui-rail__title')?.textContent).toBe('Legacy heading');
     expect(listMock).toHaveBeenCalledWith(
       expect.objectContaining({ source: 'selected', sourceValue: [1, 2] })
     );
@@ -151,7 +149,7 @@ describe('FeaturedProducts', () => {
     expect(
       getAllByTestId('product-card').some((el) => el.getAttribute('data-layout') === 'special')
     ).toBe(true);
-    expect(container.querySelector('h2.s-block__title')?.textContent).toBe('Old deal');
+    expect(container.querySelector('h2.kamui-rail__title')?.textContent).toBe('Old deal');
   });
 
   it('keeps the legacy main_product title even without a product', () => {
@@ -160,7 +158,7 @@ describe('FeaturedProducts', () => {
         data={{ title: 'Fallback', main_product: { title: 'Only title' }, items: [tab()] }}
       />
     );
-    expect(container.querySelector('h2.s-block__title')?.textContent).toBe('Only title');
+    expect(container.querySelector('h2.kamui-rail__title')?.textContent).toBe('Only title');
   });
 
   it('skips a tab whose source needs a value that is missing', () => {
@@ -259,7 +257,7 @@ describe('FeaturedProducts', () => {
       (el) => el.getAttribute('data-layout') === 'special'
     );
     expect(special?.textContent).toBe('Hero');
-    expect(container.querySelector('h2.s-block__title')?.textContent).toBe('Deal');
+    expect(container.querySelector('h2.kamui-rail__title')?.textContent).toBe('Deal');
   });
 
   it('fetches an unhydrated special product by id for products_with_special_product', () => {
@@ -289,7 +287,7 @@ describe('single-layout blocks', () => {
       (el) => el.getAttribute('data-layout') === 'special'
     );
     expect(special?.textContent).toBe('Hero');
-    expect(container.querySelector('h2.s-block__title')?.textContent).toBe('Deal');
+    expect(container.querySelector('h2.kamui-rail__title')?.textContent).toBe('Deal');
   });
 
   it('FeaturedProductsWithSpecialProduct loads the active tab special product without a show_method', () => {
@@ -316,10 +314,10 @@ describe('single-layout blocks', () => {
     );
     const header = container.querySelector('.featured-products__header');
     expect(header?.querySelector('h2')?.textContent).toBe('Deal');
-    expect(header?.querySelector('.tabs.tabs--inline')).toBeTruthy();
+    expect(header?.querySelector('.tabs')).toBeTruthy();
   });
 
-  it('FeaturedProductsWithSpecialProduct shows every section side by side, three list cards each', () => {
+  it('FeaturedProductsWithSpecialProduct shows every section, three list cards each', () => {
     listMock.mockClear();
     const { container } = render(
       <FeaturedProductsWithSpecialProduct
@@ -355,10 +353,10 @@ describe('single-layout blocks', () => {
     expect(column?.querySelector('[data-layout="horizontal"]')?.textContent).toBe('Full P2');
   });
 
-  it('the tabs-only block loads ten products per tab', () => {
+  it('the tabs-only block loads two rows of four products per tab', () => {
     listMock.mockClear();
     render(<FeaturedProducts data={{ items: [tab()] }} />);
-    expect(listMock).toHaveBeenCalledWith(expect.objectContaining({ perPage: 10 }));
+    expect(listMock).toHaveBeenCalledWith(expect.objectContaining({ perPage: 8 }));
   });
 
   it('the tabs-only block ignores main_product without a special-offer show_method', () => {
@@ -370,31 +368,16 @@ describe('single-layout blocks', () => {
     expect(
       getAllByTestId('product-card').some((el) => el.getAttribute('data-layout') === 'special')
     ).toBe(false);
-    expect(container.querySelector('h2.s-block__title')).toBeNull();
+    // Its single tab has no tab bar, so the tab's name is the title.
+    expect(container.querySelector('h2.kamui-rail__title')?.textContent).toBe('Tab');
   });
 });
 
-describe('featuredProductsConfig.className', () => {
-  const cls = featuredProductsConfig.className;
-
-  it('marks the default / without-special variant as an initialized tab block in the container', () => {
-    const out = cls({ view_style: 'products_without_special_product' });
-    expect(out).toContain('s-block--featured-products');
-    expect(out).toContain('s-block-tabs');
-    expect(out).toContain('tabs-initialized');
-    expect(out).toContain('container');
-  });
-
-  it('adds the full-bg tabbed classes for style 2', () => {
-    const out = cls({ view_style: 'style2', is_slider: true });
-    expect(out).toContain('s-block--tabs-produtcs');
-    expect(out).toContain('as-slider');
-  });
-
-  it('adds two-cols only for a multi-section grid (style 3)', () => {
-    expect(cls({ view_style: 'style3', items: [{}, {}] })).toContain('two-cols');
-    expect(cls({ view_style: 'style3', items: [{}] })).not.toContain('two-cols');
-  });
+it('featuredProductsConfig marks the block as an initialized tab block in the container', () => {
+  const classes = featuredProductsConfig.className.split(' ');
+  expect(classes).toEqual(
+    expect.arrayContaining(['s-block--featured-products', 'tabs-initialized', 'container'])
+  );
 });
 
 describe('loading with the real SallaProductsList', () => {
@@ -508,7 +491,7 @@ describe('loading with the real SallaProductsList', () => {
     ],
   ])('server-renders %s with card skeletons, never a web component', (_label, ui) => {
     const html = renderToString(ui());
-    expect(html).toContain('card-skeleton');
+    expect(html).toContain('kamui-rail__skeleton');
     expect(html).not.toContain('<salla-');
   });
 
@@ -533,10 +516,10 @@ describe('loading with the real SallaProductsList', () => {
 
       const shown = names(await findAllByTestId('product-card'));
       expect(listMock).toHaveBeenCalledWith(expect.objectContaining({ source: 'latest', perPage: 32 }));
-      expect(shown).toHaveLength(10);
-      expect(new Set(shown).size).toBe(10);
+      expect(shown).toHaveLength(8);
+      expect(new Set(shown).size).toBe(8);
       expect(shown.every((name) => pool.some((p) => p.name === name))).toBe(true);
-      expect(shown).not.toEqual(names(pool.slice(0, 10) as never));
+      expect(shown).not.toEqual(names(pool.slice(0, 8) as never));
 
       for (let pass = 0; pass < 3; pass++) await scrollPast();
       expect(listMock).toHaveBeenCalledTimes(1);

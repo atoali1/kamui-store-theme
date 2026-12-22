@@ -75,26 +75,14 @@ export interface TestimonialsCarouselProps {
  * Customer reviews as whole cards in the shared {@link ScrollCarousel}: three in
  * the container on desktop, with the arrows beside the title and none at all when
  * every review fits. Used by the `custom-testimonials` home block
- * ({@link CustomTestimonials}). Styling: `04-components/home-blocks.scss`
- * (`.s-testimonials` / `.testimonial-card`).
+ * ({@link CustomTestimonials}).
  */
 export function TestimonialsCarousel({ items, title, description }: TestimonialsCarouselProps) {
-  const { t } = useTranslation();
-
   if (!items.length) return null;
 
   return (
     <div className="s-testimonials container">
-      <ScrollCarousel
-        heading={
-          <>
-            <h2 className="s-testimonials__title">{title}</h2>
-            {description && <p className="s-testimonials__desc">{description}</p>}
-          </>
-        }
-        prevLabel={t('blocks.home.reviews_prev', 'Previous')}
-        nextLabel={t('blocks.home.reviews_next', 'Next')}
-      >
+      <ScrollCarousel title={title} description={description}>
         {items.map((item, index) => (
           // A static settings list whose items have no id: see
           // .react-doctor/false-positives.md.

@@ -18,3 +18,20 @@ export function withImageFallback<T extends Pick<Product, 'image'> & { thumbnail
     isPlaceholder: !product.thumbnail,
   };
 }
+
+/** `square` also covers portrait pictures: anything too tall for the card's wide frame. */
+export type ImageShape = 'wide' | 'square';
+
+const shapeOf = (width: number, height: number): ImageShape | undefined =>
+  width > 0 && height > 0 ? (width / height < 1.35 ? 'square' : 'wide') : undefined;
+
+/** The shape of a loaded picture. */
+export function imageShape(img: Pick<HTMLImageElement, 'naturalWidth' | 'naturalHeight'>) {
+  return shapeOf(img.naturalWidth, img.naturalHeight);
+}
+
+/** The shape written in a Salla image URL (`…-500x230.6-….jpg`), when it has one. */
+export function urlImageShape(url: string) {
+  const size = /-(\d{2,4})(?:\.\d+)?x(\d{2,4})(?:\.\d+)?-/.exec(url);
+  return size ? shapeOf(Number(size[1]), Number(size[2])) : undefined;
+}

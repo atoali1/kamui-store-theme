@@ -1,0 +1,349 @@
+/* Product carousels of the homepage. The card itself: cards.scss. */
+
+.kamui-rail {
+  padding-block: clamp(0.35rem, 1vw, 0.8rem);
+  --kr-n: 3;
+}
+
+.kamui-rail__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.15rem;
+}
+
+.kamui-rail__title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.kamui-rail__accent-bar {
+  flex: none;
+  width: 5px;
+  height: 26px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--kamui-crimson-bright) 0%, #111827 100%);
+}
+
+.kamui-rail__title {
+  margin: 0;
+  font-size: clamp(1.28rem, 2.1vw, 1.65rem);
+  font-weight: 900;
+  line-height: 1.3;
+  color: var(--kamui-charcoal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kamui-rail__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.kamui-rail__all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0.38rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(185, 28, 28, 0.08);
+  border: 1px solid rgba(185, 28, 28, 0.22);
+  color: var(--kamui-crimson);
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.kamui-rail__all-link:focus-visible {
+  outline: 3px solid var(--kamui-crimson);
+  outline-offset: 2px;
+}
+
+.kamui-rail__nav-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(203, 213, 225, 0.95);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--kamui-text);
+  box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+}
+
+.kamui-rail__nav-btn svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+[dir='ltr'] .kamui-rail__nav-btn svg {
+  transform: rotate(180deg);
+}
+
+.kamui-rail__nav-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+.kamui-rail__nav-btn:focus-visible {
+  outline: 3px solid var(--kamui-crimson);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kamui-rail__all-link:hover {
+    background: var(--kamui-crimson);
+    border-color: var(--kamui-crimson);
+    color: #ffffff;
+    transform: translateY(-1px);
+  }
+
+  .kamui-rail__nav-btn:hover:not(:disabled) {
+    background: var(--kamui-crimson);
+    border-color: var(--kamui-crimson);
+    color: #ffffff;
+  }
+}
+
+/* ---------- track ---------- */
+.kamui-rail__track {
+  display: flex;
+  align-items: stretch;
+  gap: var(--kamui-gap);
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-block: 0.35rem 0.85rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+.kamui-rail__track::-webkit-scrollbar {
+  display: none;
+}
+
+.kamui-rail__track:focus-visible {
+  outline: 2.5px solid var(--kamui-crimson);
+  outline-offset: 4px;
+  border-radius: 18px;
+}
+
+.kamui-rail__slide {
+  flex: 0 0 calc((100% - (var(--kr-n) - 1) * var(--kamui-gap)) / var(--kr-n));
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  scroll-snap-align: start;
+}
+
+.kamui-rail__slide img {
+  -webkit-user-drag: none;
+}
+
+/* ---------- skeleton (reserves the rail height until products arrive) ---------- */
+.kamui-rail__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  overflow: hidden;
+  padding-bottom: 0.9rem;
+  border-radius: var(--kamui-radius-lg);
+  background: var(--kamui-surface);
+  border: 1px solid var(--kamui-border);
+  box-shadow: var(--kamui-shadow-soft);
+}
+
+.kamui-rail__skeleton > span {
+  display: block;
+  margin-inline: 1rem;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #eef0f4 0%, #f7f8fa 50%, #eef0f4 100%);
+  background-size: 200% 100%;
+  animation: kamui-rail-shimmer 1.3s ease-in-out infinite;
+}
+
+.kamui-rail__sk-img {
+  aspect-ratio: 500 / 292;
+  margin-inline: 0 !important;
+  border-radius: 0 !important;
+}
+
+.kamui-rail__sk-line {
+  height: 0.95rem;
+  width: 85%;
+}
+
+.kamui-rail__sk-line--short {
+  width: 50%;
+}
+
+.kamui-rail__sk-btn {
+  height: 44px;
+  margin-top: 1.4rem;
+  border-radius: 999px !important;
+}
+
+@keyframes kamui-rail-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+/* ---------- widths: 3 cards on desktop, 2 and a peek below ---------- */
+@media (max-width: 1023.98px) {
+  .kamui-rail {
+    --kr-n: 2.35;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .kamui-rail {
+    --kr-n: 2.18;
+    padding-block: 0.1rem 0;
+  }
+
+  .kamui-rail__head {
+    margin-bottom: 0.72rem;
+    gap: 0.5rem;
+  }
+
+  .kamui-rail__title-wrap {
+    gap: 0.45rem;
+  }
+
+  .kamui-rail__accent-bar {
+    width: 4px;
+    height: 20px;
+  }
+
+  .kamui-rail__title {
+    font-size: 1.04rem;
+    line-height: 1.25;
+  }
+
+  .kamui-rail__controls {
+    gap: 0.32rem;
+  }
+
+  .kamui-rail__all-link {
+    min-height: 34px;
+    padding: 0.25rem 0.68rem;
+    font-size: 0.74rem;
+  }
+
+  .kamui-rail__nav-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .kamui-rail__nav-btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .kamui-rail__track {
+    gap: 10px;
+    padding-block: 0.2rem 1.1rem;
+    margin-bottom: -0.9rem;
+  }
+
+  .kamui-rail__slide {
+    flex-basis: calc((100% - (var(--kr-n) - 1) * 10px) / var(--kr-n));
+  }
+}
+
+@media (max-width: 359.98px) {
+  .kamui-rail {
+    --kr-n: 2.08;
+  }
+
+  .kamui-rail__title {
+    font-size: 0.93rem;
+  }
+
+  .kamui-rail__track {
+    gap: 8px;
+  }
+
+  .kamui-rail__slide {
+    flex-basis: calc((100% - (var(--kr-n) - 1) * 8px) / var(--kr-n));
+  }
+
+  .kamui-rail__all-link {
+    padding-inline: 0.55rem;
+  }
+
+  .kamui-rail__nav-btn {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* ---------- dark mode ---------- */
+html[data-kamui-theme='dark'] .kamui-rail__accent-bar {
+  background: linear-gradient(180deg, var(--kamui-dark-crimson) 0%, var(--kamui-dark-burgundy) 100%);
+}
+
+html[data-kamui-theme='dark'] .kamui-rail__all-link {
+  background: rgba(226, 59, 73, 0.14);
+  border-color: rgba(226, 59, 73, 0.36);
+  color: var(--kamui-accent-text);
+}
+
+html[data-kamui-theme='dark'] .kamui-rail__nav-btn {
+  background: var(--kamui-dark-elevated);
+  border-color: var(--kamui-dark-border);
+  color: var(--kamui-dark-text);
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-kamui-theme='dark'] .kamui-rail__all-link:hover,
+  html[data-kamui-theme='dark'] .kamui-rail__nav-btn:hover:not(:disabled) {
+    background: var(--kamui-dark-crimson);
+    border-color: var(--kamui-dark-crimson);
+    color: #ffffff;
+  }
+}
+
+html[data-kamui-theme='dark'] .kamui-rail__skeleton > span {
+  background-image: linear-gradient(90deg, var(--kamui-dark-elevated) 0%, #362f3a 50%, var(--kamui-dark-elevated) 100%);
+}
+
+/* Touch targets of at least 44px. */
+@media (pointer: coarse) {
+  .kamui-rail__nav-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .kamui-rail__all-link {
+    min-height: 44px;
+  }
+}

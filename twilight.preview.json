@@ -3,20 +3,16 @@
   "settings": {
     "default_color_scheme": "system",
     "motion_intensity": "immersive",
-    "product_card_layout": "horizontal",
+    "product_card_layout": "vertical",
     "product_card_img_ratio": "auto",
-    "header_layout": "lite",
-    "enable_more_menu": true,
     "header_show_store_info": false,
     "header_store_info_home_only": true,
     "header_is_sticky": true,
-    "topnav_is_dark": true,
-    "important_links": true,
     "announcement_enabled": true,
     "announcement_text": "لمزيد من طرق الدفع، تواصل معنا عبر واتساب",
     "announcement_url": "https://wa.me/966560569948",
     "squar_photo_bg_image_size": "contain",
-    "vertical_fixed_products": false,
+    "vertical_fixed_products": true,
     "is_more_button_enabled": false,
     "footer_is_dark": true,
     "product_show_breadcrumbs": true,
@@ -34,18 +30,7 @@
       "id": "b-c7e5492ec17a",
       "path": "kamui-hero-banner",
       "fields": {
-        "key": "kamui-hero-banner-0001-4000-8000-000000000001",
-        "enable_animation": true,
-        "show_content": true,
-        "cta_label": "",
-        "image": "https://i.imgur.com/0T9HmNK.png",
-        "image_dark": "https://i.imgur.com/0T9HmNK.png",
-        "mobile_image": "https://i.imgur.com/Za92XIK.png",
-        "mobile_image_dark": "https://i.imgur.com/Za92XIK.png",
-        "badge": "",
-        "title": "متجر كاموي",
-        "title_accent": "متجرك الأول لعالم باونتي راش",
-        "subtitle": ""
+        "key": "kamui-hero-banner-0001-4000-8000-000000000001"
       }
     },
     {
@@ -53,8 +38,7 @@
       "path": "kamui-section-stage",
       "fields": {
         "key": "5d0f3a8e-7c21-4b9e-a6d4-2f8c1e9b0a74",
-        "preset": "gems",
-        "enable_animation": true
+        "preset": "gems"
       }
     },
     {
@@ -62,9 +46,7 @@
       "path": "kamui-product-rail",
       "fields": {
         "key": "8e2b6c14-3f5a-4d97-b0c8-71a9e4d2f615",
-        "source": "latest",
-        "limit": 8,
-        "view_all_url": "/products"
+        "source": "latest"
       }
     },
     {
@@ -80,8 +62,7 @@
       "path": "kamui-section-stage",
       "fields": {
         "key": "5d0f3a8e-7c21-4b9e-a6d4-2f8c1e9b0a74",
-        "preset": "ex-tiers",
-        "enable_animation": true
+        "preset": "ex-tiers"
       }
     },
     {
@@ -90,12 +71,7 @@
       "fields": {
         "key": "8e2b6c14-3f5a-4d97-b0c8-71a9e4d2f615",
         "source": "selected",
-        "title": {
-          "ar": "حسابات مميزة",
-          "en": "Featured Accounts"
-        },
-        "limit": 8,
-        "view_all_url": "/products?exTier=11-20"
+        "view_all_url": "/جميع-حسابات-الاكستريم/c150951925"
       }
     },
     {
@@ -103,8 +79,7 @@
       "path": "kamui-section-stage",
       "fields": {
         "key": "5d0f3a8e-7c21-4b9e-a6d4-2f8c1e9b0a74",
-        "preset": "gems-ex",
-        "enable_animation": true
+        "preset": "gems-ex"
       }
     },
     {
@@ -112,13 +87,7 @@
       "path": "kamui-product-rail",
       "fields": {
         "key": "8e2b6c14-3f5a-4d97-b0c8-71a9e4d2f615",
-        "source": "offers",
-        "title": {
-          "ar": "العروض والخصومات",
-          "en": "Special Offers"
-        },
-        "limit": 8,
-        "view_all_url": "/products?offers=1"
+        "source": "offers"
       }
     }
   ]

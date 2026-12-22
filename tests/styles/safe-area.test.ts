@@ -71,14 +71,14 @@ describe("the Salla app's insets on the page", () => {
     expect(Number(decl(strip, 'z-index'))).toBeGreaterThan(40);
   });
 
-  it('starts the full-screen sheets below the status bar', async () => {
+  it('keeps the tall sheets below the status bar', async () => {
     const root = await compile('04-components/mobile-account-sheet.scss');
     for (const sheet of ['.bottom-sheet.account-sheet', '.bottom-sheet.important-links-sheet']) {
-      const padded: string[] = [];
+      const heights: string[] = [];
       root.walkRules((rule) => {
-        if (rule.selectors.includes(sheet)) padded.push(decl(rule, 'padding-top') ?? '');
+        if (rule.selectors.includes(sheet)) heights.push(decl(rule, 'max-height') ?? '');
       });
-      expect(padded).toContain('var(--safe-top)');
+      expect(heights.join()).toContain('var(--safe-top)');
     }
   });
 });

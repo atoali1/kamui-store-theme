@@ -82,7 +82,7 @@ describe('CustomTestimonials', () => {
     expect(getByLabelText('Previous')).toBeTruthy();
     expect(getByLabelText('Next')).toBeTruthy();
     expect(
-      container.querySelector('.scroll-carousel__head')?.contains(getByText('Customer reviews'))
+      container.querySelector('.kamui-block-head')?.contains(getByText('Customer reviews'))
     ).toBe(true);
   });
 

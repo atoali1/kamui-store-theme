@@ -1,17 +1,25 @@
-import { Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { SallaUserMenu } from '@salla.sa/twilight-components-react/user-menu';
 import { Pulse } from '@salla.sa/twilight-components-react/skeletons';
 import { useTwilight } from '@salla.sa/twilight-theme-engine/providers';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useUser } from '@salla.sa/twilight-theme-engine/hooks/useUser';
-import { Footer } from './Footer';
+import { StoreContacts } from './StoreContacts';
 import { BottomSheet } from '../common';
 import { useCloseOnDesktop } from '../../hooks/useCloseOnDesktop';
+import { useFooterMenu } from '../../hooks/useFooterMenu';
 import { ROWS_IN_DELAY_MS, useStaggeredRows } from '../../hooks/useStaggeredRows';
-import { ArrowLeftIcon, LanguagesIcon, MapPinIcon, Money01Icon } from '../icons';
+import {
+  ArrowLeftIcon,
+  LanguagesIcon,
+  MapPinIcon,
+  Money01Icon,
+  RightToLeftListBulletIcon,
+  UserIcon,
+} from '../icons';
 import { openStoreSwitcher, type StoreSwitcher } from '../../lib/storeSwitchers';
-import { readFooterSettings, type KamuiFooterSettings } from '../../lib/theme/kamuiFooterSettings';
+import { readFooterSettings } from '../../lib/theme/kamuiFooterSettings';
 
 interface MobileAccountSheetProps {
   open: boolean;
@@ -24,19 +32,6 @@ interface MobileAccountSheetProps {
 function openLogin(onClose: () => void) {
   onClose();
   window.salla?.event?.dispatch('login::open');
-}
-
-/** `StoreContacts.telegram` / `.whatsapp` may already be a full link, not just
- *  a handle or number -- building a `t.me` / `wa.me` URL unconditionally on
- *  top of one duplicates it (`https://t.me/https://t.me/acme_store`). */
-const isUrl = (value: string) => /^https?:\/\//i.test(value);
-
-function telegramHref(value: string): string {
-  return isUrl(value) ? value : `https://t.me/${value.replace(/^@/, '')}`;
-}
-
-function whatsappHref(value: string): string {
-  return isUrl(value) ? value : `https://wa.me/${value.replace(/[\s+-]/g, '')}`;
 }
 
 /** Close the sheet, then open the switcher (the web modal, or the app's own sheet). */
@@ -52,7 +47,7 @@ interface ListRowProps {
   testId?: string;
 }
 
-/** One settings/contact row: leading icon, label (+ optional muted value), trailing chevron. */
+/** One settings row: leading icon, label (+ optional muted value), trailing chevron. */
 function ListButton({
   icon,
   label,
@@ -145,6 +140,9 @@ function LoginCard({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="account-sheet__login-card">
+      <span className="account-sheet__login-icon">
+        <UserIcon aria-hidden="true" />
+      </span>
       <p className="account-sheet__login-title">
         {t('blocks.header.login_to_your_account', 'Log in to your store account')}
       </p>
@@ -164,7 +162,7 @@ function LoginCard({ onClose }: { onClose: () => void }) {
  * Settings card: language, currency, branch, important links. Each of language / currency / branch shows only
  * when the store actually has that feature -- same condition
  * {@link HeaderNav}'s own footer triggers use, so the two never disagree
- * about what the store supports.
+ * about what the store supports. No row to show: no card.
  */
 function SettingsList({
   onClose,
@@ -173,7 +171,7 @@ function SettingsList({
 }: {
   onClose: () => void;
   onOpenImportantLinks: () => void;
-  /** The footer's "important links" section (`kamui_footer_show_links`). */
+  /** The footer menu has links, and the merchant shows them (`kamui_footer_show_links`). */
   showImportantLinks: boolean;
 }) {
   const { t, languageName } = useTranslation();
@@ -183,7 +181,7 @@ function SettingsList({
 
   // Same shape, same three conditions, as HeaderNav's own NavFooter -- the two
   // never disagree about what the store supports.
-  const rows: {
+  const switchers: {
     key: StoreSwitcher;
     show: boolean;
     icon: ReactNode;
@@ -212,24 +210,25 @@ function SettingsList({
       value: store?.scope?.name,
     },
   ];
+  const rows = switchers.filter((row) => row.show);
+
+  if (!rows.length && !showImportantLinks) return null;
 
   return (
     <div className="account-sheet__list">
-      {rows
-        .filter((row) => row.show)
-        .map((row) => (
-          <ListButton
-            key={row.key}
-            icon={row.icon}
-            label={row.label}
-            value={row.value}
-            onClick={() => openSwitcher(row.key, onClose)}
-          />
-        ))}
+      {rows.map((row) => (
+        <ListButton
+          key={row.key}
+          icon={row.icon}
+          label={row.label}
+          value={row.value}
+          onClick={() => openSwitcher(row.key, onClose)}
+        />
+      ))}
 
       {showImportantLinks && (
         <ListButton
-          icon={<i className="sicon-list" aria-hidden="true" />}
+          icon={<RightToLeftListBulletIcon aria-hidden="true" />}
           label={t('blocks.footer.important_links', 'Important links')}
           testId="account-sheet-important-links"
           onClick={onOpenImportantLinks}
@@ -240,151 +239,9 @@ function SettingsList({
 }
 
 /**
- * Contacts card: one row per {@link StoreContacts} field the merchant actually
- * set -- an empty/missing field drops its row, not just its value, and the
- * whole card renders nothing when none are set (same "section only if it has
- * something to show" rule the footer's own contacts row applies).
- *
- * The footer's Theme Editor contact settings apply here too: a WhatsApp number
- * or message the merchant changed replaces the store's WhatsApp row, and the
- * support e-mail / hours / note add rows of their own when set.
- */
-function ContactsList({ fs }: { fs: KamuiFooterSettings }) {
-  const { store } = useTwilight();
-  const { t, locale } = useTranslation();
-  const contacts = store?.contacts;
-  const en = locale === 'en';
-
-  const rows = [
-    contacts?.telegram
-      ? {
-          key: 'telegram',
-          icon: 'sicon-paper-plane',
-          label: t('blocks.footer.telegram', 'Telegram'),
-          value: contacts.telegram,
-          href: telegramHref(contacts.telegram),
-        }
-      : null,
-    contacts?.email
-      ? {
-          key: 'email',
-          icon: 'sicon-mail-letter',
-          label: t('blocks.footer.email', 'Email'),
-          value: contacts.email,
-          href: `mailto:${contacts.email}`,
-        }
-      : null,
-    contacts?.mobile
-      ? {
-          key: 'mobile',
-          icon: 'sicon-phone',
-          label: t('blocks.footer.mobile', 'Mobile'),
-          value: contacts.mobile,
-          href: `tel:${contacts.mobile}`,
-        }
-      : null,
-    // The landline, when the store has one apart from its mobile. The footer's
-    // phone / email row is hidden in this sheet, so the number is listed here.
-    contacts?.phone && contacts.phone !== contacts.mobile
-      ? {
-          key: 'phone',
-          icon: 'sicon-phone',
-          label: t('blocks.footer.phone', 'Phone'),
-          value: contacts.phone,
-          href: `tel:${contacts.phone}`,
-        }
-      : null,
-    fs.whatsapp.custom
-      ? {
-          key: 'whatsapp',
-          icon: 'sicon-whatsapp',
-          label: fs.whatsapp.label,
-          value: fs.whatsapp.display,
-          href: fs.whatsapp.url,
-        }
-      : contacts?.whatsapp
-        ? {
-            key: 'whatsapp',
-            icon: 'sicon-whatsapp',
-            label: t('blocks.footer.whatsapp', 'WhatsApp'),
-            value: contacts.whatsapp,
-            href: whatsappHref(contacts.whatsapp),
-          }
-        : null,
-    fs.supportEmail && fs.supportEmail !== contacts?.email
-      ? {
-          key: 'support-email',
-          icon: 'sicon-mail-letter',
-          label: t('blocks.footer.support_email', en ? 'Support email' : 'بريد الدعم'),
-          value: fs.supportEmail,
-          href: `mailto:${fs.supportEmail}`,
-        }
-      : null,
-  ].filter((row): row is NonNullable<typeof row> => row !== null);
-
-  if (!rows.length && !fs.supportHours && !fs.supportNote) return null;
-
-  return (
-    <div className="account-sheet__list account-sheet__contacts">
-      {rows.map((row) => {
-        // mailto: / tel: navigate in place; telegram / WhatsApp are external.
-        const isExternal = row.key === 'telegram' || row.key === 'whatsapp';
-        return (
-          <a
-            key={row.key}
-            href={row.href}
-            {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-            className="account-sheet__contact-item"
-          >
-            <span className="account-sheet__contact-text">
-              <span className="account-sheet__contact-label">{row.label}</span>
-              <span className="account-sheet__contact-value unicode">{row.value}</span>
-            </span>
-            <i className={row.icon} aria-hidden="true" />
-          </a>
-        );
-      })}
-      {fs.supportHours && (
-        <div className="account-sheet__contact-item" data-testid="account-sheet-support-hours">
-          <span className="account-sheet__contact-text">
-            <span className="account-sheet__contact-label">
-              {t('blocks.footer.support_hours', en ? 'Support hours' : 'ساعات الدعم')}
-            </span>
-            <span className="account-sheet__contact-value">{fs.supportHours}</span>
-          </span>
-          <svg
-            className="account-sheet__contact-svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 7v5l3 2" />
-          </svg>
-        </div>
-      )}
-      {fs.supportNote && (
-        <div
-          className="account-sheet__contact-item account-sheet__contact-item--note"
-          data-testid="account-sheet-support-note"
-        >
-          <span className="account-sheet__contact-note">{fs.supportNote}</span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Full-height "My Account" sheet the mobile bottom bar's account tab opens.
- * The customer's own links first (or a login card for a guest), then two card groups --
- * settings (language, currency, branch, important links) then
- * contacts (telegram, email, mobile, phone, WhatsApp, each conditional on the
- * merchant actually having set it) -- followed by the same footer widgets
- * (logo, description, social, tax / SBC / trust badges, footer menu, app
- * buttons, copyright, payments) the page footer itself hides on mobile.
+ * "My Account" sheet the mobile bottom bar's account tab opens: the customer's own links first
+ * (or a login card for a guest), then the settings (language, currency, branch, important links)
+ * and the store's contacts, the same ones the footer lists.
  *
  * Mounted once in {@link ThemeLayout}, which owns `open` and shares it with
  * {@link MobileBottomBar}. Styling: `04-components/mobile-account-sheet.scss`.
@@ -395,11 +252,12 @@ export function MobileAccountSheet({ open, onClose, onOpenImportantLinks }: Mobi
   const { theme } = useTwilight();
   const fs = readFooterSettings(theme?.settings as Record<string, unknown> | undefined, locale);
 
+  const footerLinks = useFooterMenu(fs.show.links);
+
   useCloseOnDesktop(open, onClose);
 
-  // Fades + slides the settings/contacts rows and footer widgets in, staggered
-  // -- same entrance as ImportantLinksSheet's own rows. Reset on close so it
-  // replays from the top next time the sheet opens.
+  // Fades + slides the cards in, staggered -- same entrance as ImportantLinksSheet's
+  // own rows. Reset on close so it replays from the top next time the sheet opens.
   const [itemsIn, setItemsIn] = useState(false);
   useEffect(() => {
     if (!open) {
@@ -431,12 +289,14 @@ export function MobileAccountSheet({ open, onClose, onOpenImportantLinks }: Mobi
         <SettingsList
           onClose={onClose}
           onOpenImportantLinks={onOpenImportantLinks}
-          showImportantLinks={fs.show.links}
+          showImportantLinks={footerLinks.length > 0}
         />
-        {fs.show.contact && <ContactsList fs={fs} />}
-        <Suspense fallback={null}>
-          <Footer inSheet />
-        </Suspense>
+        {fs.show.contact && (
+          <section className="account-sheet__contacts">
+            <h4 className="account-sheet__heading">{t('blocks.footer.social', 'Contact us')}</h4>
+            <StoreContacts fs={fs} />
+          </section>
+        )}
       </div>
     </BottomSheet>
   );

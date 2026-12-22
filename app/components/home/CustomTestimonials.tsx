@@ -14,8 +14,8 @@ export interface CustomTestimonialsProps {
 
 /**
  * `custom-testimonials` home block — merchant-authored reviews in the shared
- * {@link TestimonialsCarousel} (gray band via `.s-block--custom-testimonials`,
- * three cards per view, prev/next beside the title when they don't all fit).
+ * {@link TestimonialsCarousel}: three cards per view, prev/next beside the title when they
+ * don't all fit.
  */
 export const CustomTestimonials = memo(function CustomTestimonials({
   data,

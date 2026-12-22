@@ -134,157 +134,133 @@ export function useMagnetic(intensity: MotionIntensity, strength = 0.22) {
 }
 
 /**
- * Interactive specular lighting: updates `--mx` and `--my` CSS coordinates on pointer move
- * for subtle pearl-silver / crimson surface reflections. Fine pointers only.
+ * Light that follows the mouse over a card: a pointer handler that writes the position to
+ * `--mx` / `--my` on the closest `target` around the pointer (default: the element that has the
+ * handler). Reads the page's motion level from `<html data-motion>` at that moment, so a page
+ * full of cards needs no listener of its own per card.
  */
-export function useSpecularLight(intensity: MotionIntensity) {
+export function useSpecularLight(target?: string) {
   const onPointerMove = useCallback(
     (e: React.PointerEvent<HTMLElement>) => {
-      if (e.pointerType !== 'mouse' || !allowsMotion(intensity, 'balanced')) return;
-      const el = e.currentTarget;
+      const motion = document.documentElement.dataset.motion as MotionIntensity | undefined;
+      if (e.pointerType !== 'mouse' || !motion || !allowsMotion(motion, 'balanced')) return;
+      const el = target ? (e.target as Element).closest<HTMLElement>(target) : e.currentTarget;
+      if (!el) return;
       const r = el.getBoundingClientRect();
       const x = ((e.clientX - r.left) / Math.max(1, r.width)) * 100;
       const y = ((e.clientY - r.top) / Math.max(1, r.height)) * 100;
       el.style.setProperty('--mx', `${x.toFixed(1)}%`);
       el.style.setProperty('--my', `${y.toFixed(1)}%`);
     },
-    [intensity]
+    [target]
   );
 
   return onPointerMove;
 }
 
 /**
- * Global intelligent scroll engine:
- * - Tracks normalized scroll progress (`--kamui-scroll-progress`) for dynamic ambient gradients
- * - Tracks smoothed scroll velocity (`--kamui-scroll-vel`) and direction (`data-scroll-dir`)
- * - Updates multi-layer parallax (`[data-parallax]`) ONLY for elements currently in the viewport
- * - Runs choreographed progressive reveals (`[data-reveal]`) via one shared IntersectionObserver
+ * Page-wide motion, mounted once in the root layout:
+ * - scroll progress (`--kamui-scroll-progress`), velocity (`--kamui-scroll-vel`) and
+ *   direction (`data-scroll-dir`) on `<html>`
+ * - section reveals: a `[data-reveal]` element still below the screen waits at the first frame
+ *   of a paused animation (hidden) and plays when it scrolls in. One already on screen is never
+ *   hidden, so the first view does not wait for this script.
  */
 export function useGlobalMotionOrchestrator(intensity: MotionIntensity) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (!allowsMotion(intensity, 'minimal') || !('IntersectionObserver' in window)) return;
     const root = document.documentElement;
 
-    let cancelled = false;
-    let rafOuter = 0;
-    let rafInner = 0;
-    let scrollRafId = 0;
-    let io: IntersectionObserver | null = null;
-    let mo: MutationObserver | null = null;
-    let scrollHandler: (() => void) | null = null;
+    let scrollFrame = 0;
+    let settleFrame = 0;
+    let stop: (() => void) | null = null;
 
-    const init = () => {
-      if (cancelled) return;
+    const start = () => {
+      const seen = new WeakSet<Element>();
+      const waiting = new Map<Element, Animation>();
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            waiting.get(entry.target)?.play();
+            waiting.delete(entry.target);
+            io.unobserve(entry.target);
+          }
+        },
+        { rootMargin: '0px 0px -6% 0px', threshold: 0.06 }
+      );
 
-      // 1. Progressive section reveals via single IntersectionObserver
-      const observeReveals = () => {
-        const revealEls = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
-        if (!allowsMotion(intensity, 'minimal') || !('IntersectionObserver' in window)) {
-          for (const el of revealEls) el.dataset.revealed = 'true';
-          return;
-        }
-        if (!io) {
-          io = new IntersectionObserver(
-            (entries) => {
-              for (const entry of entries) {
-                if (entry.isIntersecting) {
-                  (entry.target as HTMLElement).dataset.revealed = 'true';
-                  io?.unobserve(entry.target);
-                }
-              }
-            },
-            { rootMargin: '0px 0px -6% 0px', threshold: 0.06 }
+      // An animation, not an attribute: React may still be hydrating a lazy section, and a
+      // server-rendered node changed before that is a mismatch.
+      const armReveals = () => {
+        for (const el of document.querySelectorAll<HTMLElement>('[data-reveal]')) {
+          if (seen.has(el)) continue;
+          seen.add(el);
+          if (el.getBoundingClientRect().top < window.innerHeight) continue;
+          const cards = el.dataset.reveal === 'card' ? el.parentElement?.children : undefined;
+          const place = cards ? Math.min(2, Array.prototype.indexOf.call(cards, el)) : 0;
+          const show = el.animate(
+            [
+              { opacity: 0, transform: 'translate3d(0, 22px, 0) scale(0.985)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: 600, delay: place * 65, easing: MOTION_EASING.fluid, fill: 'backwards' }
           );
-        }
-        for (const el of revealEls) {
-          if (el.dataset.revealed !== 'true') io.observe(el);
+          show.pause();
+          waiting.set(el, show);
+          io.observe(el);
         }
       };
+      armReveals();
 
-      observeReveals();
-
-      if (!allowsMotion(intensity, 'minimal') || !('IntersectionObserver' in window)) {
-        return;
-      }
-
-      // Re-scan newly mounted route sections lightly via MutationObserver
-      mo = new MutationObserver(() => {
-        document.querySelectorAll<HTMLElement>('[data-reveal]:not([data-revealed="true"])').forEach((el) => {
-          io?.observe(el);
-        });
-      });
+      // Sections that mount later (lazy home blocks, page changes).
+      const mo = new MutationObserver(armReveals);
       mo.observe(document.body, { childList: true, subtree: true });
 
-      // 2. Passive RAF-throttled scroll velocity + multi-layer parallax (visible items only)
       let lastY = window.scrollY;
       let lastT = performance.now();
-
       const updateScroll = () => {
-        scrollRafId = 0;
-        if (cancelled) return;
+        scrollFrame = 0;
         const y = window.scrollY;
         const now = performance.now();
-        const dt = Math.max(16, now - lastT);
         const dy = y - lastY;
-        const vel = Math.max(-1.5, Math.min(1.5, dy / dt));
-
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const velocity = Math.max(-1.5, Math.min(1.5, dy / Math.max(16, now - lastT)));
+        const maxScroll = Math.max(1, root.scrollHeight - window.innerHeight);
         const progress = Math.min(1, Math.max(0, y / maxScroll));
 
         root.style.setProperty('--kamui-scroll-progress', progress.toFixed(4));
-        root.style.setProperty('--kamui-scroll-vel', vel.toFixed(3));
-        if (Math.abs(dy) > 2) {
-          root.dataset.scrollDir = dy > 0 ? 'down' : 'up';
-        }
-
-        if (allowsMotion(intensity, 'balanced')) {
-          const vh = window.innerHeight;
-          const mult = intensity === 'immersive' ? 1.35 : 1;
-          document.querySelectorAll<HTMLElement>('[data-parallax]').forEach((el) => {
-            const r = el.getBoundingClientRect();
-            if (r.bottom < -80 || r.top > vh + 80) return; // off-screen skip!
-            const speed = Number(el.dataset.parallax) || 18;
-            const centerOffset = (r.top + r.height / 2 - vh / 2) / vh; // -0.5..0.5
-            const shift = Math.max(-36, Math.min(36, centerOffset * speed * mult));
-            el.style.setProperty('--parallax-y', `${shift.toFixed(1)}px`);
-          });
-        }
-
+        root.style.setProperty('--kamui-scroll-vel', velocity.toFixed(3));
+        if (Math.abs(dy) > 2) root.dataset.scrollDir = dy > 0 ? 'down' : 'up';
         lastY = y;
         lastT = now;
       };
-
-      scrollHandler = () => {
-        if (!scrollRafId) scrollRafId = requestAnimationFrame(updateScroll);
+      const onScroll = () => {
+        if (!scrollFrame) scrollFrame = requestAnimationFrame(updateScroll);
       };
-
       updateScroll();
-      window.addEventListener('scroll', scrollHandler, { passive: true });
+      window.addEventListener('scroll', onScroll, { passive: true });
+
+      stop = () => {
+        io.disconnect();
+        mo.disconnect();
+        waiting.forEach((show) => show.cancel());
+        window.removeEventListener('scroll', onScroll);
+      };
     };
 
-    // Defer initial DOM observation and inline CSS custom property writes until
-    // React + TanStack Start finish streaming and hydrating <Suspense> subtrees.
-    let settleTimer = 0;
-    settleTimer = window.setTimeout(() => {
-      rafOuter = requestAnimationFrame(() => {
-        rafOuter = 0;
-        rafInner = requestAnimationFrame(() => {
-          rafInner = 0;
-          init();
-        });
+    // Attributes are written on server-rendered nodes, so wait until React has hydrated them.
+    const settleTimer = window.setTimeout(() => {
+      settleFrame = requestAnimationFrame(() => {
+        settleFrame = requestAnimationFrame(start);
       });
     }, 450);
 
     return () => {
-      cancelled = true;
-      if (settleTimer) window.clearTimeout(settleTimer);
-      if (rafOuter) cancelAnimationFrame(rafOuter);
-      if (rafInner) cancelAnimationFrame(rafInner);
-      if (scrollRafId) cancelAnimationFrame(scrollRafId);
-      io?.disconnect();
-      mo?.disconnect();
-      if (scrollHandler) window.removeEventListener('scroll', scrollHandler);
+      window.clearTimeout(settleTimer);
+      cancelAnimationFrame(settleFrame);
+      cancelAnimationFrame(scrollFrame);
+      stop?.();
     };
   }, [intensity]);
 }

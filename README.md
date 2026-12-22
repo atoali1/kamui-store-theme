@@ -1,8 +1,27 @@
-# Salla Theme
+# Kamui Store theme
 
-React storefront theme starter kit for [Salla](https://salla.sa) stores —
-built with TanStack Start and Vite, rendered server-side in workerd via
-`@salla.sa/twilight-theme-engine`.
+Private React storefront theme of the Kamui store on [Salla](https://salla.sa).
+It started from Salla's starter kit (Raed) and is built with TanStack Start and
+Vite, rendered server-side in workerd via `@salla.sa/twilight-theme-engine`.
+
+Arabic (right to left) and English, light and dark mode, phone to desktop.
+Products, categories, prices, cart, account and checkout are always the store's
+own data; the theme ships only the look, the texts and the section artwork.
+
+## What is Kamui's own
+
+| Where | What |
+| --- | --- |
+| `app/components/home/kamui/` | Homepage blocks: hero, section stages, account tiers, EX character gallery, product rails, promo banner |
+| `app/components/product/ProductCard.tsx` | The product card used on every page |
+| `app/styles/06-kamui/` | Color tokens for light and dark, and the styles of the parts above |
+| `app/lib/theme/kamui*.ts` | Reads the merchant's settings from the Theme Editor |
+| `public/assets/kamui/` | Section artwork and the small EX character pictures |
+| `twilight.json` | The settings and blocks the merchant sees in the Theme Editor |
+| `twilight.preview.json` | The homepage of the local preview only |
+
+Pictures, titles and links of every homepage block can be changed in the Theme
+Editor. The built-in artwork is used when a field is left empty.
 
 ## Quick start
 

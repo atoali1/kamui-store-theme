@@ -14,13 +14,15 @@ vi.mock('@salla.sa/twilight-theme-engine/providers', () => ({
 vi.mock('@salla.sa/twilight-theme-engine/product', () => ({
   ProductCard: ({
     product,
+    layout = 'vertical',
     withoutAddButton,
   }: {
     product: { id: number; is_on_sale?: boolean };
+    layout?: string;
     withoutAddButton?: boolean;
   }) => (
     <div
-      className="s-product-card s-product-card-entry s-product-card-vertical"
+      className={`s-product-card s-product-card-entry s-product-card-${layout}`}
       data-testid="engine-card"
       data-without-add={withoutAddButton ? 'true' : 'false'}
     >
@@ -69,7 +71,7 @@ beforeEach(() => {
 describe('ProductCard Theme Editor settings', () => {
   it('adds no attributes and no chip for an unconfigured store', async () => {
     const { container, getByTestId } = render(<ProductCard product={product} />);
-    await waitFor(() => expect(getByTestId('footer').querySelector('button')).toBeTruthy());
+    await waitFor(() => expect(container.querySelector('.kamui-card-heart')).toBeTruthy());
 
     const attrs = [...wrapper(container).attributes].map((a) => a.name);
     expect(attrs.filter((n) => n.startsWith('data-kamui'))).toEqual([]);
@@ -81,7 +83,7 @@ describe('ProductCard Theme Editor settings', () => {
     Object.assign(settings, {
       kamui_card_style: 'outlined',
       kamui_card_radius: 'none',
-      kamui_card_image_fit: 'contain',
+      kamui_card_image_fit: 'cover',
       kamui_price_color: '#0f766e',
       kamui_discount_style: 'outline',
     });
@@ -90,7 +92,7 @@ describe('ProductCard Theme Editor settings', () => {
 
     expect(root.getAttribute('data-kamui-card-style')).toBe('outlined');
     expect(root.getAttribute('data-kamui-card-radius')).toBe('none');
-    expect(root.getAttribute('data-kamui-card-fit')).toBe('contain');
+    expect(root.getAttribute('data-kamui-card-fit')).toBe('cover');
     expect(root.getAttribute('data-kamui-discount')).toBe('outline');
     expect(root.getAttribute('data-kamui-price')).toBe('custom');
     expect(root.style.getPropertyValue('--kamui-price-color')).toBe('#0f766e');
@@ -98,24 +100,23 @@ describe('ProductCard Theme Editor settings', () => {
     expect(root.style.display).toBe('contents');
   });
 
-  it('drops the footer heart when the wishlist is switched off', async () => {
+  it('drops the heart when the wishlist is switched off', async () => {
     settings.kamui_card_show_wishlist = false;
     const { container, getByTestId } = render(<ProductCard product={product} />);
 
     await waitFor(() => expect(getByTestId('footer')).toBeTruthy());
-    expect(getByTestId('footer').querySelector('button')).toBeNull();
+    expect(container.querySelector('.kamui-card-heart')).toBeNull();
     expect(wrapper(container).getAttribute('data-kamui-card-wishlist')).toBe('off');
   });
 
-  it('renders the card without its add button and keeps the heart in a footer of its own', async () => {
+  it('renders the card without its add button, and a row card keeps a heart', async () => {
     settings.kamui_card_show_add_button = false;
-    const { container, getByTestId } = render(<ProductCard product={product} />);
+    const { container, getByTestId } = render(<ProductCard product={product} layout="horizontal" />);
 
+    // The engine puts a row card's heart in the footer, which goes with the button.
     expect(getByTestId('engine-card').getAttribute('data-without-add')).toBe('true');
     await waitFor(() =>
-      expect(
-        getByTestId('content').querySelector('.kamui-card-footer--wishlist button')
-      ).toBeTruthy()
+      expect(getByTestId('content').querySelector('.kamui-card-heart button')).toBeTruthy()
     );
     expect(container.querySelector('salla-add-product-button')).toBeNull();
   });

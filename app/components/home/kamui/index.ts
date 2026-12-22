@@ -11,9 +11,4 @@ export { KamuiSectionStageBlock } from './KamuiSectionStageBlock';
 export { KamuiPromoBanner } from './KamuiPromoBanner';
 export { KamuiDefaultHomepage, KAMUI_BLOCK_COMPONENTS } from './KamuiDefaultHomepage';
 export { KAMUI_DEFAULT_BLOCKS, pickHomeBlocks } from './kamuiDefaultBlocks';
-export {
-  KAMUI_BANNERS,
-  KAMUI_ICONS,
-  KAMUI_EX_CHARACTERS,
-  KAMUI_PRODUCT_PLACEHOLDER,
-} from './kamuiAssets';
+export { KAMUI_ICONS, KAMUI_EX_CHARACTERS, KAMUI_LINKS } from './kamuiAssets';

@@ -1,74 +1,65 @@
-export interface KamuiExCharacter {
-  id: string;
-  image: string;
-  miniImage: string;
-  nameAr: string;
-  nameEn: string;
-  query: string;
-  accent?: 'crimson' | 'silver' | 'charcoal';
+/**
+ * Built-in Kamui artwork, links and contact details. Every home block falls back to
+ * these when its Theme Editor field is empty.
+ */
+
+/** One artwork as a desktop file and its phone crop (< 768px). */
+export interface KamuiArt {
+  desktop: string;
+  mobile: string;
 }
 
-export const KAMUI_BANNERS = {
-  hero: '/assets/kamui/banners/hero-kamui.webp',
-  androidGems: '/assets/kamui/banners/cat-android-gems.webp',
-  iphoneGems: '/assets/kamui/banners/cat-iphone-gems.webp',
-  ex1To10: '/assets/kamui/banners/cat-ex-1-10.webp',
-  ex11To20: '/assets/kamui/banners/cat-ex-11-20.webp',
-  ex21Plus: '/assets/kamui/banners/cat-ex-21-plus.webp',
-  androidGemsEx: '/assets/kamui/banners/cat-android-gems-ex.webp',
-  iphoneGemsEx: '/assets/kamui/banners/cat-iphone-gems-ex.webp',
+const banner = (desktop: string, mobile: string): KamuiArt => ({
+  desktop: `/assets/kamui/banners/${desktop}.webp`,
+  mobile: `/assets/kamui/banners/${mobile}.webp`,
+});
+
+/** Main banner: 3:1 on desktop, 27:20 on phones. The copy is part of the picture. */
+export const KAMUI_HERO_ART = banner('hero-desktop', 'hero-mobile');
+
+/** Section backdrops: their top band carries the title, the cards sit over the rest. */
+export const KAMUI_STAGE_ART = {
+  gems: banner('stage-gems', 'stage-gems-mobile'),
+  exGallery: banner('stage-ex-gallery', 'stage-ex-gallery-mobile'),
+  exTiers: banner('stage-ex-tiers', 'stage-ex-tiers-mobile'),
+  gemsEx: banner('stage-gems-ex', 'stage-gems-ex-mobile'),
 } as const;
 
-export const KAMUI_SECTION_BGS = {
-  gems: '/assets/kamui/banners/bg-section-gems.webp',
-  exGallery: '/assets/kamui/banners/bg-section-ex-gallery.webp',
-  exTiers: '/assets/kamui/banners/bg-section-ex-tiers.webp',
-  gemsEx: '/assets/kamui/banners/bg-section-gems-ex.webp',
+/** Category cards. Gems cards are 2:1 (4:5 on phones), EX tiers 4:5 (10:13 on phones). */
+export const KAMUI_CARD_ART = {
+  androidGems: banner('cat-android-gems-wide', 'cat-android-gems'),
+  iphoneGems: banner('cat-iphone-gems-wide', 'cat-iphone-gems'),
+  ex1To10: banner('cat-ex-1-10', 'cat-ex-1-10-tile'),
+  ex11To20: banner('cat-ex-11-20', 'cat-ex-11-20-tile'),
+  ex21Plus: banner('cat-ex-21-plus', 'cat-ex-21-plus-tile'),
+  androidGemsEx: banner('cat-android-gems-ex-wide', 'cat-android-gems-ex'),
+  iphoneGemsEx: banner('cat-iphone-gems-ex-wide', 'cat-iphone-gems-ex'),
 } as const;
 
 /**
- * Planned dark-mode panoramic & category poster artwork manifest (8 banners + 4 section stages = 12 assets).
- * Target output directory: `/assets/kamui/banners/dark/`.
- * Values stay `null` until dark Nano Banana artwork is generated (quota reset 14:57 UTC) so zero 404 requests fire.
+ * Kamui Store's own pages, used as the built-in links of the artwork above. Each one
+ * can be replaced from the Theme Editor.
  */
-export const KAMUI_DARK_BANNERS: Record<keyof typeof KAMUI_BANNERS, string | null> = {
-  hero: null, // target: /assets/kamui/banners/dark/hero-kamui-dark.webp
-  androidGems: null, // target: /assets/kamui/banners/dark/cat-android-gems-dark.webp
-  iphoneGems: null, // target: /assets/kamui/banners/dark/cat-iphone-gems-dark.webp
-  ex1To10: null, // target: /assets/kamui/banners/dark/cat-ex-1-10-dark.webp
-  ex11To20: null, // target: /assets/kamui/banners/dark/cat-ex-11-20-dark.webp
-  ex21Plus: null, // target: /assets/kamui/banners/dark/cat-ex-21-plus-dark.webp
-  androidGemsEx: null, // target: /assets/kamui/banners/dark/cat-android-gems-ex-dark.webp
-  iphoneGemsEx: null, // target: /assets/kamui/banners/dark/cat-iphone-gems-ex-dark.webp
-};
-
-export const KAMUI_DARK_SECTION_BGS: Record<keyof typeof KAMUI_SECTION_BGS, string | null> = {
-  gems: null, // target: /assets/kamui/banners/dark/bg-section-gems-dark.webp
-  exGallery: null, // target: /assets/kamui/banners/dark/bg-section-ex-gallery-dark.webp
-  exTiers: null, // target: /assets/kamui/banners/dark/bg-section-ex-tiers-dark.webp
-  gemsEx: null, // target: /assets/kamui/banners/dark/bg-section-gems-ex-dark.webp
-};
-
-/**
- * Theme-aware single-download product thumbnail resolver.
- * Converts `/assets/kamui/products/prod-XX.webp` → `/assets/kamui/products/prod-XX-dark.webp`
- * ONLY when `isDark === true`, ensuring the browser never downloads both light and dark variants simultaneously.
- */
-export function getKamuiProductThumb(lightUrl: string, isDark: boolean): string {
-  if (!isDark || !lightUrl) return lightUrl;
-  return lightUrl.replace(
-    /(\/assets\/kamui\/products\/prod-\d{2})\.webp$/i,
-    '$1-dark.webp'
-  );
-}
+export const KAMUI_LINKS = {
+  offers: '/offers',
+  gemsAll: '/حسابات-جواهر/c987540127',
+  gemsAndroid: '/حسابات-جواهر-للاندرويد/c869516291',
+  gemsIphone: '/حسابات-جواهر-للايفون/c1185620079',
+  exAll: '/جميع-حسابات-الاكستريم/c150951925',
+  ex1To10: '/حسابات-1-10-اكستريم/c635022831',
+  ex11To20: '/حسابات-11-20-اكسريم/c1099164649',
+  ex21Plus: '/حسابات-21-اكستريم/c325585642',
+  gemsExAndroid: '/جواهر-مع-اكستريم/c1852705301',
+  gemsExIphone: '/جواهر-مع-اكستريم/c2099664497',
+  rare: '/حسابات-لقطه-ما-تتكرر/c623926618',
+  tickets: '/شحن-التيكتات-بارخص-الاسعار/c1292576576',
+  custom: '/خدمة-حسب-الطلب/c1466227269',
+  followers: '/حسابات-المتابعين/c94354244',
+} as const;
 
 export const KAMUI_STORE_CONTACT = {
-  nameAr: 'متجر كاموي',
-  nameEn: 'Kamui Store',
   whatsappDisplay: '+966 56 056 9948',
   whatsappUrl: 'https://wa.me/966560569948',
-  descriptionAr:
-    'متجر كاموي متخصص في حسابات باونتي راش، بما يشمل حسابات الجواهر والاكستريم والحسابات المخصصة، مع خيارات متنوعة تناسب مختلف احتياجات اللاعبين. نسعى لتقديم تجربة شراء سهلة وأسعار منافسة ودعم مستمر لعملائنا.',
 } as const;
 
 export const KAMUI_ICONS = {
@@ -76,53 +67,65 @@ export const KAMUI_ICONS = {
   opbrLogo: '/assets/kamui/icons/opbr-logo.webp',
   diamond: '/assets/kamui/icons/rainbow-diamond.webp',
   fragment: '/assets/kamui/icons/fragment.webp',
+  hyperBoost: '/assets/kamui/icons/hyperboost.webp',
 } as const;
 
-export const KAMUI_PRODUCT_PLACEHOLDER = '/assets/kamui/products/opbr-account-card.webp';
+export interface KamuiExCharacter {
+  id: string;
+  /** Word searched in the store when the card is opened. */
+  query: string;
+  accent: 'crimson' | 'silver' | 'charcoal';
+}
 
 /**
- * All 38 supplied Extreme (EX) OPBR characters in `image-resources/all-extreme-characters/`,
- * ordered strictly NEWEST to OLDEST (38 → 01).
- * Full-quality `/assets/kamui/ex/XX.webp` is used for the 3× EX Gallery & large PDP cards;
- * crisp 96×96 `/assets/kamui/ex-mini/XX.webp` is used for character filters & compact thumbnails.
+ * Full-size EX pictures (320px). They are too heavy for the theme package, so they load
+ * from a pinned copy of the theme's repository; `kamuiExMini` ships with the theme and
+ * replaces one that fails to load.
  */
+const EX_FULL_BASE =
+  'https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui/ex';
+
+export const kamuiExImage = (id: string) => `${EX_FULL_BASE}/${id}.webp`;
+export const kamuiExMini = (id: string) => `/assets/kamui/ex-mini/${id}.webp`;
+
+/** The 38 Extreme (EX) characters, newest to oldest. Names: `kamui.ex.<id>` in `locales/`. */
 export const KAMUI_EX_CHARACTERS: KamuiExCharacter[] = [
-  { id: '38', image: '/assets/kamui/ex/38.webp', miniImage: '/assets/kamui/ex-mini/38.webp', nameAr: 'غونكو', nameEn: 'Gunko', query: 'غونكو', accent: 'crimson' },
-  { id: '37', image: '/assets/kamui/ex/37.webp', miniImage: '/assets/kamui/ex-mini/37.webp', nameAr: 'جو بيتر (الغوروسي)', nameEn: 'Ju Peter', query: 'Ju Peter', accent: 'charcoal' },
-  { id: '36', image: '/assets/kamui/ex/36.webp', miniImage: '/assets/kamui/ex-mini/36.webp', nameAr: 'واركوري (الغوروسي)', nameEn: 'Warcury', query: 'Warcury', accent: 'charcoal' },
-  { id: '35', image: '/assets/kamui/ex/35.webp', miniImage: '/assets/kamui/ex-mini/35.webp', nameAr: 'بوني (نيكا)', nameEn: 'Bonney', query: 'Bonney', accent: 'silver' },
-  { id: '34', image: '/assets/kamui/ex/34.webp', miniImage: '/assets/kamui/ex-mini/34.webp', nameAr: 'مارس (الغوروسي)', nameEn: 'Mars', query: 'Mars', accent: 'crimson' },
-  { id: '33', image: '/assets/kamui/ex/33.webp', miniImage: '/assets/kamui/ex-mini/33.webp', nameAr: 'زورو و سانجي', nameEn: 'Zoro & Sanji', query: 'زورو', accent: 'crimson' },
-  { id: '32', image: '/assets/kamui/ex/32.webp', miniImage: '/assets/kamui/ex-mini/32.webp', nameAr: 'إيثانبارون نصجورو', nameEn: 'Nusjuro', query: 'Nusjuro', accent: 'charcoal' },
-  { id: '31', image: '/assets/kamui/ex/31.webp', miniImage: '/assets/kamui/ex-mini/31.webp', nameAr: 'اللحية السوداء V2', nameEn: 'Blackbeard V2', query: 'تيتش', accent: 'charcoal' },
-  { id: '30', image: '/assets/kamui/ex/30.webp', miniImage: '/assets/kamui/ex-mini/30.webp', nameAr: 'ترافالغار لاو', nameEn: 'Law', query: 'لاو', accent: 'silver' },
-  { id: '29', image: '/assets/kamui/ex/29.webp', miniImage: '/assets/kamui/ex-mini/29.webp', nameAr: 'ساتورن (الغوروسي)', nameEn: 'Saturn', query: 'ساتورن', accent: 'charcoal' },
-  { id: '28', image: '/assets/kamui/ex/28.webp', miniImage: '/assets/kamui/ex-mini/28.webp', nameAr: 'جوي بوي / لوفي نيكا V2', nameEn: 'Joy Boy Luffy', query: 'جوي بوي', accent: 'silver' },
-  { id: '27', image: '/assets/kamui/ex/27.webp', miniImage: '/assets/kamui/ex-mini/27.webp', nameAr: 'كيزارو (بورسالينو)', nameEn: 'Kizaru', query: 'كيزارو', accent: 'silver' },
-  { id: '26', image: '/assets/kamui/ex/26.webp', miniImage: '/assets/kamui/ex-mini/26.webp', nameAr: 'سابو', nameEn: 'Sabo', query: 'سابو', accent: 'crimson' },
-  { id: '25', image: '/assets/kamui/ex/25.webp', miniImage: '/assets/kamui/ex-mini/25.webp', nameAr: 'كوزان (أوكيجي)', nameEn: 'Kuzan', query: 'كوزان', accent: 'silver' },
-  { id: '24', image: '/assets/kamui/ex/24.webp', miniImage: '/assets/kamui/ex-mini/24.webp', nameAr: 'مونكي دي غارب', nameEn: 'Garp', query: 'غارب', accent: 'crimson' },
-  { id: '23', image: '/assets/kamui/ex/23.webp', miniImage: '/assets/kamui/ex-mini/23.webp', nameAr: 'شانكس (كاموساري)', nameEn: 'Kamusari Shanks', query: 'شانكس', accent: 'crimson' },
-  { id: '22', image: '/assets/kamui/ex/22.webp', miniImage: '/assets/kamui/ex-mini/22.webp', nameAr: 'روب لوتشي', nameEn: 'Lucci', query: 'لوتشي', accent: 'charcoal' },
-  { id: '21', image: '/assets/kamui/ex/21.webp', miniImage: '/assets/kamui/ex-mini/21.webp', nameAr: 'إس-سنيك', nameEn: 'S-Snake', query: 'S-Snake', accent: 'crimson' },
-  { id: '20', image: '/assets/kamui/ex/20.webp', miniImage: '/assets/kamui/ex-mini/20.webp', nameAr: 'جول دي روجر (الأسود)', nameEn: 'Dark Roger', query: 'روجر', accent: 'charcoal' },
-  { id: '19', image: '/assets/kamui/ex/19.webp', miniImage: '/assets/kamui/ex-mini/19.webp', nameAr: 'اللحية البيضاء', nameEn: 'Whitebeard', query: 'اللحية البيضاء', accent: 'silver' },
-  { id: '18', image: '/assets/kamui/ex/18.webp', miniImage: '/assets/kamui/ex-mini/18.webp', nameAr: 'آيس و ياماتو', nameEn: 'Yace', query: 'آيس', accent: 'crimson' },
-  { id: '17', image: '/assets/kamui/ex/17.webp', miniImage: '/assets/kamui/ex-mini/17.webp', nameAr: 'لوفي (جير 5)', nameEn: 'Gear 5 Luffy', query: 'لوفي', accent: 'silver' },
-  { id: '16', image: '/assets/kamui/ex/16.webp', miniImage: '/assets/kamui/ex-mini/16.webp', nameAr: 'كيد و لاو', nameEn: 'Klaw', query: 'كيد', accent: 'charcoal' },
-  { id: '15', image: '/assets/kamui/ex/15.webp', miniImage: '/assets/kamui/ex-mini/15.webp', nameAr: 'ياماتو (الهجين)', nameEn: 'Hybrid Yamato', query: 'ياماتو', accent: 'silver' },
-  { id: '14', image: '/assets/kamui/ex/14.webp', miniImage: '/assets/kamui/ex-mini/14.webp', nameAr: 'زورو (أونيغاشيما)', nameEn: 'Oni Zoro', query: 'زورو', accent: 'silver' },
-  { id: '13', image: '/assets/kamui/ex/13.webp', miniImage: '/assets/kamui/ex-mini/13.webp', nameAr: 'كايدو (الهجين)', nameEn: 'Hybrid Kaido', query: 'كايدو', accent: 'charcoal' },
-  { id: '12', image: '/assets/kamui/ex/12.webp', miniImage: '/assets/kamui/ex-mini/12.webp', nameAr: 'بيغ مام (أونيغاشيما)', nameEn: 'Olin Big Mom', query: 'بيغ مام', accent: 'crimson' },
-  { id: '11', image: '/assets/kamui/ex/11.webp', miniImage: '/assets/kamui/ex-mini/11.webp', nameAr: 'شانكس (فيلم ريد)', nameEn: 'FR Shanks', query: 'شانكس', accent: 'crimson' },
-  { id: '10', image: '/assets/kamui/ex/10.webp', miniImage: '/assets/kamui/ex-mini/10.webp', nameAr: 'زيفير', nameEn: 'Zephyr', query: 'زيفير', accent: 'charcoal' },
-  { id: '09', image: '/assets/kamui/ex/09.webp', miniImage: '/assets/kamui/ex-mini/09.webp', nameAr: 'لوفي (الأحلام)', nameEn: 'EX Luffy', query: 'لوفي', accent: 'crimson' },
-  { id: '08', image: '/assets/kamui/ex/08.webp', miniImage: '/assets/kamui/ex-mini/08.webp', nameAr: 'كايدو (المدافع)', nameEn: 'Kaido Defender', query: 'كايدو', accent: 'charcoal' },
-  { id: '07', image: '/assets/kamui/ex/07.webp', miniImage: '/assets/kamui/ex-mini/07.webp', nameAr: 'ياماتو', nameEn: 'Yamato', query: 'ياماتو', accent: 'silver' },
-  { id: '06', image: '/assets/kamui/ex/06.webp', miniImage: '/assets/kamui/ex-mini/06.webp', nameAr: 'أكاينو (الأدميرال)', nameEn: 'Akainu', query: 'أكاينو', accent: 'crimson' },
-  { id: '05', image: '/assets/kamui/ex/05.webp', miniImage: '/assets/kamui/ex-mini/05.webp', nameAr: 'جول دي روجر (الأخضر)', nameEn: 'Gol D. Roger', query: 'روجر', accent: 'crimson' },
-  { id: '04', image: '/assets/kamui/ex/04.webp', miniImage: '/assets/kamui/ex-mini/04.webp', nameAr: 'كوزوكي أودين', nameEn: 'Oden', query: 'أودين', accent: 'crimson' },
-  { id: '03', image: '/assets/kamui/ex/03.webp', miniImage: '/assets/kamui/ex-mini/03.webp', nameAr: 'بيغ مام (هونغري)', nameEn: 'Big Mom', query: 'بيغ مام', accent: 'silver' },
-  { id: '02', image: '/assets/kamui/ex/02.webp', miniImage: '/assets/kamui/ex-mini/02.webp', nameAr: 'شانكس (مارينفورد)', nameEn: 'Shanks MF', query: 'شانكس', accent: 'crimson' },
-  { id: '01', image: '/assets/kamui/ex/01.webp', miniImage: '/assets/kamui/ex-mini/01.webp', nameAr: 'تيتش (اللحية السوداء)', nameEn: 'Blackbeard', query: 'تيتش', accent: 'charcoal' },
+  { id: '38', query: 'غونكو', accent: 'crimson' },
+  { id: '37', query: 'Ju Peter', accent: 'charcoal' },
+  { id: '36', query: 'Warcury', accent: 'charcoal' },
+  { id: '35', query: 'Bonney', accent: 'silver' },
+  { id: '34', query: 'Mars', accent: 'crimson' },
+  { id: '33', query: 'زورو', accent: 'crimson' },
+  { id: '32', query: 'Nusjuro', accent: 'charcoal' },
+  { id: '31', query: 'تيتش', accent: 'charcoal' },
+  { id: '30', query: 'لاو', accent: 'silver' },
+  { id: '29', query: 'ساتورن', accent: 'charcoal' },
+  { id: '28', query: 'جوي بوي', accent: 'silver' },
+  { id: '27', query: 'كيزارو', accent: 'silver' },
+  { id: '26', query: 'سابو', accent: 'crimson' },
+  { id: '25', query: 'كوزان', accent: 'silver' },
+  { id: '24', query: 'غارب', accent: 'crimson' },
+  { id: '23', query: 'شانكس', accent: 'crimson' },
+  { id: '22', query: 'لوتشي', accent: 'charcoal' },
+  { id: '21', query: 'S-Snake', accent: 'crimson' },
+  { id: '20', query: 'روجر', accent: 'charcoal' },
+  { id: '19', query: 'اللحية البيضاء', accent: 'silver' },
+  { id: '18', query: 'آيس', accent: 'crimson' },
+  { id: '17', query: 'لوفي', accent: 'silver' },
+  { id: '16', query: 'كيد', accent: 'charcoal' },
+  { id: '15', query: 'ياماتو', accent: 'silver' },
+  { id: '14', query: 'زورو', accent: 'silver' },
+  { id: '13', query: 'كايدو', accent: 'charcoal' },
+  { id: '12', query: 'بيغ مام', accent: 'crimson' },
+  { id: '11', query: 'شانكس', accent: 'crimson' },
+  { id: '10', query: 'زيفير', accent: 'charcoal' },
+  { id: '09', query: 'لوفي', accent: 'crimson' },
+  { id: '08', query: 'كايدو', accent: 'charcoal' },
+  { id: '07', query: 'ياماتو', accent: 'silver' },
+  { id: '06', query: 'أكاينو', accent: 'crimson' },
+  { id: '05', query: 'روجر', accent: 'crimson' },
+  { id: '04', query: 'أودين', accent: 'crimson' },
+  { id: '03', query: 'بيغ مام', accent: 'silver' },
+  { id: '02', query: 'شانكس', accent: 'crimson' },
+  { id: '01', query: 'تيتش', accent: 'charcoal' },
 ];

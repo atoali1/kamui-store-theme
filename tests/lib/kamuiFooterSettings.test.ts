@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
+  footerRootStyle,
+  isDemoText,
   readFooterSettings,
+  readSocialLinks,
+  readStoreContacts,
   socialUrl,
   whatsappUrl,
 } from '../../app/lib/theme/kamuiFooterSettings';
@@ -49,7 +53,8 @@ describe('readFooterSettings', () => {
     expect(s.whatsapp).toEqual({
       display: '+966 56 056 9948',
       url: 'https://wa.me/966560569948',
-      label: 'واتساب خدمة العملاء',
+      message: '',
+      label: '',
       custom: false,
     });
     expect(Object.values(s.colors).every((c) => c === '')).toBe(true);
@@ -72,5 +77,72 @@ describe('readFooterSettings', () => {
 
   it('honours footer_is_dark', () => {
     expect(readFooterSettings({ footer_is_dark: true }).isDark).toBe(true);
+  });
+});
+
+describe('footerRootStyle', () => {
+  it('sets only what the merchant changed', () => {
+    expect(footerRootStyle(readFooterSettings({}))).toBeUndefined();
+    expect(
+      footerRootStyle(
+        readFooterSettings({ kamui_footer_accent: '#2563eb', kamui_footer_logo_size: 60 })
+      )
+    ).toEqual({ '--kamui-footer-accent': '#2563eb', '--kamui-footer-logo-size': '60px' });
+  });
+});
+
+describe('isDemoText', () => {
+  it("knows the demo store's texts from a real store's", () => {
+    for (const text of ['', null, '<p> </p>', 'متجر رائد', 'ثيم رائد من سلة', 'Raed theme']) {
+      expect(isDemoText(text)).toBe(true);
+    }
+    // "A leading store in ..." is a real description.
+    expect(isDemoText('متجر رائد في حسابات الألعاب')).toBe(false);
+    expect(isDemoText('<p>متجر كاموي</p>')).toBe(false);
+  });
+});
+
+describe('readStoreContacts', () => {
+  const contacts = { whatsapp: '+966500000000', mobile: '0500000000', phone: '+966500000000' };
+
+  it("shows the store's WhatsApp number, and its mobile once, to call", () => {
+    const { whatsapp, rows } = readStoreContacts(contacts, readFooterSettings({}));
+    expect(whatsapp).toEqual({ url: 'https://wa.me/966500000000', display: '+966 50 000 0000' });
+    expect(rows.map((row) => [row.kind, row.callOnly])).toEqual([['mobile', true]]);
+  });
+
+  it("prefers the Theme Editor's own number, with its message", () => {
+    const { whatsapp, rows } = readStoreContacts(
+      contacts,
+      readFooterSettings({ kamui_whatsapp_number: '+966551112222', kamui_whatsapp_message: 'hi' })
+    );
+    expect(whatsapp).toEqual({
+      url: 'https://wa.me/966551112222?text=hi',
+      display: '+966 55 111 2222',
+    });
+    expect(rows.map((row) => row.callOnly)).toEqual([false]);
+  });
+
+  it('keeps full chat links and drops the demo contacts', () => {
+    const { whatsapp, rows } = readStoreContacts(
+      { whatsapp: 'https://wa.me/966501234567', phone: '8001111210', email: 'support@salla.sa' },
+      readFooterSettings({})
+    );
+    expect(whatsapp).toEqual({
+      url: 'https://wa.me/966501234567',
+      display: '+966 50 123 4567',
+    });
+    expect(rows).toEqual([]);
+  });
+});
+
+describe('readSocialLinks', () => {
+  it("maps Salla's networks and skips what has no icon or no link", () => {
+    expect(
+      readSocialLinks(
+        { twitter: 'https://x.com/a', whatsapp: '+966500000000', tiktok: '' } as never,
+        readFooterSettings({})
+      )
+    ).toEqual([{ network: 'x', url: 'https://x.com/a' }]);
   });
 });

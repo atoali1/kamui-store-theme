@@ -52,7 +52,7 @@ describe('Brands', () => {
   it('renders "View All" to the brands page when the theme turns the more button on', () => {
     themeSettings.is_more_button_enabled = true;
     const { container } = render(<Brands data={{ brands: mockBrands, title: 'Our Brands' }} />);
-    const link = container.querySelector('.s-block__display-all');
+    const link = container.querySelector('.kamui-rail__all-link');
     expect(link).toBeTruthy();
     expect(link?.getAttribute('href')).toBe('/brands');
   });
@@ -60,7 +60,7 @@ describe('Brands', () => {
   it('leaves "View All" out when the theme turns the more button off', () => {
     themeSettings.is_more_button_enabled = false;
     const { container } = render(<Brands data={{ brands: mockBrands, title: 'Our Brands' }} />);
-    expect(container.querySelector('.s-block__display-all')).toBeNull();
+    expect(container.querySelector('.kamui-rail__all-link')).toBeNull();
   });
 
   it('still lists the brands when the settings carry no theme', () => {
@@ -68,7 +68,7 @@ describe('Brands', () => {
     try {
       const { container } = render(<Brands data={{ brands: mockBrands, title: 'Our Brands' }} />);
       expect(container.querySelectorAll('.brand-item').length).toBe(3);
-      expect(container.querySelector('.s-block__display-all')).toBeNull();
+      expect(container.querySelector('.kamui-rail__all-link')).toBeNull();
     } finally {
       theme = { settings: themeSettings };
     }

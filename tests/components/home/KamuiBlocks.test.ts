@@ -8,14 +8,12 @@ import {
   pickHomeBlocks,
 } from '../../../app/components/home/kamui/kamuiDefaultBlocks';
 import {
-  KAMUI_CARDS_TOP_DEFAULTS,
   KAMUI_STAGE_PRESET_DEFS,
   resolveStageCards,
 } from '../../../app/components/home/kamui/KamuiSectionStageBlock';
-import { ratioNumber } from '../../../app/components/home/kamui/kamuiBlockOptions';
 import { resolveExGalleryItems } from '../../../app/components/home/kamui/KamuiExCarousel';
 import { resolveRailSource } from '../../../app/components/home/kamui/KamuiProductRail';
-import { KAMUI_EX_CHARACTERS } from '../../../app/components/home/kamui/kamuiAssets';
+import { KAMUI_EX_CHARACTERS, KAMUI_LINKS } from '../../../app/components/home/kamui/kamuiAssets';
 import { KAMUI_CATEGORY_PRESET_META } from '../../../app/components/home/kamui/KamuiCategoryBanner';
 
 type Blocks = Parameters<typeof pickHomeBlocks>[0];
@@ -73,7 +71,6 @@ describe('section stage cards', () => {
     );
     expect(first).toMatchObject({
       preset: 'android-gems',
-      image: KAMUI_CATEGORY_PRESET_META['android-gems'].image,
       url: '/custom',
     });
     expect(second).toMatchObject({
@@ -85,15 +82,18 @@ describe('section stage cards', () => {
 });
 
 describe('EX gallery items', () => {
+  const name = (key: string) => key;
+
   it('shows all built-in characters newest → oldest by default', () => {
-    const items = resolveExGalleryItems({}, false, 'ar', false);
+    const items = resolveExGalleryItems({}, name, 'ar');
     expect(items).toHaveLength(KAMUI_EX_CHARACTERS.length);
     expect(items[0].key).toBe(KAMUI_EX_CHARACTERS[0].id);
+    expect(items[0].name).toBe(`kamui.ex.${KAMUI_EX_CHARACTERS[0].id}`);
     expect(items[0].href.startsWith('/search?q=')).toBe(true);
   });
 
   it('can reverse the built-in order', () => {
-    const items = resolveExGalleryItems({ order: 'oldest' }, false, 'ar', false);
+    const items = resolveExGalleryItems({ order: 'oldest' }, name, 'ar');
     expect(items[0].key).toBe(KAMUI_EX_CHARACTERS[KAMUI_EX_CHARACTERS.length - 1].id);
   });
 
@@ -106,20 +106,20 @@ describe('EX gallery items', () => {
           { 'characters.image': '/a.webp', 'characters.name': { ar: 'أ', en: 'A' } },
         ],
       },
-      true,
-      'en',
-      false
+      name,
+      'en'
     );
     expect(items.map((i) => [i.image, i.name, i.href])).toEqual([
       ['/b.webp', 'B', '/b'],
-      ['/a.webp', 'A', '/products'],
+      ['/a.webp', 'A', KAMUI_LINKS.offers],
     ]);
   });
 });
 
 describe('product rail source', () => {
-  it('defaults to the latest products', () => {
-    expect(resolveRailSource({})).toEqual({ source: 'latest' });
+  it('defaults to the latest products, or the offers while there are none', () => {
+    expect(resolveRailSource({})).toEqual({ source: 'latest', fallbackSource: 'offers' });
+    expect(resolveRailSource({ source: 'offers' })).toEqual({ source: 'offers' });
   });
 
   it('passes the picked categories and products', () => {
@@ -133,28 +133,20 @@ describe('product rail source', () => {
     });
   });
 
-  it("keeps the store's featured list when no products are picked", () => {
-    expect(resolveRailSource({ source: 'selected', products: [] })).toEqual({ source: 'selected' });
+  it('never asks for picked products when none are picked (Salla rejects that request)', () => {
+    expect(resolveRailSource({ source: 'selected', products: [] })).toEqual({
+      source: 'sales',
+      fallbackSource: 'offers',
+    });
   });
 });
 
-describe('gems cards-top layout', () => {
-  it('is the built-in layout of the Gems section only', () => {
-    expect(KAMUI_STAGE_PRESET_DEFS.gems.layout).toBe('cards-top');
-    expect(KAMUI_STAGE_PRESET_DEFS['ex-tiers'].layout).toBeUndefined();
-    expect(KAMUI_STAGE_PRESET_DEFS['gems-ex'].layout).toBeUndefined();
-  });
-
-  it('uses 3.2:1 cards on wide screens and 10:11 on phones', () => {
-    expect(KAMUI_CARDS_TOP_DEFAULTS.cardRatioDesktop).toBe(3.2);
-    expect(KAMUI_CARDS_TOP_DEFAULTS.cardRatioMobile).toBeCloseTo(0.9091, 4);
-  });
-
-  it('parses Theme Editor ratio strings', () => {
-    expect(ratioNumber('1920 / 800', 1)).toBe(2.4);
-    expect(ratioNumber('3 / 1', 1)).toBe(3);
-    expect(ratioNumber('4', 1)).toBe(4);
-    expect(ratioNumber('', 3.2)).toBe(3.2);
-    expect(ratioNumber('wide', 3.2)).toBe(3.2);
+describe('section stage presets', () => {
+  it('shows two wide cards for Gems and three tall ones for the EX tiers', () => {
+    const formats = (cards: (typeof KAMUI_STAGE_PRESET_DEFS)['gems']['cards']) =>
+      cards.map((card) => KAMUI_CATEGORY_PRESET_META[card].format);
+    expect(formats(KAMUI_STAGE_PRESET_DEFS.gems.cards)).toEqual(['wide', 'wide']);
+    expect(formats(KAMUI_STAGE_PRESET_DEFS['ex-tiers'].cards)).toEqual(['tall', 'tall', 'tall']);
+    expect(formats(KAMUI_STAGE_PRESET_DEFS['gems-ex'].cards)).toEqual(['wide', 'wide']);
   });
 });

@@ -1,14 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, waitFor, cleanup } from '@testing-library/react';
+import { render, waitFor, cleanup, fireEvent } from '@testing-library/react';
 import { ProductCard } from '../../../app/components/product/ProductCard';
 import { PRODUCT_IMAGE_PLACEHOLDER } from '../../../app/lib/productImage';
 
 const wishlistState = { ids: [] as number[] };
 
-// Mirrors the real engine's conditional: the image-corner wishlist button only
-// renders for `!isHorizontal && !isFullImage` (theme-engine ProductCard.tsx) —
-// a `layout` change on an already-mounted card unmounts just that button while
-// its siblings (and the whole card) stay mounted.
+// The engine's card: it draws its own heart in the picture's corner, except on a row card,
+// so a `layout` change on a mounted card unmounts that button while the card stays.
 vi.mock('@salla.sa/twilight-theme-engine/product', () => ({
   ProductCard: ({
     product,
@@ -18,19 +16,16 @@ vi.mock('@salla.sa/twilight-theme-engine/product', () => ({
     layout?: string;
   }) => (
     <div
-      className="s-product-card-vertical"
+      className={`s-product-card-entry s-product-card-${layout}`}
       data-testid="engine-card"
       data-image={product.image?.url}
     >
-      <div className="s-product-card-image">
+      <div className="s-product-card-image" data-testid="picture">
+        <img src={product.image?.url} alt="" />
         {layout !== 'horizontal' && (
-          <button
-            type="button"
-            className="s-product-card-wishlist-btn"
-            aria-label="engine wishlist"
-          >
-            {product.name}
-          </button>
+          <div className="s-button-wrap">
+            <button type="button" className="s-product-card-wishlist-btn" aria-label="engine heart" />
+          </div>
         )}
       </div>
       <div className="s-product-card-content-footer" data-testid="footer">
@@ -56,6 +51,7 @@ vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
 }));
 
 const product = { id: 42, name: 'Test product' } as never;
+const heart = () => document.querySelector<HTMLButtonElement>('.kamui-card-heart button');
 
 beforeEach(() => {
   wishlistState.ids = [];
@@ -78,85 +74,94 @@ describe('ProductCard', () => {
     expect(card.parentElement?.hasAttribute('data-image-placeholder')).toBe(false);
   });
 
-  it('portals a wishlist toggle into the engine card footer instead of moving the image one', async () => {
-    const { getByTestId, getByLabelText } = render(<ProductCard product={product} />);
+  it("puts its own heart in the picture's corner and leaves the engine's where it was", async () => {
+    const { getByLabelText, getByTestId } = render(<ProductCard product={product} />);
+    await waitFor(() => expect(heart()).toBeTruthy());
 
-    await waitFor(() => {
-      expect(
-        getByTestId('footer').querySelector('[aria-label="Add or remove to wishlist"]')
-      ).toBeTruthy();
-    });
-
-    // The engine's own image-corner button is untouched — still inside the image container,
-    // not moved (i.e. this is a style hide, not the old appendChild reparenting).
-    expect(getByLabelText('engine wishlist').closest('.s-product-card-image')).toBeTruthy();
-    // Our portaled button lives in the footer, as a distinct element.
-    expect(getByTestId('footer').querySelector('button')).toBeTruthy();
+    expect(heart()?.closest('[data-testid="picture"]')).toBe(getByTestId('picture'));
+    expect(getByLabelText('engine heart').closest('[data-testid="picture"]')).toBeTruthy();
+    expect(heart()).not.toBe(getByLabelText('engine heart'));
   });
 
-  it('hides the engine image-corner button so only one wishlist control is visible', async () => {
-    const { getByTestId, getByLabelText } = render(<ProductCard product={product} />);
-
-    await waitFor(() => expect(getByLabelText('engine wishlist').style.display).toBe('none'));
-    // The footer's portaled button stays visible (no inline hide applied to it).
-    expect(getByTestId('footer').querySelector('button')?.style.display).not.toBe('none');
+  it('leaves the heart of a row card to the engine', async () => {
+    render(<ProductCard product={product} layout="horizontal" />);
+    await waitFor(() =>
+      expect(document.querySelector('salla-add-product-button')?.getAttribute('fill')).toBe('solid')
+    );
+    expect(heart()).toBeNull();
   });
 
-  it('toggles the wishlist through the portaled button without touching the engine node', async () => {
-    const { getByTestId } = render(<ProductCard product={product} />);
-
-    await waitFor(() => expect(getByTestId('footer').querySelector('button')).toBeTruthy());
-    const footerBtn = getByTestId('footer').querySelector('button')!;
-    footerBtn.click();
-
+  it('toggles the wishlist', async () => {
+    render(<ProductCard product={product} />);
+    await waitFor(() => expect(heart()).toBeTruthy());
+    heart()?.click();
     expect(wishlistState.ids).toContain(42);
   });
 
   it('shows a saved product as added when the list sends its id as a string', async () => {
     wishlistState.ids = [42];
-    const { getByTestId } = render(<ProductCard product={{ id: '42', name: 'Listed' } as never} />);
+    render(<ProductCard product={{ id: '42', name: 'Listed' } as never} />);
 
-    await waitFor(() =>
-      expect(getByTestId('footer').querySelector('button')?.className).toContain(
-        's-product-card-wishlist-added'
-      )
-    );
-    expect(getByTestId('footer').querySelector('button')?.getAttribute('aria-pressed')).toBe('true');
+    await waitFor(() => expect(heart()?.className).toContain('s-product-card-wishlist-added'));
+    expect(heart()?.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('reports an unsaved product as not pressed', async () => {
-    const { getByTestId } = render(<ProductCard product={product} />);
-
-    await waitFor(() =>
-      expect(getByTestId('footer').querySelector('button')?.getAttribute('aria-pressed')).toBe(
-        'false'
-      )
-    );
+    render(<ProductCard product={product} />);
+    await waitFor(() => expect(heart()?.getAttribute('aria-pressed')).toBe('false'));
   });
 
   it('marks the heart with the product id, as Twig does, so wishlist apps can find it', async () => {
-    const { getByTestId } = render(<ProductCard product={product} />);
-
-    await waitFor(() =>
-      expect(getByTestId('footer').querySelector('button')?.getAttribute('data-id')).toBe('42')
-    );
+    render(<ProductCard product={product} />);
+    await waitFor(() => expect(heart()?.getAttribute('data-id')).toBe('42'));
   });
 
-  it('unmounts cleanly — no DOM-reparenting removeChild errors', async () => {
-    const { getByTestId, unmount } = render(<ProductCard product={product} />);
-    await waitFor(() => expect(getByTestId('footer').querySelector('button')).toBeTruthy());
+  it('unmounts cleanly, and survives a layout change that takes the engine heart away', async () => {
+    // Moving the engine's own button (`appendChild`) made React throw `NotFoundError` here.
+    const { rerender, unmount } = render(<ProductCard product={product} />);
+    await waitFor(() => expect(heart()).toBeTruthy());
 
+    expect(() => rerender(<ProductCard product={product} layout="horizontal" />)).not.toThrow();
+    await waitFor(() => expect(heart()).toBeNull());
     expect(() => unmount()).not.toThrow();
   });
 
-  it('survives the engine unmounting its own conditional wishlist button on a layout change', async () => {
-    // The old implementation physically moved the engine's image-corner button into the
-    // footer with `appendChild`. React still believed it lived under `.s-product-card-image`,
-    // so when a `layout` change made the engine stop rendering it there, React's reconciler
-    // tried to `removeChild` it from that (no-longer-actual) parent and threw `NotFoundError`.
-    const { getByTestId, rerender } = render(<ProductCard product={product} layout="vertical" />);
-    await waitFor(() => expect(getByTestId('footer').querySelector('button')).toBeTruthy());
+  it("frames the picture by the size in Salla's image URL, before it loads", () => {
+    const shapeOf = (url: string) => {
+      const { container, unmount } = render(
+        <ProductCard product={{ id: 1, name: 'Shape', image: { url } } as never} />
+      );
+      const shape = container.firstElementChild?.getAttribute('data-kamui-shape');
+      unmount();
+      return shape;
+    };
+    expect(shapeOf('https://cdn.salla.sa/x/ab-500x230.625-cd.jpg')).toBe('wide');
+    expect(shapeOf('https://cdn.salla.sa/x/ab-500x500-cd.png')).toBe('square');
+    expect(shapeOf('https://cdn.salla.sa/x/ab-375x500-cd.png')).toBe('square');
+    expect(shapeOf('https://example.com/a.jpg')).toBeNull();
+  });
 
-    expect(() => rerender(<ProductCard product={product} layout="horizontal" />)).not.toThrow();
+  it('reads the shape from the picture itself once it has loaded', () => {
+    const photo = { id: 1, name: 'Photo', image: { url: 'https://example.com/a.jpg' } } as never;
+    const { container } = render(<ProductCard product={photo} />);
+    const img = container.querySelector('img')!;
+    Object.defineProperties(img, { naturalWidth: { value: 600 }, naturalHeight: { value: 600 } });
+    fireEvent.load(img);
+    expect(container.firstElementChild?.getAttribute('data-kamui-shape')).toBe('square');
+  });
+
+  it('gives the styles the translated sold-out words, only for a sold-out product', () => {
+    const words = (extra: object) => {
+      const { container, unmount } = render(
+        <ProductCard product={{ id: 1, name: 'Stock', ...extra } as never} />
+      );
+      const value = (container.firstElementChild as HTMLElement).style.getPropertyValue(
+        '--kamui-sold-out'
+      );
+      unmount();
+      return value;
+    };
+    expect(words({ is_out_of_stock: true })).toBe('"Out of Stock"');
+    expect(words({ is_out_of_stock: false })).toBe('');
   });
 });

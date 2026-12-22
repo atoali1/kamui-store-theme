@@ -71,10 +71,7 @@
 @import './03-elements/radio-images';
 
 @import './04-components/header';
-@import './04-components/footer';
 @import './04-components/social';
-@import './04-components/mobile-bottom-bar';
-@import './04-components/mobile-page-title';
 @import './04-components/menus';
 @import './04-components/bottom-sheet';
 @import './04-components/breadcrumb';
@@ -84,8 +81,6 @@
 @import './04-components/home-blocks';
 @import './04-components/slider';
 @import './04-components/product';
-@import './04-components/product-list';
-@import './04-components/cart';
 @import './04-components/options-panel';
 @import './04-components/reviews';
 @import './04-components/metadata';
@@ -94,20 +89,27 @@
 @import './04-components/no-content-placeholder';
 @import './04-components/gifting';
 @import './04-components/loyalty';
-@import './04-components/thank-you';
 @import './04-components/virtooal';
-@import './04-components/add-product-toast';
+@import './06-kamui/tokens';
 @import './04-components/kamui';
 @import './04-components/kamui-storefront';
 @import './04-components/motion';
-@import './04-components/kamui-header-drawer';
 @import './04-components/kamui-dark';
 @import './04-components/kamui-mobile';
+@import './06-kamui/home';
+@import './06-kamui/ex-gallery';
+@import './06-kamui/rails';
+@import './06-kamui/cards';
+@import './06-kamui/blocks';
+@import './06-kamui/listing';
+@import './06-kamui/product';
+@import './06-kamui/cart';
+@import './06-kamui/header';
+@import './06-kamui/footer';
+@import './06-kamui/pages';
 @import './04-components/kamui-settings';
 @import './04-components/kamui-settings-header';
 @import './04-components/kamui-settings-product';
-@import './04-components/kamui-settings-footer';
-@import './04-components/kamui-home-layout';
 
 @import './05-utilities/chat-bots';
 @import './05-utilities/swal';

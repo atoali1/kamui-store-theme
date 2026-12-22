@@ -1,97 +1,111 @@
-import { allowsMotion, type MotionIntensity } from './tokens';
+import { allowsMotion, MOTION_EASING, type MotionIntensity } from './tokens';
+
+const CARD = '.s-product-card-entry[data-product-id]';
+/** On phones the bottom menu's cart comes first: the notice lies over the header there. */
+const CART_BUTTONS = ['.mobile-bottom-bar__item--cart', '.site-header salla-cart-summary'];
+/** Points on the curve: enough for a smooth path between them. */
+const STEPS = 24;
+
+let pressedCard: HTMLElement | null = null;
 
 /**
- * Animates a lightweight GPU-composited clone of the selected product image
- * along a parabolic curve directly into the visible shopping cart trigger
- * (header cart on desktop or mobile bottom bar cart on phones), then triggers
- * a tactile spring pulse on the cart badge. Never blocks cart mutations.
+ * Click listener (capture phase) that remembers the card a shopper pressed: the same product can
+ * be on the page in several lists, and its picture should leave from the pressed one.
  */
-export function flyProductToCart(
-  sourceEl: HTMLElement | null,
-  imageUrl: string,
-  intensity: MotionIntensity
-): void {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  if (!allowsMotion(intensity, 'minimal')) return;
+export function rememberPressedCard(event: Event): void {
+  pressedCard = (event.target as Element | null)?.closest?.<HTMLElement>(CARD) ?? null;
+}
 
-  // Locate visible cart target (desktop header cart or mobile bottom bar cart)
-  const candidates = [
-    document.querySelector<HTMLElement>('.site-header__actions salla-cart-summary'),
-    document.querySelector<HTMLElement>('.site-header__actions .s-cart-summary-wrapper'),
-    document.querySelector<HTMLElement>('.mobile-bottom-bar a[href*="cart"], .mobile-bottom-bar button[aria-label*="cart"]'),
-  ];
-  const target = candidates.find((el) => {
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
-  });
+/**
+ * Sends a small copy of the product's picture from its card, or from the product page's gallery,
+ * to the cart button, which then bounces. Call it once Salla has confirmed the item: it is
+ * decoration, and must not promise something that failed. Follows the page's motion level
+ * (`<html data-motion>`, "off" when the shopper asked for reduced motion); "minimal" only bounces.
+ */
+export function flyToCart(productId: string): void {
+  const level = document.documentElement.dataset.motion as MotionIntensity | undefined;
+  if (!level || !allowsMotion(level, 'minimal')) return;
 
-  if (!target) return;
+  const cart = CART_BUTTONS.map((button) => document.querySelector<HTMLElement>(button)).find(
+    (button): button is HTMLElement => !!button && isOnScreen(button)
+  );
+  if (!cart) return;
 
-  const targetRect = target.getBoundingClientRect();
-  const endX = targetRect.left + targetRect.width / 2;
-  const endY = targetRect.top + targetRect.height / 2;
-
-  // In minimal mode, only trigger a crisp cart badge pulse without flight travel
-  if (!allowsMotion(intensity, 'balanced') || !sourceEl) {
-    pulseCartTarget(target);
+  const picture = allowsMotion(level, 'balanced') ? findPicture(productId) : undefined;
+  if (!picture) {
+    bounce(cart);
     return;
   }
 
-  const srcRect = sourceEl.getBoundingClientRect();
-  const startSize = Math.min(84, Math.max(52, srcRect.width * 0.32));
-  const startX = srcRect.left + srcRect.width / 2;
-  const startY = srcRect.top + srcRect.height / 2;
-
-  const flyer = document.createElement('div');
-  flyer.className = 'kamui-cart-flyer';
-  flyer.setAttribute('aria-hidden', 'true');
-  flyer.style.width = `${startSize}px`;
-  flyer.style.height = `${startSize}px`;
-  flyer.style.left = '0px';
-  flyer.style.top = '0px';
-  flyer.style.transform = `translate3d(${startX - startSize / 2}px, ${startY - startSize / 2}px, 0) scale(1)`;
-
-  const img = document.createElement('img');
-  img.src = imageUrl;
-  img.alt = '';
-  flyer.appendChild(img);
-  document.body.appendChild(flyer);
-
-  // Parabolic control point lifted gently above the midpoint
-  const midX = (startX + endX) / 2;
-  const midY = Math.min(startY, endY) - Math.min(160, Math.max(70, Math.abs(endX - startX) * 0.24));
-  const duration = intensity === 'immersive' ? 720 : 600;
-  const startTime = performance.now();
-
-  const step = (now: number) => {
-    const rawT = Math.min(1, (now - startTime) / duration);
-    // Ease out cubic for snappy launch & soft landing
-    const t = 1 - Math.pow(1 - rawT, 3);
-    const inv = 1 - t;
-    const x = inv * inv * startX + 2 * inv * t * midX + t * t * endX;
-    const y = inv * inv * startY + 2 * inv * t * midY + t * t * endY;
-    const scale = 1 - t * 0.72;
-    const opacity = rawT > 0.8 ? 1 - (rawT - 0.8) / 0.2 : 1;
-    const rot = (endX > startX ? 1 : -1) * Math.sin(t * Math.PI) * 14;
-
-    flyer.style.transform = `translate3d(${x - startSize / 2}px, ${y - startSize / 2}px, 0) scale(${scale}) rotate(${rot}deg)`;
-    flyer.style.opacity = String(opacity);
-
-    if (rawT < 1) {
-      requestAnimationFrame(step);
-    } else {
-      flyer.remove();
-      pulseCartTarget(target);
-    }
+  const from = picture.getBoundingClientRect();
+  const to = cart.getBoundingClientRect();
+  const size = Math.min(84, Math.max(52, from.width * 0.32));
+  const start = { x: from.left + from.width / 2, y: from.top + from.height / 2 };
+  const end = { x: to.left + to.width / 2, y: to.top + to.height / 2 };
+  // The curve is pulled up above both ends, more so on a long way, but not off the screen.
+  const lift = Math.min(160, Math.max(70, Math.abs(end.x - start.x) * 0.24));
+  const top = {
+    x: (start.x + end.x) / 2,
+    y: Math.max(size / 2, Math.min(start.y, end.y) - lift),
   };
+  const turn = end.x > start.x ? 14 : -14;
 
-  requestAnimationFrame(step);
+  const copy = document.createElement('img');
+  copy.src = picture.currentSrc || picture.src;
+  copy.alt = '';
+  copy.className = 'cart-flight';
+  copy.style.width = copy.style.height = `${size}px`;
+  document.body.append(copy);
+
+  const frames = Array.from({ length: STEPS + 1 }, (_, step) => {
+    const time = step / STEPS;
+    const t = 1 - (1 - time) ** 3; // fast start, soft landing
+    const x = (1 - t) ** 2 * start.x + 2 * (1 - t) * t * top.x + t ** 2 * end.x;
+    const y = (1 - t) ** 2 * start.y + 2 * (1 - t) * t * top.y + t ** 2 * end.y;
+    return {
+      transform: `translate(${x - size / 2}px, ${y - size / 2}px) scale(${1 - t * 0.72}) rotate(${Math.sin(t * Math.PI) * turn}deg)`,
+      opacity: time > 0.8 ? (1 - time) / 0.2 : 1,
+    };
+  });
+  copy.animate(frames, level === 'immersive' ? 720 : 600).onfinish = () => {
+    copy.remove();
+    bounce(cart);
+  };
 }
 
-function pulseCartTarget(target: HTMLElement) {
-  target.classList.remove('is-cart-bouncing');
-  void target.offsetWidth;
-  target.classList.add('is-cart-bouncing');
-  window.setTimeout(() => target.classList.remove('is-cart-bouncing'), 520);
+function findPicture(productId: string): HTMLImageElement | undefined {
+  const cards = [pressedCard, ...document.querySelectorAll<HTMLElement>(CARD)].filter(
+    (card) => card?.dataset.productId === productId
+  );
+  // The product page's own row is `#product-<id>`; its slider shows one picture at a time.
+  const gallery = `#product-${productId} .product-gallery`;
+  return [
+    ...cards.map((card) => card!.querySelector<HTMLImageElement>('.s-product-card-image img')),
+    document.querySelector<HTMLImageElement>(`${gallery} .swiper-slide-active img`),
+    document.querySelector<HTMLImageElement>(`${gallery} img`),
+  ].find((image): image is HTMLImageElement => !!image && isOnScreen(image));
+}
+
+function isOnScreen(element: Element): boolean {
+  const { width, height, top, bottom, left, right } = element.getBoundingClientRect();
+  return (
+    width > 0 &&
+    height > 0 &&
+    bottom > 0 &&
+    right > 0 &&
+    top < window.innerHeight &&
+    left < window.innerWidth
+  );
+}
+
+function bounce(cart: HTMLElement): void {
+  cart.animate(
+    [
+      { transform: 'scale(1)' },
+      { transform: 'scale(1.26)', offset: 0.35 },
+      { transform: 'scale(0.92)', offset: 0.7 },
+      { transform: 'scale(1)' },
+    ].map((frame) => ({ ...frame, easing: MOTION_EASING.spring })),
+    480
+  );
 }

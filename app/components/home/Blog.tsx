@@ -5,6 +5,8 @@ import { useDate } from '@salla.sa/twilight-theme-engine/hooks';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { blog } from '@salla.sa/twilight-theme-engine/api/blog';
 import { ScrollCarousel } from '../common';
+import { isLightColor } from '../../lib/colorTone';
+import { readColor } from '../../lib/theme/settingsValue';
 import { CalendarIcon, UserIcon } from '../icons';
 import {
   blogArticleAuthor,
@@ -21,12 +23,15 @@ export interface BlogProps {
     title?: string;
     /** Smaller text under the heading; hidden when empty. */
     description?: string;
-    /** twilight.json `background_color`: the band's color; light gray when unset. */
+    /** twilight.json `background_color`: a band behind the articles; none for the default gray. */
     background_color?: string;
     position?: number;
     [key: string]: unknown;
   };
 }
+
+/** twilight.json's own default: saved with every block, so it doesn't mean the merchant wants a band. */
+const DEFAULT_BACKGROUND = '#f9fafb';
 
 // The image repeats the title's link, so it stays out of the tab order and the
 // accessibility tree. Both link adapters forward these; BaseLinkProps just
@@ -54,7 +59,7 @@ function ArticleCard({ article }: { article: BlogArticleData }) {
             alt=""
             className="w-full h-full object-cover"
             width={640}
-            height={290}
+            height={360}
           />
         )}
       </Link>
@@ -86,7 +91,6 @@ function ArticleCard({ article }: { article: BlogArticleData }) {
  * `blog` home block: the articles the merchant picked, as cards in the theme's
  * {@link ScrollCarousel}. The block only saves which articles were picked, so
  * each one's image, summary, author and date come from `blog/articles/<id>`.
- * Styling: `04-components/home-blocks.scss`.
  */
 export const Blog = memo(function Blog({ data }: BlogProps) {
   const { t } = useTranslation();
@@ -116,24 +120,19 @@ export const Blog = memo(function Blog({ data }: BlogProps) {
   // An empty title hides the heading; a block saved before the field existed has none.
   const title = (data.title ?? t('blocks.home.blog', 'Blog')).trim();
   const description = data.description?.trim();
-  const background = data.background_color?.trim();
+  const color = readColor(data.background_color);
+  const background = color.toLowerCase() === DEFAULT_BACKGROUND ? '' : color;
 
   return (
     // The band is on the block's own wrapper: the engine's section takes a class, not a style.
-    <div className="s-blog" style={background ? { backgroundColor: background } : undefined}>
+    // `data-tone` keeps the heading readable on it in light and dark mode.
+    <div
+      className="s-blog"
+      data-tone={background ? (isLightColor(background) ? 'light' : 'dark') : undefined}
+      style={background ? { backgroundColor: background } : undefined}
+    >
       <div className="container">
-        <ScrollCarousel
-          heading={
-            (title || description) && (
-              <>
-                {title && <h2 className="s-blog__title">{title}</h2>}
-                {description && <p className="s-blog__desc">{description}</p>}
-              </>
-            )
-          }
-          prevLabel={t('blocks.home.reviews_prev', 'Previous')}
-          nextLabel={t('blocks.home.reviews_next', 'Next')}
-        >
+        <ScrollCarousel title={title} description={description}>
           {slots.map(({ id, article }, index) =>
             article ? (
               <ArticleCard key={`${id}:${index}`} article={article} />

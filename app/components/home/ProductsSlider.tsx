@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { product, type ProductsListSource } from '@salla.sa/twilight-theme-engine/api/product';
-import { Link } from '@salla.sa/twilight-theme-engine/common';
-import { ProductsListSkeleton } from '@salla.sa/twilight-components-react';
 import { ScrollCarousel } from '../common';
+import { ProductSkeletons } from '../common/ProductSkeletons';
 import { ProductCard } from '../product';
 import { blockLimit } from '../../lib/blockLimit';
 import { showsDisplayAll } from '../../lib/displayAll';
@@ -27,33 +25,15 @@ export interface ProductsSliderProps {
   onResolve?: (count: number) => void;
 }
 
-function ProductsHeading({ title, displayAllUrl }: { title?: string; displayAllUrl: string }) {
-  const { t } = useTranslation();
-  return (
-    <div className="s-products-carousel__head">
-      {title && <h2 className="s-products-carousel__title">{title}</h2>}
-      {displayAllUrl && (
-        <Link to={displayAllUrl} className="s-block__display-all">
-          {t('blocks.home.display_all', 'View All')}
-          <i className="sicon-arrow-left" aria-hidden="true" />
-        </Link>
-      )}
-    </div>
-  );
-}
-
 /**
  * `products-slider` home block + the product page's "similar products" block
  * (rendered as `best-offers-<n>-slider` by the engine).
  *
  * Replaces the engine's Swiper (`<salla-products-slider>`) with the theme's
- * {@link ScrollCarousel} — a native row of whole cards with its arrows beside the
- * title, matching the homepage testimonials. Cards are always vertical: the store's
- * `product_card_layout` applies to grids and lists, not sliders.
- * Styling: `04-components/home-blocks.scss`.
+ * {@link ScrollCarousel}: the look of the Kamui product rails. Cards are always vertical:
+ * the store's `product_card_layout` applies to grids and lists, not sliders.
  */
 export function ProductsSlider({ data, onResolve }: ProductsSliderProps) {
-  const { t } = useTranslation();
   const source = data.products?.source;
   const sourceValue = data.products?.source_value ?? undefined;
   const limit = blockLimit(data.limit);
@@ -116,30 +96,19 @@ export function ProductsSlider({ data, onResolve }: ProductsSliderProps) {
       ? displayAll
       : '';
 
-  const heading = (title || displayAllUrl) && (
-    <ProductsHeading title={title} displayAllUrl={displayAllUrl} />
-  );
-
   return (
-    <div className="s-products-carousel s-products-carousel--vertical">
-      {!isSuccess ? (
-        <>
-          {heading && <div className="scroll-carousel__head">{heading}</div>}
-          <ProductsListSkeleton />
-        </>
-      ) : (
-        <ScrollCarousel
-          heading={heading}
-          prevLabel={t('blocks.home.reviews_prev', 'Previous')}
-          nextLabel={t('blocks.home.reviews_next', 'Next')}
-        >
-          {(items ?? []).map((item) => (
+    <div className="s-products-carousel">
+      <ScrollCarousel title={title} displayAllUrl={displayAllUrl}>
+        {isSuccess ? (
+          items?.map((item) => (
             <div key={item.id} className="s-products-carousel__slide">
               <ProductCard product={item} layout="vertical" />
             </div>
-          ))}
-        </ScrollCarousel>
-      )}
+          ))
+        ) : (
+          <ProductSkeletons />
+        )}
+      </ScrollCarousel>
     </div>
   );
 }

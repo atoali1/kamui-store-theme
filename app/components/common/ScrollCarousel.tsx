@@ -1,20 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
-import { ArrowLeftIcon, ArrowRightIcon } from '../icons';
 import { useDragScroll } from '../../hooks/useDragScroll';
 import { useMotionAllowed } from '../../hooks/useMotionAllowed';
 import { forwardSign } from '../../lib/scrollDirection';
-import { CarouselDots } from './CarouselDots';
+import { CarouselArrow } from '../home/kamui/CarouselArrow';
+import { BlockHead, type BlockHeadProps } from './BlockHead';
 
-export interface ScrollCarouselProps {
+/** The heading shares its line with the arrows; without one they go under the row. */
+export interface ScrollCarouselProps extends Omit<BlockHeadProps, 'children'> {
   children: ReactNode;
-  /** Extra class on the scroll track. */
-  className?: string;
-  /** The row's title, on the same line as its arrows. Without one the arrows go under the row. */
-  heading?: ReactNode;
-  prevLabel: string;
-  nextLabel: string;
+  /** Shown between the heading and the row. */
+  intro?: ReactNode;
+  /** Previous / next buttons, when the row is longer than the screen. On by default. */
+  showArrows?: boolean;
   /** Scroll forward one slide on a timer, back to the start at the end. Off by default. */
   autoPlay?: boolean;
 }
@@ -36,52 +35,30 @@ interface RailState {
   fits: boolean;
   atStart: boolean;
   atEnd: boolean;
-  /** Visible share of the row and how far along it is, for the phone dots. */
-  visible: number;
-  progress: number;
-  /** The slides in view, 1-based, and how many there are. */
-  first: number;
-  last: number;
-  total: number;
 }
 
 function readRail(el: HTMLElement): RailState {
   const max = el.scrollWidth - el.clientWidth;
   const position = Math.abs(el.scrollLeft);
-  const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
-  const step = slideStep(el);
-  const total = el.children.length;
-  const perPage = Math.min(total, slidesPerPage(el.clientWidth, gap, step));
-  const first = Math.min(Math.round(position / step), total - perPage);
-  return {
-    fits: max <= 2,
-    atStart: position <= 2,
-    atEnd: position >= max - 2,
-    visible: el.scrollWidth ? el.clientWidth / el.scrollWidth : 1,
-    progress: max > 0 ? Math.min(1, position / max) : 0,
-    first: first + 1,
-    last: first + perPage,
-    total,
-  };
+  return { fits: max <= 2, atStart: position <= 2, atEnd: position >= max - 2 };
 }
 
 /** How long each slide stays before {@link ScrollCarousel}'s `autoPlay` moves on. */
 const AUTO_PLAY_INTERVAL_MS = 5000;
 
 /**
- * Horizontal row of whole slides, with arrows and a "1–4 of 8" count beside its
- * title (dots on phones, {@link CarouselDots}) and no controls at all when every
- * slide fits. The arrows move a page at a time and stop at the ends. Mouse drag,
- * native touch momentum, RTL-aware. The shared mechanism behind the products,
- * testimonials and blog rows; slide widths are set per block in
- * `04-components/home-blocks.scss`.
+ * Horizontal row of slides under a {@link BlockHead}, with the round arrows of the Kamui rails and
+ * no arrows at all when every slide fits. They move a page at a time and stop at the ends. Mouse
+ * drag, native touch momentum, RTL-aware. Shared by the generic home blocks and the product page's
+ * "similar products"; each block sets its slides per view in `06-kamui/blocks.scss`.
  */
 export function ScrollCarousel({
   children,
-  className = '',
-  heading,
-  prevLabel,
-  nextLabel,
+  title,
+  description,
+  displayAllUrl,
+  intro,
+  showArrows = true,
   autoPlay = false,
 }: ScrollCarouselProps) {
   const { t } = useTranslation();
@@ -145,32 +122,23 @@ export function ScrollCarousel({
     return () => window.clearInterval(timer);
   }, [playing]);
 
-  const nav = !rail?.fits && (
+  const nav = showArrows && !rail?.fits && (
     <div className={`scroll-carousel__nav${rail ? '' : ' invisible'}`}>
-      {rail && (
-        <span className="scroll-carousel__count">
-          {rail.first === rail.last ? rail.first : `${rail.first}–${rail.last}`}{' '}
-          {t('blocks.home.count_of', 'of')} {rail.total}
-        </span>
-      )}
-      <button
-        type="button"
-        aria-label={prevLabel}
+      <CarouselArrow
+        dir="prev"
+        label={t('blocks.home.reviews_prev', 'Previous')}
         disabled={rail?.atStart ?? true}
         onClick={() => page(-1)}
-      >
-        <ArrowRightIcon aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        aria-label={nextLabel}
+      />
+      <CarouselArrow
+        dir="next"
+        label={t('blocks.home.reviews_next', 'Next')}
         disabled={rail?.atEnd ?? false}
         onClick={() => page(1)}
-      >
-        <ArrowLeftIcon aria-hidden="true" />
-      </button>
+      />
     </div>
   );
+  const hasHead = Boolean(title || description || displayAllUrl);
 
   return (
     <div
@@ -193,27 +161,23 @@ export function ScrollCarousel({
         },
       })}
     >
-      {heading && (
-        <div className="scroll-carousel__head">
-          <div className="scroll-carousel__heading">{heading}</div>
+      {hasHead && (
+        <BlockHead title={title} description={description} displayAllUrl={displayAllUrl}>
           {nav}
-        </div>
+        </BlockHead>
       )}
+      {intro}
 
       <div
         ref={track}
-        className={['scroll-carousel__track hide-scroll', dragging && 'is-dragging', className]
-          .filter(Boolean)
-          .join(' ')}
+        className={`scroll-carousel__track hide-scroll${dragging ? ' is-dragging' : ''}`}
         onScroll={sync}
         {...drag}
       >
         {children}
       </div>
 
-      <CarouselDots track={track} visible={rail?.visible ?? 1} progress={rail?.progress ?? 0} />
-
-      {!heading && nav && <div className="scroll-carousel__foot">{nav}</div>}
+      {!hasHead && nav && <div className="scroll-carousel__foot">{nav}</div>}
     </div>
   );
 }

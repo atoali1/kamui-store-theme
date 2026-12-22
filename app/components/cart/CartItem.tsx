@@ -3,9 +3,12 @@ import type { Money, CartItem as CartItemType } from '@salla.sa/twilight-theme-e
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useMoney } from '@salla.sa/twilight-theme-engine/hooks/useMoney';
 import { Link, Image } from '@salla.sa/twilight-theme-engine/common';
+import { useCartItemRemoval } from '@salla.sa/twilight-theme-engine/cart';
 import { SallaCartItemOffers } from '@salla.sa/twilight-components-react/cart-item-offers';
-import { Delete01Icon, MinusIcon, PlusIcon } from '../icons';
+import { CloseIcon, MinusIcon, PlusIcon } from '../icons';
 import { ProductOptionsPanel, type PanelOption } from '../common/ProductOptionsPanel';
+import { trackCartEdit } from './cartEdits';
+import { CartItemExtras } from './CartItemExtras';
 
 interface CartItemProps {
   item: CartItemType;
@@ -14,16 +17,6 @@ interface CartItemProps {
   onMutated?: () => void;
 }
 
-/**
- * Theme fork of the engine `CartItem`.
- *
- * Differences from upstream:
- *  - flat row (border-separated) instead of a padded `bg-white` card;
- *  - the "Total:" label is dropped (the cart-page column heading covers it);
- *  - the delete control is a plain trash icon at the row end, not a red icon
- *    button in the corner.
- * Upgrade notes: `FORKS.md`.
- */
 function toNumber(value: number | Money | undefined): number | undefined {
   if (value === undefined) return undefined;
   if (typeof value === 'number') return value;
@@ -33,6 +26,16 @@ function toNumber(value: number | Money | undefined): number | undefined {
 function moneyCurrency(value: number | Money | undefined): string | undefined {
   if (typeof value !== 'object') return undefined;
   return value.currency;
+}
+
+/** Salla's own words for a change it refused, such as more than is in stock. */
+function refusalReason(error: unknown): string | undefined {
+  const answer = (
+    error as {
+      response?: { data?: { error?: { message?: string; fields?: Record<string, string[]> } } };
+    }
+  )?.response?.data?.error;
+  return Object.values(answer?.fields ?? {}).flat()[0] ?? answer?.message;
 }
 
 /**
@@ -61,6 +64,14 @@ function CartQuantity({
   const [draft, setDraft] = useState<string | null>(null);
   const pending = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Tells checkout (`cartEdits`) that the queued quantity will not be sent any more.
+  const settle = useRef<() => void>(undefined);
+
+  const dropQueued = useCallback(() => {
+    clearTimeout(timer.current);
+    settle.current?.();
+    pending.current = false;
+  }, []);
 
   // follow a server-corrected quantity on refetch, but not while the user is
   // mid-edit (a stale refetch would otherwise snap the number back)
@@ -71,30 +82,33 @@ function CartQuantity({
   // Never let a debounced commit fire after the row is gone (deleted mid-edit)
   // or once it's being deleted — it would `updateItem` a stale / removed id.
   useEffect(() => {
-    if (disabled) {
-      clearTimeout(timer.current);
-      pending.current = false;
-    }
-  }, [disabled]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+    if (disabled) dropQueued();
+  }, [disabled, dropQueued]);
+  useEffect(() => dropQueued, [dropQueued]);
 
   const commit = useCallback(
     (next: number) => {
       const clamped = Math.max(1, max ? Math.min(next, max) : next);
       setQty(clamped);
       setDraft(null);
+      dropQueued();
       pending.current = true;
-      clearTimeout(timer.current);
+      let sent!: () => void;
+      trackCartEdit(new Promise<void>((resolve) => (sent = resolve)));
+      settle.current = sent;
       timer.current = setTimeout(() => {
         pending.current = false;
+        settle.current = undefined;
         // Revert to the server-confirmed `value`, not the locally-optimistic
         // chain — a failed update never changes it, and mid-burst edits (e.g.
         // 3 -> 4 before 2 -> 3 ever committed) would otherwise roll back to
         // an unconfirmed intermediate quantity instead of the real one.
-        onChange(clamped).catch(() => setQty(value));
+        onChange(clamped)
+          .catch(() => setQty(value))
+          .finally(sent);
       }, 350);
     },
-    [max, onChange, value]
+    [max, onChange, value, dropQueued]
   );
 
   return (
@@ -124,8 +138,7 @@ function CartQuantity({
             if (n >= 1) commit(n);
             else {
               // Drop a send queued by the previous keystroke (12 -> "1" -> "").
-              clearTimeout(timer.current);
-              pending.current = false;
+              dropQueued();
               setQty(value);
               setDraft(digits);
             }
@@ -146,54 +159,38 @@ function CartQuantity({
   );
 }
 
-/** Name + price/offer badges + weight — the left column's text block. */
+/** Name, unit price before and after the discount, weight and offers. */
 function CartItemInfo({ item }: { item: CartItemType }) {
   const { t } = useTranslation();
   const { format } = useMoney();
+  const money = (value: number | Money | undefined) =>
+    format(toNumber(value), { currency: moneyCurrency(value) });
 
   return (
-    <div className="space-y-1">
-      <div className="text-gray-900 leading-6 text-lg font-bold">
-        <Link to={item.url} className="text-base">
-          {item.product_name}
-        </Link>
-      </div>
+    <div className="cart-item__info">
+      <h2 className="cart-item__name">
+        <Link to={item.url}>{item.product_name}</Link>
+      </h2>
 
-      <div className="flex items-center gap-2 flex-wrap">
-        {item.offer && (
-          <span className="text-sm text-gray-500 line-through item-regular-price">
-            {format(toNumber(item.product_price), {
-              currency: moneyCurrency(item.product_price),
-            })}
-          </span>
-        )}
-
-        {item.is_on_sale && (
-          <span className="inline-flex gap-1 leading-4 text-sm text-gray-500 line-through item-original-price">
-            {format(toNumber(item.original_price), {
-              currency: moneyCurrency(item.original_price),
-            })}
-          </span>
-        )}
-
-        <span
-          className={`inline-flex gap-1 leading-4 item-price ${item.has_discount ? 'text-red-800' : 'text-sm text-gray-500'}`}
-        >
-          {format(toNumber(item.price), { currency: moneyCurrency(item.price) })}
+      <div className="cart-item__prices">
+        {item.offer && <s className="item-regular-price">{money(item.product_price)}</s>}
+        {item.is_on_sale && <s className="item-original-price">{money(item.original_price)}</s>}
+        <span className={`item-price${item.has_discount ? ' is-discounted' : ''}`}>
+          {money(item.price)}
         </span>
       </div>
 
       {item.weight_label && (
-        <p className="text-sm text-gray-500">
+        <p className="cart-item__meta">
           {t('pages.products.weight')}: <span>{item.weight_label}</span>
         </p>
       )}
 
       {item.offer && !item.detailed_offers?.length && (
-        <span className="old-offers flex items-center gap-1 mx-1.5">
-          <i className="sicon-discount-calculator text-gray-500 offer-icon"></i>
-          <span className="text-sm text-gray-500 offer-name">{item.offer.names}</span>
-        </span>
+        <p className="cart-item__meta old-offers">
+          <i className="sicon-discount-calculator offer-icon" aria-hidden="true" />
+          <span className="offer-name">{item.offer.names}</span>
+        </p>
       )}
 
       {item.detailed_offers && item.detailed_offers.length > 0 && (
@@ -232,7 +229,7 @@ function CartItemQuantity({
           name="quantity"
           aria-label={t('pages.products.quantity', 'Quantity')}
         />
-        <span className="w-10 text-center">{item.quantity}</span>
+        <span className="cart-item__fixed-quantity">{item.quantity}</span>
       </>
     );
   }
@@ -262,6 +259,11 @@ function cartItemTotalLabel(
     : format(toNumber(item.total), { currency: moneyCurrency(item.total) });
 }
 
+/**
+ * One cart item as a card: picture, name and price, quantity, total, remove, the picked options,
+ * and the note and files when the product accepts them. Theme fork of the engine `CartItem`,
+ * upgrade notes: `FORKS.md`.
+ */
 export function CartItem({ item, isFirst = false, onMutated }: CartItemProps) {
   const { t } = useTranslation();
   const { format } = useMoney();
@@ -286,14 +288,29 @@ export function CartItem({ item, isFirst = false, onMutated }: CartItemProps) {
       payload?.set('quantity', String(quantity));
       // Refetch only on success — on rejection the caller reverts the
       // optimistic quantity locally instead (server state didn't change).
-      await window.salla?.cart.updateItem(payload ?? { id: item.id, quantity });
+      try {
+        await window.salla?.cart.updateItem(payload ?? { id: item.id, quantity });
+      } catch (error) {
+        // The SDK stays silent here, and the number would jump back for no visible reason.
+        const reason = refusalReason(error);
+        if (reason) window.salla?.notify.error(reason);
+        throw error;
+      }
       onMutated?.();
     },
     [item.id, onMutated]
   );
 
+  const saveNote = async () => {
+    const form = formRef.current;
+    // Not `reportValidity()`: it would move the shopper away from what they press next.
+    if (!form?.checkValidity()) throw new Error('Required options are missing');
+    await window.salla?.cart.updateItem(new FormData(form));
+    onMutated?.();
+  };
+
   // Only the item's product-options run through the SDK form handler; the
-  // quantity stepper posts to `salla.cart` itself (above).
+  // quantity stepper and the note post to `salla.cart` themselves (above).
   const handleChange = (e: React.ChangeEvent<HTMLFormElement>) => {
     if (!(e.target as HTMLElement)?.closest?.('salla-product-options')) return;
     window.salla?.form.onChange('cart.updateItem', e);
@@ -301,7 +318,7 @@ export function CartItem({ item, isFirst = false, onMutated }: CartItemProps) {
   };
 
   const handleDelete = async () => {
-    if (deleting) return;
+    if (deletingRef.current) return;
     deletingRef.current = true;
     setDeleting(true);
     try {
@@ -309,11 +326,15 @@ export function CartItem({ item, isFirst = false, onMutated }: CartItemProps) {
       // Prefer a refetch (also refreshes the summary); fall back to dropping the row.
       if (onMutated) onMutated();
       else setRemoved(true);
-    } catch {
+    } catch (error) {
       deletingRef.current = false;
       setDeleting(false);
+      throw error;
     }
   };
+
+  // Guests delete straight away; logged-in shoppers are first offered to move it to the wishlist.
+  const { requestRemove, prompt } = useCartItemRemoval(item, { onDelete: handleDelete });
 
   if (removed) return null;
 
@@ -321,54 +342,51 @@ export function CartItem({ item, isFirst = false, onMutated }: CartItemProps) {
 
   return (
     <form ref={formRef} onChange={handleChange} id={`item-${item.id}`}>
-      <section className="cart-item relative border-b border-gray-200 pb-6 mb-6">
+      <section className={`cart-item${deleting ? ' is-removing' : ''}`}>
         <input type="hidden" name="id" value={item.id} />
 
-        <div className="md:flex rtl:space-x-reverse md:space-x-12 items-start justify-between mb-4 last:mb-0">
-          <div className="flex flex-1 rtl:space-x-reverse space-x-4">
-            <Link to={item.url} className="relative overflow-hidden shrink-0">
-              <Image
-                src={item.product_image}
-                alt={item.product_name}
-                className="flex-none w-24 h-20 object-center object-cover"
-                aspectRatio="6/5"
-                priority={isFirst}
-              />
+        <div className="cart-item__row">
+          <Link to={item.url} className="cart-item__picture">
+            <Image
+              src={item.product_image}
+              alt={item.product_name}
+              width={132}
+              height={74}
+              objectFit="contain"
+              priority={isFirst}
+              noWrapper
+            />
+            {isFreeProduct && (
+              <span className="cart-item__free">
+                {t('pages.loyalty_program.free_product', 'Free')}
+              </span>
+            )}
+          </Link>
 
-              {isFreeProduct && (
-                <div className="free-ribbon absolute top-[11px] right-[-38px] w-32 bg-red-600 text-white text-xs font-bold text-center py-1 rotate-45 shadow-md">
-                  {t('pages.loyalty_program.free_product', 'Free')}
-                </div>
-              )}
-            </Link>
+          <CartItemInfo item={item} />
 
-            <CartItemInfo item={item} />
-          </div>
-
-          <div className="cart-item__controls mt-5 md:mt-0 flex gap-6 md:gap-8 justify-between items-center md:items-start">
+          <div className="cart-item__controls">
             <CartItemQuantity item={item} disabled={deleting} onChange={changeQuantity} />
-
-            <p className="flex-none font-bold">
-              {/* label shows on mobile only — desktop has the column heading */}
-              <span className="md:hidden">{t('blocks.cart.item_total', 'Total')}: </span>
-              <span className="inline-block item-total">{cartItemTotalLabel(item, format, t)}</span>
+            <p className="cart-item__total">
+              {t('blocks.cart.item_total', 'Total')}:{' '}
+              <span className="item-total">{cartItemTotalLabel(item, format, t)}</span>
             </p>
-
-            <button
-              type="button"
-              className="cart-item__delete shrink-0 text-gray-400 transition-colors hover:text-red-600"
-              aria-label={t('common.elements.remove', 'Remove from the cart')}
-              aria-busy={deleting}
-              disabled={deleting}
-              onClick={handleDelete}
-            >
-              {deleting ? (
-                <span className="cart-item__delete-spinner" aria-hidden="true" />
-              ) : (
-                <Delete01Icon aria-hidden="true" className="h-5 w-5" />
-              )}
-            </button>
           </div>
+
+          <button
+            type="button"
+            className="cart-item__delete"
+            aria-label={`${t('common.elements.remove', 'Remove from the cart')}: ${item.product_name}`}
+            aria-busy={deleting}
+            disabled={deleting}
+            onClick={requestRemove}
+          >
+            {deleting ? (
+              <span className="cart-item__delete-spinner" aria-hidden="true" />
+            ) : (
+              <CloseIcon aria-hidden="true" />
+            )}
+          </button>
         </div>
 
         {item.options && item.options.length > 0 && (
@@ -386,6 +404,9 @@ export function CartItem({ item, isFirst = false, onMutated }: CartItemProps) {
             />
           </ProductOptionsPanel>
         )}
+
+        <CartItemExtras item={item} onSaveNote={saveNote} />
+        {prompt}
       </section>
     </form>
   );

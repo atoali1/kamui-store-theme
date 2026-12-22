@@ -1,10 +1,8 @@
-import { Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { FixedProductsSkeleton } from '@salla.sa/twilight-components-react';
-import { Link } from '@salla.sa/twilight-theme-engine/common';
-import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useTwilight } from '@salla.sa/twilight-theme-engine/providers';
 import { product, type ProductsListSource } from '@salla.sa/twilight-theme-engine/api/product';
+import { BlockHead } from '../common/BlockHead';
+import { ProductSkeletons } from '../common/ProductSkeletons';
 import { ProductCard } from '../product';
 import { blockLimit } from '../../lib/blockLimit';
 import { showsDisplayAll } from '../../lib/displayAll';
@@ -38,8 +36,6 @@ export interface FixedProductsProps {
  * Upgrade notes: `FORKS.md`.
  */
 export function FixedProducts({ data }: FixedProductsProps) {
-  const { t } = useTranslation();
-
   const title = data.title;
   const limit = blockLimit(data.limit);
   const { theme } = useTwilight();
@@ -56,47 +52,35 @@ export function FixedProducts({ data }: FixedProductsProps) {
     })
   );
 
-  const products = result?.items ?? [];
+  const products = (result?.items ?? []).slice(0, limit);
+  if (!isLoading && !products.length) return null;
 
-  if (isLoading) {
-    return <FixedProductsSkeleton />;
-  }
-
-  if (!products.length) return null;
-
-  const displayAllUrl = showsDisplayAll(data.products.source, products.length, limit, result?.next)
-    ? data.display_all_url
-    : null;
+  const displayAllUrl =
+    !isLoading && showsDisplayAll(data.products.source, products.length, limit, result?.next)
+      ? data.display_all_url
+      : null;
 
   return (
-    <Suspense fallback={<FixedProductsSkeleton />}>
-      {title && (
-        <div className="s-block__title">
-          <div className="right-side">
-            <h2>{title}</h2>
-          </div>
-          {displayAllUrl && (
-            <Link to={displayAllUrl} className="s-block__display-all">
-              {t('blocks.home.display_all', 'View All')}
-              <i className="sicon-arrow-left"></i>
-            </Link>
-          )}
-        </div>
-      )}
+    <>
+      {title && <BlockHead title={title} displayAllUrl={displayAllUrl} />}
       <div
         className={
           's-products-list-wrapper ' +
           (isVertical ? 's-products-list-vertical-cards' : 's-products-list-horizontal-cards')
         }
       >
-        {products.slice(0, limit).map((product) => (
-          <ProductCard
-            key={product.id}
-            product={product}
-            layout={isVertical ? 'vertical' : 'horizontal'}
-          />
-        ))}
+        {isLoading ? (
+          <ProductSkeletons count={Math.min(limit ?? 4, 8)} />
+        ) : (
+          products.map((item) => (
+            <ProductCard
+              key={item.id}
+              product={item}
+              layout={isVertical ? 'vertical' : 'horizontal'}
+            />
+          ))
+        )}
       </div>
-    </Suspense>
+    </>
   );
 }

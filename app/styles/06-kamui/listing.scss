@@ -1,0 +1,1519 @@
+/* Kamui: products pages: offers, categories, search, tags, brands. Colours and shapes: tokens.scss.
+   Markup: components/product/ProductListPage.tsx and components/product/listing/. The product
+   card itself: cards.scss. */
+
+.kamui-listing {
+  /* Products per row and the space between them. */
+  --kl-cols: 2;
+  --kl-row-cols: 1;
+  --kl-gap: 10px;
+
+  margin-bottom: 2.5rem;
+}
+
+@media (max-width: 359.98px) {
+  .kamui-listing {
+    --kl-gap: 8px;
+  }
+}
+
+@media (min-width: 640px) {
+  .kamui-listing {
+    --kl-cols: 3;
+    --kl-gap: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kamui-listing {
+    --kl-cols: 4;
+    --kl-row-cols: 2;
+    --kl-gap: 1.25rem;
+
+    &.has-filter-column {
+      --kl-cols: 3;
+      --kl-row-cols: 1;
+    }
+  }
+}
+
+/* The Theme Editor's column choices (`kamui_grid_columns_desktop`, `kamui_grid_columns_mobile`). */
+@media (min-width: 1024px) {
+  @each $columns in (3, 4, 5) {
+    .kamui-listing[data-kamui-grid-desktop='#{$columns}'] {
+      --kl-cols: #{$columns};
+    }
+  }
+}
+
+@media (max-width: 639.98px) {
+  .kamui-listing[data-kamui-grid-mobile='1'] {
+    --kl-cols: 1;
+  }
+}
+
+.kamui-catalog-banner {
+  width: 100%;
+  max-height: 300px;
+  margin-bottom: 1rem;
+  border-radius: var(--kamui-radius-xl);
+  object-fit: cover;
+}
+
+/* ---------- header card ---------- */
+.kamui-catalog-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  padding: 1.1rem 1.5rem;
+  border: 1px solid var(--kamui-border);
+  border-radius: var(--kamui-radius-xl);
+  background:
+    radial-gradient(ellipse 65% 85% at 15% 15%, rgba(185, 28, 28, 0.08), transparent 64%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(246, 247, 250, 0.92) 100%);
+  box-shadow: var(--kamui-shadow-soft);
+
+  /* The finished card's height. */
+  &.is-loading {
+    min-height: 104px;
+  }
+}
+
+.kamui-catalog-head__picture {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border: 1px solid var(--kamui-border);
+  border-radius: var(--kamui-radius);
+  background: var(--kamui-surface);
+  object-fit: cover;
+}
+
+.kamui-catalog-head__text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.kamui-catalog-head__badge {
+  display: block;
+  width: max-content;
+  margin-bottom: 0.35rem;
+  padding: 0.12rem 0.7rem;
+  border: 1px solid rgba(185, 28, 28, 0.2);
+  border-radius: 999px;
+  background: var(--kamui-crimson-soft);
+  color: var(--kamui-accent-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.kamui-catalog-head__title {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.2vw, 1.7rem);
+  font-weight: 900;
+  line-height: 1.35;
+  color: var(--kamui-text);
+  overflow-wrap: anywhere;
+
+  span {
+    color: var(--kamui-accent-text);
+  }
+}
+
+.kamui-catalog-head__about {
+  flex: 1 1 100%;
+  max-width: 90ch;
+  font-size: 0.9rem;
+  line-height: 1.75;
+  color: var(--kamui-text-muted);
+
+  a {
+    color: var(--kamui-accent-text);
+    text-decoration: underline;
+  }
+}
+
+/* ---------- tools ---------- */
+.kamui-catalog-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+
+  :is(button, select):focus-visible {
+    outline: 2px solid var(--kamui-crimson);
+    outline-offset: 2px;
+  }
+}
+
+.kamui-sort {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.kamui-sort__label {
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--kamui-text-muted);
+}
+
+.kamui-sort__box {
+  position: relative;
+  min-width: 0;
+  color: var(--kamui-text-muted);
+
+  svg {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 0.85rem;
+    width: 16px;
+    height: 16px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+}
+
+.kamui-listing .kamui-sort__select {
+  width: 100%;
+  max-width: 230px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  padding-inline: 1rem 2.4rem;
+  border: 1px solid var(--kamui-silver);
+  border-radius: 999px;
+  appearance: none;
+  background: var(--kamui-surface);
+  color: var(--kamui-text);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: rgba(185, 28, 28, 0.45);
+  }
+
+  option {
+    background: var(--kamui-surface);
+    color: var(--kamui-text);
+  }
+}
+
+.kamui-sort .kamui-sort__arrows {
+  display: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kamui-view {
+  display: inline-flex;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--kamui-silver-light);
+  border-radius: 999px;
+  background: var(--kamui-surface-2);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    color: var(--kamui-text-muted);
+    transition: background-color 0.2s ease, color 0.2s ease;
+
+    &:hover {
+      color: var(--kamui-accent-text);
+    }
+
+    &[aria-pressed='true'] {
+      background: var(--kamui-grad-active);
+      color: #ffffff;
+      box-shadow: 0 4px 12px -4px rgba(185, 28, 28, 0.5);
+    }
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+[dir='ltr'] .kamui-view__list svg {
+  transform: scaleX(-1);
+}
+
+/* Opens the filter sheet (below 1024px). */
+.kamui-filter-open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 44px;
+  padding-inline: 0.95rem;
+  border-radius: 999px;
+  background: var(--kamui-grad-cta);
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 10px 20px -12px rgba(185, 28, 28, 0.55);
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  b {
+    min-width: 20px;
+    padding-inline: 5px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #b91c1c;
+    font-size: 0.75rem;
+    font-weight: 900;
+    line-height: 20px;
+    text-align: center;
+  }
+}
+
+/* Shows / hides the filter column (from 1024px). */
+.kamui-filter-toggle {
+  display: none;
+  align-items: center;
+  gap: 0.45rem;
+  height: 44px;
+  padding-inline: 1rem;
+  border: 1px solid var(--kamui-silver);
+  border-radius: 999px;
+  background: var(--kamui-surface);
+  color: var(--kamui-text);
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    border-color: rgba(185, 28, 28, 0.45);
+    color: var(--kamui-accent-text);
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kamui-filter-open {
+    display: none;
+  }
+
+  .kamui-filter-toggle {
+    display: inline-flex;
+  }
+}
+
+/* Phones: one compact row (name, sort icon, view). With filters the tools get their own row. */
+@media (max-width: 639.98px) {
+  .kamui-catalog-head {
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    padding: 0.4rem;
+    padding-inline-start: 0.85rem;
+    border-radius: 18px;
+
+    &.is-loading {
+      min-height: 63px;
+    }
+  }
+
+  .kamui-catalog-head__picture {
+    width: 46px;
+    height: 46px;
+    margin-inline-start: -0.45rem;
+    border-radius: var(--kamui-radius-sm);
+  }
+
+  .kamui-catalog-head__text {
+    flex-basis: 0;
+  }
+
+  .kamui-catalog-head__badge {
+    display: none;
+  }
+
+  .kamui-catalog-head__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 0.98rem;
+    line-height: 1.4;
+  }
+
+  .kamui-catalog-head__about {
+    padding-block: 0.25rem 0.35rem;
+    padding-inline-end: 0.45rem;
+    font-size: 0.84rem;
+  }
+
+  .kamui-catalog-tools {
+    gap: 0.35rem;
+  }
+
+  .kamui-sort__label {
+    display: none;
+  }
+
+  /* 16px: iOS zooms into smaller fields. */
+  .kamui-listing .kamui-sort__select {
+    font-size: 16px;
+  }
+
+  .kamui-listing:not(.is-filterable) {
+    .kamui-sort__select {
+      width: 44px;
+      padding: 0;
+      color: transparent;
+    }
+
+    .kamui-sort__chevron {
+      display: none;
+    }
+
+    .kamui-sort__arrows {
+      display: block;
+      inset-inline-end: 12px;
+      width: 20px;
+      height: 20px;
+    }
+
+    .is-changed .kamui-sort__select {
+      border-color: var(--kamui-crimson);
+      background: var(--kamui-crimson-soft);
+    }
+  }
+
+  .kamui-listing.is-filterable {
+    .kamui-catalog-head {
+      padding: 0.6rem;
+    }
+
+    .kamui-catalog-head__picture {
+      margin-inline-start: 0;
+    }
+
+    .kamui-catalog-head__text {
+      padding-inline-start: 0.25rem;
+    }
+
+    .kamui-catalog-tools {
+      flex: 1 1 100%;
+    }
+
+    .kamui-sort,
+    .kamui-sort__box {
+      flex: 1 1 0;
+    }
+
+    .kamui-sort__select {
+      max-width: none;
+      padding-inline: 0.85rem 2rem;
+    }
+
+    .kamui-view {
+      margin-inline-start: auto;
+    }
+  }
+}
+
+@media (max-width: 359.98px) {
+  .kamui-filter-open span {
+    display: none;
+  }
+}
+
+/* ---------- EX characters ---------- */
+.kamui-ex-picker {
+  min-width: 0;
+  margin-bottom: 1.1rem;
+  padding: 0.85rem 1rem 0.6rem;
+  border: 1px solid var(--kamui-border);
+  border-radius: var(--kamui-radius-lg);
+  background: var(--kamui-surface);
+  box-shadow: 0 8px 20px -16px rgba(15, 23, 42, 0.16);
+}
+
+.kamui-ex-picker__head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  margin-bottom: 0.45rem;
+
+  &::before {
+    content: '';
+    flex: none;
+    width: 4px;
+    height: 20px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--kamui-crimson-bright) 0%, #111827 100%);
+  }
+}
+
+.kamui-ex-picker__title {
+  flex: none;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 900;
+  line-height: 1.4;
+  color: var(--kamui-text);
+}
+
+.kamui-ex-picker__hint {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--kamui-text-muted);
+}
+
+.kamui-ex-picker__nav {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+  margin-inline-start: auto;
+}
+
+.kamui-ex-picker__track {
+  display: flex;
+  gap: 0.35rem;
+  margin-inline: -0.15rem;
+  padding: 0.3rem 0.15rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  &:is(.is-dragging, .is-gliding) {
+    scroll-snap-type: none;
+  }
+
+  &.is-dragging {
+    cursor: grabbing;
+  }
+}
+
+.kamui-ex-picker__cell {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.kamui-ex-picker__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 78px;
+  padding: 0.3rem 0.2rem 0.2rem;
+  border-radius: var(--kamui-radius);
+  color: var(--kamui-text);
+  -webkit-tap-highlight-color: transparent;
+
+  &:active .kamui-ex-picker__thumb {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2.5px solid var(--kamui-crimson);
+    outline-offset: -2px;
+  }
+
+  &.is-active {
+    color: var(--kamui-accent-text);
+
+    .kamui-ex-picker__thumb {
+      border-color: var(--kamui-crimson);
+      background: rgba(185, 28, 28, 0.08);
+      box-shadow: 0 0 0 2.5px rgba(185, 28, 28, 0.3);
+    }
+  }
+}
+
+.kamui-ex-picker__thumb {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border: 1.5px solid var(--kamui-silver-light);
+  border-radius: var(--kamui-radius);
+  background: var(--kamui-surface-2);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+}
+
+.kamui-ex-picker__check {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 3px;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--kamui-surface);
+  border-radius: 50%;
+  background: var(--kamui-crimson);
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.kamui-ex-picker__name {
+  display: -webkit-box;
+  max-width: 100%;
+  min-height: 2.6em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kamui-ex-picker__item:hover {
+    color: var(--kamui-accent-text);
+
+    .kamui-ex-picker__thumb {
+      border-color: rgba(185, 28, 28, 0.52);
+      transform: translateY(-2px) scale(1.05);
+    }
+  }
+}
+
+@media (max-width: 767.98px) {
+  .kamui-ex-picker__nav {
+    display: none;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .kamui-ex-picker {
+    padding: 0.65rem 0.7rem 0.4rem;
+    border-radius: 18px;
+  }
+
+  .kamui-ex-picker__title {
+    font-size: 0.9rem;
+  }
+
+  .kamui-ex-picker__hint {
+    display: none;
+  }
+
+  .kamui-ex-picker__item {
+    width: 68px;
+  }
+
+  .kamui-ex-picker__thumb {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+  }
+
+  .kamui-ex-picker__name {
+    font-size: 0.66rem;
+  }
+}
+
+/* ---------- list ---------- */
+.kamui-listing__main {
+  min-width: 0;
+}
+
+.kamui-listing__results {
+  transition: opacity 0.2s ease;
+
+  &[aria-busy='true'] {
+    opacity: 0.55;
+  }
+}
+
+.kamui-listing .s-products-list-wrapper {
+  display: grid;
+  grid-template-columns: repeat(var(--kl-cols), minmax(0, 1fr));
+  gap: var(--kl-gap);
+  margin-bottom: 1.25rem;
+
+  &.s-products-list-horizontal-cards {
+    grid-template-columns: repeat(var(--kl-row-cols), minmax(0, 1fr));
+  }
+}
+
+.kamui-listing__btn,
+.kamui-listing :is(.s-items-list-load-more, .s-items-list-error) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  min-height: 46px;
+  padding: 0 1.4rem;
+  border: 1.5px solid var(--kamui-silver);
+  border-radius: 999px;
+  background: var(--kamui-surface);
+  color: var(--kamui-text);
+  font-size: 0.88rem;
+  font-weight: 800;
+  transition: border-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    border-color: var(--kamui-crimson);
+    background: var(--kamui-surface);
+    color: var(--kamui-accent-text);
+    opacity: 1;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kamui-crimson);
+    outline-offset: 2px;
+  }
+
+  &.is-main {
+    border-color: transparent;
+    background: var(--kamui-grad-cta) border-box;
+    color: #ffffff;
+  }
+}
+
+.kamui-listing .s-items-list-load-more {
+  display: flex;
+  justify-content: center;
+
+  button {
+    min-width: 180px;
+    font-size: 0.9rem;
+  }
+}
+
+.kamui-listing .s-items-list-end {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--kamui-text-muted);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--kamui-silver), transparent);
+  }
+}
+
+.kamui-listing .s-items-list-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--kamui-text-muted);
+
+  /* "Try again" does the same. */
+  ~ .s-items-list-load-more {
+    display: none;
+  }
+}
+
+/* ---------- nothing to show ---------- */
+.kamui-catalog-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: clamp(1.5rem, 4vw, 2.75rem) 1.25rem;
+  border: 1px solid var(--kamui-border);
+  border-radius: var(--kamui-radius-xl);
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 0%, var(--kamui-crimson-soft), transparent 70%),
+    var(--kamui-surface);
+  box-shadow: var(--kamui-shadow-soft);
+  text-align: center;
+}
+
+.kamui-catalog-message__icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 0.25rem;
+  border-radius: 20px;
+  background: var(--kamui-grad-active);
+  color: #ffffff;
+  font-size: 1.75rem;
+  box-shadow: var(--kamui-cta-shadow);
+
+  svg {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.kamui-catalog-message__title {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 900;
+  color: var(--kamui-text);
+}
+
+.kamui-catalog-message__text {
+  max-width: 44ch;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--kamui-text-muted);
+}
+
+.kamui-catalog-message__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+/* ---------- filters: a card beside the list, a bottom sheet below 1024px ---------- */
+.kamui-filters__panel {
+  background: var(--kamui-surface);
+}
+
+.kamui-filters__head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--kamui-silver-light);
+  background: var(--kamui-surface);
+
+  h2 {
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 900;
+    line-height: 44px;
+    color: var(--kamui-text);
+  }
+
+  .kamui-filters__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-inline-end: -0.5rem;
+    border-radius: 50%;
+    background: var(--kamui-surface-2);
+    color: var(--kamui-text);
+
+    &:focus-visible {
+      outline: 2px solid var(--kamui-crimson);
+      outline-offset: -2px;
+    }
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kamui-listing.has-filter-column .kamui-listing__body {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .kamui-listing:not(.has-filter-column) .kamui-filters {
+    display: none;
+  }
+
+  .kamui-filters__backdrop,
+  .kamui-filters__head .kamui-filters__close {
+    display: none;
+  }
+
+  .kamui-filters__panel {
+    position: sticky;
+    top: 96px;
+    max-height: calc(100vh - 112px);
+    overflow-y: auto;
+    border: 1px solid var(--kamui-border);
+    border-radius: 24px;
+    box-shadow: var(--kamui-shadow-soft);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+  }
+
+  .kamui-filters--loading {
+    height: 420px;
+    border: 1px solid var(--kamui-border);
+    border-radius: 24px;
+    background: var(--kamui-surface);
+  }
+}
+
+@media (max-width: 1023.98px) {
+  /* Above the bottom bar (220). */
+  .kamui-filters {
+    position: fixed;
+    inset: 0;
+    z-index: 240;
+    visibility: hidden;
+    transition: visibility 0s linear 0.34s;
+
+    &.is-open {
+      visibility: visible;
+      transition-delay: 0s;
+    }
+  }
+
+  .kamui-filters__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+
+    .is-open > & {
+      opacity: 1;
+    }
+  }
+
+  .kamui-filters__panel {
+    position: absolute;
+    inset: auto 0 0;
+    max-height: min(85dvh, 720px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -18px 40px -12px rgba(15, 23, 42, 0.35);
+    transform: translateY(100%);
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+
+    .is-open > & {
+      transform: none;
+    }
+  }
+
+  .kamui-filters__head::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    inset-inline: 0;
+    width: 40px;
+    height: 4px;
+    margin-inline: auto;
+    border-radius: 999px;
+    background: var(--kamui-silver);
+  }
+
+  .kamui-filters__head {
+    padding-top: 1.1rem;
+  }
+}
+
+/* Salla's own filter markup (`<salla-filters>`). */
+.kamui-filters {
+  salla-filters {
+    --color-primary: var(--kamui-crimson);
+
+    display: block;
+  }
+
+  .s-filters-widget-container {
+    margin: 0;
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--kamui-silver-light);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  salla-filters-widget:last-of-type .s-filters-widget-container,
+  .s-filters-widget-container:last-of-type {
+    border-bottom: 0;
+  }
+
+  .s-filters-widget-title {
+    min-height: 32px;
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--kamui-text);
+  }
+
+  .s-filters-widget-plusminus::before,
+  .s-filters-widget-plusminus::after {
+    background-color: var(--kamui-crimson);
+  }
+
+  /* Salla writes a pixel height measured before these styles; an open group fits its content. */
+  .s-filters-widget-content:not(.s-filters-widget-closed) {
+    height: auto !important;
+  }
+
+  .s-filters-widget-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    padding: 0.5rem 0 0.15rem;
+
+    /* Ready-made prices one under the other, then "from – to". */
+    > salla-price-range {
+      display: flex;
+      flex: 1 1 100%;
+      flex-direction: column;
+      gap: 0.42rem;
+      min-width: 0;
+    }
+  }
+
+  .s-filters-widget-empty-state {
+    flex: 1 1 100%;
+    font-size: 0.86rem;
+    color: var(--kamui-text-muted);
+  }
+
+  /* The options as pills; the real checkbox / radio lies over each one, invisible. */
+  .s-filters-label {
+    position: relative;
+    flex: 1 1 auto;
+    justify-content: center;
+    gap: 0.4rem;
+    box-sizing: border-box;
+    min-width: calc(50% - 0.21rem);
+    min-height: 44px;
+    margin: 0;
+    padding: 0.44rem 0.7rem;
+    border: 1px solid var(--kamui-silver-light);
+    border-radius: var(--kamui-radius-sm);
+    background: var(--kamui-surface-2);
+    color: var(--kamui-text);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-align: center;
+    transition: border-color 0.2s ease;
+
+    &:hover {
+      border-color: rgba(185, 28, 28, 0.35);
+    }
+
+    &:has(input:checked) {
+      border-color: transparent;
+      background: var(--kamui-grad-active) border-box;
+      color: #ffffff;
+    }
+
+    /* Inside the pill: the group around it cuts off what sticks out. */
+    &:has(input:focus-visible) {
+      outline: 2px solid currentColor;
+      outline-offset: -4px;
+    }
+  }
+
+  .s-filters-option-name {
+    margin: 0;
+    color: inherit;
+  }
+
+  .s-filters-checkbox,
+  .s-filters-radio {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .s-filters-widget-more {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--kamui-accent-text);
+  }
+
+  :is(.s-filters-widget-search-input, .s-price-range-number-input) {
+    height: 44px;
+    border: 1px solid var(--kamui-silver);
+    border-radius: var(--kamui-radius-sm);
+    background: var(--kamui-surface);
+    color: var(--kamui-text);
+    font-size: 0.84rem;
+  }
+
+  .s-price-range-active-bar {
+    background: var(--kamui-grad-progress);
+  }
+
+  :is(.s-price-range-left-handle, .s-price-range-right-handle) {
+    border-color: var(--kamui-crimson);
+    background: var(--kamui-surface);
+  }
+}
+
+/* ---------- the Kamui filter column ---------- */
+.kamui-filters__reset {
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding-inline: 0.5rem;
+  border-radius: var(--kamui-radius-sm);
+  color: var(--kamui-accent-text);
+  font-size: 0.8rem;
+  font-weight: 800;
+
+  &:focus-visible {
+    outline: 2px solid var(--kamui-crimson);
+    outline-offset: -2px;
+  }
+}
+
+.kamui-filters__foot {
+  position: sticky;
+  bottom: calc(-1.25rem - env(safe-area-inset-bottom, 0px));
+  z-index: 3;
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--kamui-silver-light);
+  background: var(--kamui-surface);
+
+  .kamui-listing__btn {
+    width: 100%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kamui-filters__foot {
+    display: none;
+  }
+}
+
+.kamui-af {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+
+.kamui-af__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.kamui-af__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--kamui-text);
+
+  img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+  }
+}
+
+.kamui-af__pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.42rem;
+
+  &.is-three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  button {
+    min-height: 40px;
+    padding: 0.4rem 0.3rem;
+    border: 1px solid var(--kamui-silver-light);
+    border-radius: var(--kamui-radius-sm);
+    background: var(--kamui-surface-2);
+    color: var(--kamui-text);
+    font-size: 0.8rem;
+    font-weight: 700;
+    transition: border-color 0.2s ease;
+
+    &:hover {
+      border-color: rgba(185, 28, 28, 0.45);
+    }
+
+    &[aria-pressed='true'] {
+      border-color: transparent;
+      background: var(--kamui-grad-active);
+      color: #ffffff;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kamui-crimson);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.kamui-af .kamui-af__input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  margin: 0;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--kamui-silver);
+  border-radius: var(--kamui-radius-sm);
+  background: var(--kamui-surface);
+  color: var(--kamui-text);
+  font-size: 0.82rem;
+
+  &::placeholder {
+    color: var(--kamui-text-muted);
+  }
+
+  &:focus {
+    border-color: var(--kamui-crimson);
+    outline: 1px solid var(--kamui-crimson);
+    box-shadow: none;
+  }
+}
+
+.kamui-af__characters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 0.42rem;
+  max-height: 232px;
+  padding: 3px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+
+  a {
+    overflow: hidden;
+    aspect-ratio: 1;
+    border: 1.5px solid var(--kamui-silver-light);
+    border-radius: 10px;
+    background: var(--kamui-surface-2);
+
+    &:hover {
+      border-color: rgba(185, 28, 28, 0.6);
+    }
+
+    &:focus-visible {
+      outline: 2.5px solid var(--kamui-crimson);
+      outline-offset: 1px;
+    }
+
+    &.is-active {
+      border-color: var(--kamui-crimson);
+      box-shadow: 0 0 0 2.5px rgba(185, 28, 28, 0.35);
+    }
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  p {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--kamui-text-muted);
+  }
+}
+
+.kamui-af__more {
+  align-self: flex-start;
+  min-height: 32px;
+  color: var(--kamui-accent-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.kamui-af__range {
+  output {
+    display: block;
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--kamui-accent-text);
+  }
+
+  > div {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--kamui-text-muted);
+  }
+
+  input {
+    --kamui-track: linear-gradient(
+      to right,
+      var(--kamui-crimson) var(--kamui-fill),
+      var(--kamui-silver) var(--kamui-fill)
+    );
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    /* A finger can still scroll the sheet from here. */
+    touch-action: pan-y;
+
+    &:dir(rtl) {
+      --kamui-track: linear-gradient(
+        to left,
+        var(--kamui-crimson) var(--kamui-fill),
+        var(--kamui-silver) var(--kamui-fill)
+      );
+    }
+
+    &::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--kamui-track);
+    }
+
+    &::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--kamui-track);
+    }
+
+    &::-webkit-slider-thumb {
+      width: 24px;
+      height: 24px;
+      margin-top: -9px;
+      appearance: none;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      background: var(--kamui-crimson);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      width: 24px;
+      height: 24px;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      background: var(--kamui-crimson);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    &:focus-visible {
+      border-radius: var(--kamui-radius-sm);
+      outline: 2px solid var(--kamui-crimson);
+      outline-offset: 0;
+    }
+  }
+}
+
+.kamui-af__price {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--kamui-text-muted);
+}
+
+.kamui-af__switch {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 40px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--kamui-text);
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--kamui-crimson);
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .kamui-af__pills button {
+    min-height: 44px;
+  }
+
+  /* Smaller text makes iPhones zoom in on the field. */
+  .kamui-af .kamui-af__input {
+    height: 44px;
+    font-size: 16px;
+  }
+}
+
+/* What is filtered now. */
+.kamui-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.kamui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding-inline: 0.95rem;
+  border: 1px solid rgba(185, 28, 28, 0.24);
+  border-radius: 999px;
+  background: var(--kamui-surface);
+  color: var(--kamui-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+
+  &:focus-visible {
+    outline: 2px solid var(--kamui-crimson);
+    outline-offset: 2px;
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+    color: var(--kamui-accent-text);
+  }
+
+  &.is-clear {
+    border-color: transparent;
+    background: var(--kamui-crimson);
+    color: #ffffff;
+    font-weight: 800;
+  }
+}
+
+/* ---------- loading ---------- */
+.kamui-sk {
+  display: block;
+  height: 0.95rem;
+  border-radius: 10px;
+  background: var(--kamui-silver-light);
+  animation: kamui-listing-pulse 1.4s ease-in-out infinite;
+}
+
+.kamui-card-skeleton {
+  pointer-events: none;
+
+  .kamui-card-skeleton__picture {
+    display: block;
+    width: 100%;
+    aspect-ratio: var(--kc-frame);
+  }
+}
+
+@keyframes kamui-listing-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ---------- dark ---------- */
+html[data-kamui-theme='dark'] {
+  .kamui-catalog-head {
+    background:
+      radial-gradient(ellipse 65% 85% at 15% 15%, rgba(226, 59, 73, 0.14), transparent 64%),
+      linear-gradient(135deg, #242027 0%, #1e1b22 100%);
+  }
+
+  .kamui-sort__select {
+    background-color: var(--kamui-pearl);
+  }
+
+  .kamui-ex-picker__head::before {
+    background: linear-gradient(180deg, #e23b49 0%, #571c2b 100%);
+  }
+
+  .kamui-ex-picker__thumb {
+    background: var(--kamui-elevated);
+  }
+
+  .kamui-ex-picker__item.is-active .kamui-ex-picker__thumb {
+    background: #34232c;
+    box-shadow: 0 0 0 2.5px rgba(226, 59, 73, 0.42);
+  }
+
+  .kamui-filters__backdrop {
+    background: rgba(10, 8, 12, 0.72);
+  }
+
+  .kamui-filters__close {
+    background: var(--kamui-elevated);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kamui-sk {
+    animation: none;
+  }
+
+  .kamui-filters,
+  .kamui-filters__panel,
+  .kamui-filters__backdrop,
+  .kamui-ex-picker__thumb {
+    transition: none;
+  }
+}

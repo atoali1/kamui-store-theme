@@ -1,8 +1,11 @@
-import { Suspense, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { Product } from '@salla.sa/twilight-theme-engine/types';
+import { Image } from '@salla.sa/twilight-theme-engine/common';
 import { product, type ProductsListSource } from '@salla.sa/twilight-theme-engine/api/product';
+import { BlockHead } from '../common/BlockHead';
+import { ProductSkeletons } from '../common/ProductSkeletons';
+import { ScrollCarousel } from '../common/ScrollCarousel';
 import { ProductCard } from '../product';
-import { ProductsSliderSkeleton, SallaProductsSlider } from '@salla.sa/twilight-components-react';
 
 interface ProductsSourceConfig {
   source?: string;
@@ -23,82 +26,72 @@ export interface SliderProductsWithHeaderProps {
   data: SliderProductsWithHeaderData;
 }
 
-export function SliderProductsWithHeader({ data }: SliderProductsWithHeaderProps) {
-  const {
-    background,
-    title,
-    description,
-    display_all_url: displayAll,
-    products: productsField,
-    position = 1,
-  } = data;
-
-  let resolvedSource: ProductsListSource | undefined;
-  let resolvedSourceValue: string | number | number[] | undefined;
-
-  if (
-    productsField &&
-    !Array.isArray(productsField) &&
-    typeof productsField === 'object' &&
-    'source' in productsField
-  ) {
-    const config = productsField as ProductsSourceConfig;
-    if (config.source) {
-      resolvedSource = config.source as ProductsListSource;
-      resolvedSourceValue = config.source_value ?? undefined;
-    }
-  } else {
-    const products: Product[] = Array.isArray(productsField) ? productsField : [];
-    const ids = products.map((p) => p.id).filter((id): id is number => typeof id === 'number');
-    if (ids.length) {
-      resolvedSource = 'selected';
-      resolvedSourceValue = ids;
-    }
+/** The list to ask for: the block's own source, or the ids of the products it was saved with. */
+function readSource(field: SliderProductsWithHeaderData['products']): {
+  source?: ProductsListSource;
+  sourceValue?: number | number[];
+} {
+  if (field && !Array.isArray(field)) {
+    return field.source
+      ? {
+          source: field.source as ProductsListSource,
+          sourceValue: field.source_value ?? undefined,
+        }
+      : {};
   }
+  const ids = (field ?? []).map((item) => item.id).filter((id) => typeof id === 'number');
+  return ids.length ? { source: 'selected', sourceValue: ids } : {};
+}
 
-  const displayAllUrl =
-    displayAll && displayAll !== '' && displayAll !== '#' ? displayAll : undefined;
-
-  const loader = useCallback(
-    () =>
-      product.list({
-        source: resolvedSource as ProductsListSource,
-        sourceValue: resolvedSourceValue,
-      }),
-    [resolvedSource, resolvedSourceValue]
-  );
+/**
+ * `slider-products-with-header` home block: a product carousel over the merchant's picture, built
+ * like the Kamui section stages (the picture fades into the page behind the cards).
+ */
+export function SliderProductsWithHeader({ data }: SliderProductsWithHeaderProps) {
+  const { background, title, description, display_all_url: displayAll } = data;
+  const { source, sourceValue } = readSource(data.products);
+  const { data: result, isPending } = useQuery({
+    ...product.queries.list({ source: source as ProductsListSource, sourceValue }),
+    enabled: !!source,
+  });
+  const items = result?.items ?? [];
+  const showRow = !!source && (isPending || items.length > 0);
 
   // With no products selected the merchant's header still shows, as in Twig Raed.
-  if (!resolvedSource && !background && !title && !description) return null;
+  if (!showRow && !background && !title && !description) return null;
+
+  const head = {
+    title,
+    description,
+    displayAllUrl: displayAll && displayAll !== '#' ? displayAll : undefined,
+  };
 
   return (
-    <>
-      <div
-        className="slider-bg"
-        style={{ backgroundImage: background ? `url('${background}')` : undefined }}
-      >
-        <div className="container pt-8 sm:pt-20 relative">
-          <div>
-            {title && <h3 className="text-lg font-bold leading-12">{title}</h3>}
-            {description && <p className="text-sm mb-8 line-clamp-2 max-w-lg">{description}</p>}
+    <div className="container">
+      <div className={`kamui-product-stage${background ? ' has-picture' : ''}`}>
+        {background && (
+          <div className="kamui-stage__backdrop">
+            <Image src={background} alt="" className="kamui-stage__art" width={1233} height={500} />
           </div>
+        )}
+        <div className="kamui-product-stage__body">
+          {showRow ? (
+            <ScrollCarousel {...head}>
+              {isPending ? (
+                <ProductSkeletons />
+              ) : (
+                items.map((item) => (
+                  <div key={item.id} className="s-products-carousel__slide">
+                    <ProductCard product={item} layout="vertical" />
+                  </div>
+                ))
+              )}
+            </ScrollCarousel>
+          ) : (
+            <BlockHead {...head} />
+          )}
         </div>
       </div>
-
-      {resolvedSource && (
-        <div className="container -mt-62 relative overflow-hidden">
-          <Suspense fallback={<ProductsSliderSkeleton />}>
-            <SallaProductsSlider
-              loader={loader}
-              sliderProps={{ id: `slider-with-bg-${position}` }}
-              blockTitle=" "
-              {...(displayAllUrl ? { displayAllUrl } : {})}
-            >
-              {(product) => <ProductCard product={product} layout="vertical" />}
-            </SallaProductsSlider>
-          </Suspense>
-        </div>
-      )}
-    </>
+    </div>
   );
 }

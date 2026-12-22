@@ -4,6 +4,7 @@
  */
 import type { CSSProperties } from 'react';
 import { readChoice, readUrl } from '../../../lib/theme/settingsValue';
+import type { KamuiArt } from './kamuiAssets';
 
 /** Desktop aspect ratios (`default` = the block's own built-in ratio). */
 export const DESKTOP_RATIOS = {
@@ -118,34 +119,28 @@ export function readImageSet(
   };
 }
 
+const NO_ART: KamuiArt = { desktop: '', mobile: '' };
+
 /**
- * Resolves which upload to show. Fallbacks, so an optional variant can be left empty:
- * - desktop dark  → desktop light → `fallback`
- * - mobile light  → desktop light → `fallback`
- * - mobile dark   → mobile light (keeps the mobile crop) → desktop dark → desktop light → `fallback`
+ * Resolves which image to show. Fallbacks, so an optional variant can be left empty:
+ * - desktop dark  → desktop light → `fallback.desktop`
+ * - mobile light  → desktop light → `fallback.mobile`
+ * - mobile dark   → mobile light (keeps the mobile crop) → desktop dark → desktop light → `fallback.mobile`
  */
 export function resolveThemedImage(
   set: ThemedImageSet,
   isDark: boolean,
-  fallback = ''
+  fallback: KamuiArt = NO_ART
 ): { desktop: string; mobile: string; usesDarkArt: boolean } {
-  const light = set.light || fallback;
-  if (!isDark) {
-    return { desktop: light, mobile: set.mobileLight || light, usesDarkArt: false };
-  }
-  const desktop = set.dark || light;
-  const mobile = set.mobileDark || set.mobileLight || set.dark || light;
+  const desktopLight = set.light || fallback.desktop;
+  const mobileLight = set.mobileLight || set.light || fallback.mobile;
+  if (!isDark) return { desktop: desktopLight, mobile: mobileLight, usesDarkArt: false };
   // A "dark" upload that is the same file as a light one is light artwork.
   const lightFiles = [set.light, set.mobileLight].filter(Boolean);
   const isOwnDarkArt = (url: string) => !!url && !lightFiles.includes(url);
-  return { desktop, mobile, usesDarkArt: isOwnDarkArt(set.dark) || isOwnDarkArt(set.mobileDark) };
-}
-
-/** `'1920 / 800'` → 2.4, `'3 / 1'` → 3; anything unparsable → `fallback`. */
-export function ratioNumber(ratio: string, fallback: number): number {
-  const m = /^\s*(\d+(?:\.\d+)?)\s*(?:\/\s*(\d+(?:\.\d+)?))?\s*$/.exec(ratio);
-  if (!m) return fallback;
-  const w = Number(m[1]);
-  const h = m[2] ? Number(m[2]) : 1;
-  return w > 0 && h > 0 ? w / h : fallback;
+  return {
+    desktop: set.dark || desktopLight,
+    mobile: set.mobileDark || set.mobileLight || set.dark || mobileLight,
+    usesDarkArt: isOwnDarkArt(set.dark) || isOwnDarkArt(set.mobileDark),
+  };
 }

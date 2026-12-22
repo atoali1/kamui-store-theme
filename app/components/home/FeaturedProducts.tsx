@@ -2,13 +2,11 @@ import { Suspense, useCallback, useMemo, useState } from 'react';
 import type { Product } from '@salla.sa/twilight-theme-engine/types';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { product, type ProductsListSource } from '@salla.sa/twilight-theme-engine/api/product';
+import { BlockHead } from '../common/BlockHead';
+import { ProductSkeletons } from '../common/ProductSkeletons';
 import { ProductCard } from '../product';
 import { useProductCardLayout } from '../../hooks/useProductCardLayout';
-import {
-  SallaProductsList,
-  ProductsListSkeleton,
-  ProductCardSkeleton,
-} from '@salla.sa/twilight-components-react';
+import { SallaProductsList } from '@salla.sa/twilight-components-react';
 
 /**
  * `featured-products` home block — a theme-owned custom component (declared in
@@ -23,8 +21,7 @@ import {
  * before React hydrates the block, and React then finds children it never
  * rendered (React #418).
  *
- * Keeps the engine/Twig class names (`s-block__title`, `tabs`, `tabs-wrapper`,
- * `tabs__item`, `tab-trigger`) so `04-components/home-blocks.scss` styles it.
+ * Keeps the engine/Twig class names (`tabs`, `tabs-wrapper`, `tabs__item`, `tab-trigger`).
  * {@link featuredProductsConfig} supplies the wrapper `<section>` classes.
  *
  * Its three layouts are separate blocks: `featured-products` (tabs only),
@@ -176,15 +173,13 @@ function TabTriggers({
   tabs,
   active,
   onSelect,
-  className = '',
 }: {
   tabs: Tab[];
   active: string;
   onSelect: (key: string) => void;
-  className?: string;
 }) {
   return (
-    <div className={`tabs hide-scroll ${className}`}>
+    <div className="tabs hide-scroll">
       {tabs.map((tab) => (
         // Toggle buttons that say which one is showing; the active one was marked by its class alone.
         <button
@@ -218,12 +213,12 @@ function TabProductGrid({
   );
 
   return (
-    <Suspense fallback={<ProductsListSkeleton />}>
+    <Suspense fallback={null}>
       <SallaProductsList
         loader={loader}
         mode="once"
         itemsClassName={`s-products-list-${layout}-cards`}
-        skeleton={<ProductCardSkeleton />}
+        skeleton={<ProductSkeletons count={1} />}
         skeletonType="item"
         skeletonCount={limit}
         // A tab with no products shows nothing, as in Twig, not the default placeholder.
@@ -239,28 +234,32 @@ function TabProductGrid({
   );
 }
 
+/** Salla sends -1 for unlimited stock, which the engine's special card would print as "-1 left". */
+const withRealQuantity = (item: Product): Product =>
+  Number(item.quantity) > 0 ? item : { ...item, quantity: undefined as never };
+
 /** Highlighted product: used as-is when hydrated, otherwise fetched by id. */
 function SpecialProduct({ value }: { value: FeaturedProductsData['main_product'] }) {
   const ids = isFullProduct(value) ? [] : toIds(value);
   const loader = useCallback(() => product.list({ source: 'selected', sourceValue: ids, perPage: 1 }), [ids.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (isFullProduct(value)) return <ProductCard product={value} layout="special" withShadow />;
+  if (isFullProduct(value)) return <ProductCard product={withRealQuantity(value)} layout="special" />;
   if (!ids.length) return null;
 
   return (
-    <Suspense fallback={<ProductsListSkeleton />}>
+    <Suspense fallback={null}>
       <SallaProductsList
         loader={loader}
         mode="once"
         itemsClassName="featured-products__special-list"
-        skeleton={<ProductCardSkeleton />}
+        skeleton={<ProductSkeletons count={1} />}
         skeletonType="item"
         skeletonCount={1}
       >
         {(items: Product[]) =>
           items
             .slice(0, 1)
-            .map((item) => <ProductCard key={item.id} product={item} layout="special" withShadow />)
+            .map((item) => <ProductCard key={item.id} product={withRealQuantity(item)} layout="special" />)
         }
       </SallaProductsList>
     </Suspense>
@@ -314,47 +313,30 @@ export function FeaturedProducts({
   const heading =
     mainTitle ||
     (showMethod === 'special_offer_with_products' ? data.main_product_title : '') ||
-    data.title;
-  // 2×2 beside the special product; otherwise two full rows of five.
-  const perTab = hasSpecial ? 4 : 10;
-  const triggers = hasTabs && (
-    <TabTriggers
-      tabs={tabs}
-      active={String(activeIndex)}
-      onSelect={setActive}
-      className={hasSpecial ? 'tabs--inline' : ''}
-    />
-  );
-
+    data.title ||
+    // A single tab has no tab bar, so its name is the block's title.
+    (hasTabs ? '' : sections[0]?.name?.trim());
+  // One row under the special product, otherwise two: four across, two on phones.
+  const perTab = hasSpecial ? 4 : 8;
   return (
     <>
-      {hasSpecial ? (
-        // Title at the start, tabs at the end of the same row.
-        (heading || triggers) && (
-          <div className="featured-products__header">
-            {heading && <h2 className="s-block__title text-lg font-semibold">{heading}</h2>}
-            {triggers}
-          </div>
-        )
-      ) : (
-        <>
-          {heading && (
-            <h2 className="s-block__title text-center text-lg font-semibold mb-4">{heading}</h2>
+      {(heading || hasTabs) && (
+        <div className="featured-products__header">
+          {heading && <BlockHead title={heading} />}
+          {hasTabs && (
+            <TabTriggers tabs={tabs} active={String(activeIndex)} onSelect={setActive} />
           )}
-          {triggers}
-        </>
+        </div>
       )}
 
-      <div
-        className={`featured-products__layout grid grid-cols-1 gap-8 ${hasSpecial ? 'has-special lg:grid-cols-2' : ''}`}
-      >
+      <div className="featured-products__layout">
         {hasSpecial && (
-          <div className="featured-products__special flex flex-col">
+          <div className="featured-products__special">
             <SpecialProduct value={specialValue} />
           </div>
         )}
 
-        <div className="tabs-wrapper flex flex-1 flex-col">
+        <div className="tabs-wrapper">
           {tabs.map((tab, index) => (
             <div key={tab.key} className={`tabs__item ${activeIndex === index ? 'is-active' : ''}`}>
               {isValidTab(tab) && (
@@ -375,8 +357,8 @@ export function FeaturedProducts({
 }
 
 /**
- * `products_with_special_product`: every section side by side (no tab switching),
- * each under its own title with its featured product beside three list cards.
+ * `products_with_special_product`: every section shown (no tab switching), each under
+ * its own title with its featured product beside three list cards.
  */
 function SpecialProductColumns({
   sections,
@@ -386,20 +368,16 @@ function SpecialProductColumns({
   tabs: Tab[];
 }) {
   return (
-    <div
-      className={`featured-products__columns grid grid-cols-1 gap-8 ${tabs.length > 1 ? 'lg:grid-cols-2' : ''}`}
-    >
+    <div className="featured-products__columns">
       {tabs.map((tab, index) => {
         const special = sections[index]?.special_product;
         const hasSpecial = isFullProduct(special) || toIds(special).length > 0;
         return (
           <div key={tab.key} className="featured-products__column">
-            <h2 className="s-block__title text-lg font-semibold">{tab.label}</h2>
-            <div
-              className={`featured-products__column-body grid grid-cols-1 gap-4 ${hasSpecial ? 'has-special sm:grid-cols-2' : ''}`}
-            >
+            <BlockHead title={tab.label} />
+            <div className={`featured-products__column-body${hasSpecial ? ' has-special' : ''}`}>
               {hasSpecial && (
-                <div className="featured-products__special flex flex-col">
+                <div className="featured-products__special">
                   <SpecialProduct value={special} />
                 </div>
               )}
@@ -439,12 +417,12 @@ function ColumnFromSource({ source, sourceValue, random }: TabSource) {
   );
 
   return (
-    <Suspense fallback={<ProductsListSkeleton />}>
+    <Suspense fallback={null}>
       <SallaProductsList
         loader={loader}
         mode="once"
         itemsClassName="s-products-list-horizontal-cards featured-products__column-grid"
-        skeleton={<ProductCardSkeleton />}
+        skeleton={<ProductSkeletons count={1} />}
         skeletonType="item"
         skeletonCount={4}
       >
@@ -453,7 +431,7 @@ function ColumnFromSource({ source, sourceValue, random }: TabSource) {
             .slice(0, 4)
             .map((item, index) =>
               index === 0 ? (
-                <ProductCard key={item.id} product={item} layout="special" withShadow />
+                <ProductCard key={item.id} product={withRealQuantity(item)} layout="special" />
               ) : (
                 <ProductCard key={item.id} product={item} layout="horizontal" />
               )
@@ -464,46 +442,21 @@ function ColumnFromSource({ source, sourceValue, random }: TabSource) {
   );
 }
 
-/** `featured-products-special-offer` home block: a discounted product and its title beside the tabs. */
+/** `featured-products-special-offer` home block: a discounted product and its title over the tabs. */
 export function FeaturedProductsSpecialOffer({ data }: { data: FeaturedProductsData }) {
   return <FeaturedProducts data={data} showMethod="special_offer_with_products" />;
 }
 
-/** `featured-products-special-product` home block: sections side by side, each with its own featured product. */
+/** `featured-products-special-product` home block: sections one after another, each with its own featured product. */
 export function FeaturedProductsWithSpecialProduct({ data }: { data: FeaturedProductsData }) {
   return <FeaturedProducts data={data} showMethod="products_with_special_product" />;
 }
 
-/** True for the multi-section grid layout (`style3`). */
-const isGridStyle = (style: string) => style.includes('3') || style === 'grid';
-
-/** True for the full-bg tabbed-products layout (`style2`). */
-const isTabbedStyle = (style: string) =>
-  style.includes('2') || style === 'tabs' || style === 'slider' || style === 'products';
-
-/**
- * Wrapper-`<section>` render config, registered via `registerHomeComponentConfig`
- * so it replaces the engine's `style1/2/3`-only className switch (the engine only
- * styles the literal `styleN` values). `tabs-initialized` keeps the tab CSS from
- * hiding non-first panels; the pill tab bar is styled off `s-block--featured-products`.
- */
+/** Wrapper `<section>` config of the three featured-products blocks (`registerHomeComponentConfig`). */
 export const featuredProductsConfig = {
   height: '450px',
   id: (data: FeaturedProductsData) =>
     `featured-products-${data.view_style ?? 'default'}-${data.position ?? 0}`,
-  className: (data: FeaturedProductsData) => {
-    const style = String(data.view_style ?? '').toLowerCase();
-    const base = 's-block s-block--featured-products s-block-tabs tabs-initialized';
-
-    if (isGridStyle(style)) {
-      const twoCols = Array.isArray(data.items) && data.items.length > 1 ? ' two-cols' : '';
-      return `${base} s-block--features-products${twoCols} container`;
-    }
-    if (isTabbedStyle(style)) {
-      return `${base} s-block--tabs-produtcs bg-gray-100 py-8 sm:py-16 ${
-        data.is_slider ? 'as-slider' : 'as-grid'
-      }`;
-    }
-    return `${base} container`;
-  },
+  // `tabs-initialized` keeps the engine's tab styles from hiding the panels.
+  className: 's-block s-block--featured-products s-block-tabs tabs-initialized container',
 };

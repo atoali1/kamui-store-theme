@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   cardAttrs,
   discountPercent,
-  filterAttrs,
   listingAttrs,
   pdpAttrs,
   priceAttrs,
@@ -17,11 +16,10 @@ describe('readKamuiProductSettings defaults', () => {
   it('keeps the built-in look when nothing is configured', () => {
     expect(s.card).toMatchObject({
       style: 'elevated',
-      imageFit: 'cover',
+      imageFit: 'contain',
       radius: 'theme',
       showWishlist: true,
       showAddButton: true,
-      showQuickPeek: true,
       layout: 'vertical',
     });
     expect(s.price).toEqual({
@@ -34,9 +32,8 @@ describe('readKamuiProductSettings defaults', () => {
       columnsDesktop: 'auto',
       columnsMobile: '2',
       showToolbar: true,
-      charFilterStyle: 'rounded',
-      charFilterSize: 'medium',
-      showFilterThumbs: true,
+      filterStyle: 'side',
+      showExPicker: true,
     });
     expect(s.pdp).toMatchObject({
       variantsLayout: 'default',
@@ -62,7 +59,6 @@ describe('readKamuiProductSettings defaults', () => {
     expect(cardAttrs(s.card, s.price)).toEqual({});
     expect(priceAttrs(s.price)).toEqual({});
     expect(listingAttrs(s.listing)).toEqual({});
-    expect(filterAttrs(s.listing)).toEqual({});
     expect(pdpAttrs(s.pdp)).toEqual({});
   });
 });
@@ -139,7 +135,9 @@ describe('readKamuiProductSettings values', () => {
       kamui_discount_style: 'hidden',
       kamui_show_old_price: false,
       kamui_variants_layout: 'list',
-      kamui_char_filter_size: 'large',
+      kamui_grid_columns_desktop: '5',
+      kamui_listing_show_ex: false,
+      kamui_listing_filter_style: [{ value: 'strip' }],
     });
     expect(cardAttrs(s.card, s.price)).toEqual({
       'data-kamui-card-style': 'flat',
@@ -150,7 +148,9 @@ describe('readKamuiProductSettings values', () => {
       style: { '--kamui-price-color': '#0f766e' },
     });
     expect(pdpAttrs(s.pdp)).toEqual({ 'data-kamui-variants': 'list' });
-    expect(filterAttrs(s.listing)).toEqual({ 'data-kamui-char-size': 'large' });
+    expect(listingAttrs(s.listing)).toEqual({ 'data-kamui-grid-desktop': '5' });
+    expect(s.listing.showExPicker).toBe(false);
+    expect(s.listing.filterStyle).toBe('strip');
   });
 });
 

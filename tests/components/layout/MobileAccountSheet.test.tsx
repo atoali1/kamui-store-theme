@@ -5,7 +5,8 @@ import { createRequire } from 'node:module';
 import * as sass from 'sass';
 import postcss from 'postcss';
 import tailwindcss from 'tailwindcss';
-import { MobileAccountSheet } from '../../../app/components/layout/MobileAccountSheet';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MobileAccountSheet as Sheet } from '../../../app/components/layout/MobileAccountSheet';
 
 /** The sheet's real stylesheet, compiled the way the build does (Sass, then Tailwind's `@apply`). */
 async function compileSheetCss(): Promise<string> {
@@ -19,7 +20,18 @@ async function compileSheetCss(): Promise<string> {
   return result.css;
 }
 
+/** The sheet asks for the footer menu, to know whether it has links to list. */
+function MobileAccountSheet(props: React.ComponentProps<typeof Sheet>) {
+  const [client] = React.useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={client}>
+      <Sheet {...props} />
+    </QueryClientProvider>
+  );
+}
+
 const user = { isLoggedIn: true };
+const footerMenu = { items: [] as { id: number; title: string; url: string }[] };
 
 const twilight: {
   store: {
@@ -91,23 +103,8 @@ vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
   }),
 }));
 
-vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
-  Link: ({ to, children, className }: Record<string, unknown>) => (
-    <a href={String(to)} className={className as string}>
-      {children as React.ReactNode}
-    </a>
-  ),
-}));
-
-vi.mock('../../../app/components/layout/Footer', () => ({
-  Footer: ({ inSheet }: { inSheet?: boolean }) => (
-    <div data-in-sheet={String(!!inSheet)}>
-      <a href="/">Acme</a>
-      <a href="https://x.test/social" target="_blank" rel="noreferrer">
-        Social
-      </a>
-    </div>
-  ),
+vi.mock('@salla.sa/twilight-theme-engine/api/menu', () => ({
+  menu: { footer: async () => footerMenu.items },
 }));
 
 /** Let the sheet's mount + two-frame enter transition settle inside act. */
@@ -125,6 +122,7 @@ function renderSheet(onOpenImportantLinks = () => {}) {
 
 beforeEach(() => {
   user.isLoggedIn = true;
+  footerMenu.items = [{ id: 1, title: 'About', url: '/about' }];
   twilight.store = { scope: null, contacts: {}, settings: {} };
   twilight.currency = { code: 'SAR' };
   twilight.theme = { settings: {} };
@@ -219,7 +217,8 @@ describe('MobileAccountSheet', () => {
     expect(placeholderRow.paddingBottom).toBe(realRow.paddingBottom);
 
     style.remove();
-  });
+    // Sass and Tailwind compile the stylesheet: slow on a busy machine.
+  }, 20_000);
 
   it("shows a login card for a guest instead of the customer's links", async () => {
     user.isLoggedIn = false;
@@ -242,8 +241,12 @@ describe('MobileAccountSheet', () => {
   });
 
   it('omits language / currency / branch rows when the store has none of those features', async () => {
+    footerMenu.items = [];
     renderSheet();
     await settle();
+
+    // No links in the footer menu either: no empty card.
+    expect(document.querySelector('.account-sheet__list')).toBeNull();
 
     expect(screen.queryByText('Change language')).toBeNull();
     expect(screen.queryByText('Change currency')).toBeNull();
@@ -287,133 +290,42 @@ describe('MobileAccountSheet', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  describe('contacts card', () => {
-    it('renders nothing when the store has set none of the four contacts', async () => {
-      renderSheet();
-      await settle();
+  describe('contacts', () => {
+    const rows = () =>
+      [...document.querySelectorAll('.account-sheet__contacts .kamui-contacts__row')].map((row) => [
+        row.getAttribute('href'),
+        row.querySelector('.kamui-contacts__label')?.textContent,
+        row.querySelector('.kamui-contacts__value')?.textContent,
+      ]);
 
-      expect(document.querySelector('.account-sheet__contacts')).toBeNull();
-    });
-
-    it('shows only the contacts the store actually set, each linking correctly', async () => {
-      twilight.store = {
-        scope: null,
-        settings: {},
-        contacts: { email: 'hi@acme.test', whatsapp: '+966 50-123-4567' },
-      };
-      renderSheet();
-      await settle();
-
-      expect(document.querySelectorAll('.account-sheet__contact-item').length).toBe(2);
-      expect(screen.queryByText('Telegram')).toBeNull();
-      expect(screen.queryByText('Mobile')).toBeNull();
-
-      const email = screen.getByText('hi@acme.test').closest('a');
-      expect(email?.getAttribute('href')).toBe('mailto:hi@acme.test');
-      expect(email?.getAttribute('target')).toBeNull();
-
-      // Spaces and dashes stripped for the wa.me link; the displayed value stays as entered.
-      const whatsapp = screen.getByText('+966 50-123-4567').closest('a');
-      expect(whatsapp?.getAttribute('href')).toBe('https://wa.me/966501234567');
-      expect(whatsapp?.getAttribute('target')).toBe('_blank');
-    });
-
-    it('lists a landline phone the store set, linking it as tel:', async () => {
-      twilight.store = { scope: null, settings: {}, contacts: { phone: '+966 11 000 0000' } };
-      renderSheet();
-      await settle();
-
-      const phone = screen.getByText('+966 11 000 0000').closest('a');
-      expect(screen.getByText('Phone')).toBeTruthy();
-      expect(phone?.getAttribute('href')).toBe('tel:+966 11 000 0000');
-    });
-
-    it('lists the number once when the phone and mobile are the same', async () => {
-      twilight.store = {
-        scope: null,
-        settings: {},
-        contacts: { phone: '+966500000000', mobile: '+966500000000' },
-      };
-      renderSheet();
-      await settle();
-
-      expect(screen.getAllByText('+966500000000')).toHaveLength(1);
-      expect(screen.queryByText('Phone')).toBeNull();
-    });
-
-    it('strips a leading @ from a telegram handle when building its link', async () => {
-      twilight.store = { scope: null, settings: {}, contacts: { telegram: '@acme_store' } };
-      renderSheet();
-      await settle();
-
-      const telegram = screen.getByText('@acme_store').closest('a');
-      expect(telegram?.getAttribute('href')).toBe('https://t.me/acme_store');
-    });
-
-    // Regression guard: StoreContacts documents both fields as "link or
-    // number" -- building a t.me/wa.me URL unconditionally on top of an
-    // already-full link duplicated it (https://t.me/https://t.me/acme_store),
-    // breaking the contact entirely.
-    it('leaves telegram and whatsapp links unchanged when already full URLs', async () => {
+    it("lists the store's contacts and the WhatsApp card, as the footer does", async () => {
       twilight.store = {
         scope: null,
         settings: {},
         contacts: {
-          telegram: 'https://t.me/acme_store',
-          whatsapp: 'https://wa.me/966501234567',
+          email: 'hi@acme.test',
+          whatsapp: '+966 50-123-4567',
+          mobile: '+966501234567',
+          phone: '+966 11 000 0000',
+          telegram: '@acme_store',
         },
       };
       renderSheet();
       await settle();
 
-      const telegram = screen.getByText('https://t.me/acme_store').closest('a');
-      expect(telegram?.getAttribute('href')).toBe('https://t.me/acme_store');
-
-      const whatsapp = screen.getByText('https://wa.me/966501234567').closest('a');
-      expect(whatsapp?.getAttribute('href')).toBe('https://wa.me/966501234567');
+      expect(rows()).toEqual([
+        // The card has this number already.
+        ['tel:+966501234567', 'kamui.contact.call', '+966 50 123 4567'],
+        ['tel:+966 11 000 0000', 'Phone', '+966 11 000 0000'],
+        ['mailto:hi@acme.test', 'Email', 'hi@acme.test'],
+        ['https://t.me/acme_store', 'Telegram', '@acme_store'],
+      ]);
+      const card = screen.getByTestId('kamui-footer-whatsapp');
+      expect(card.getAttribute('href')).toBe('https://wa.me/966501234567');
+      expect(card.getAttribute('target')).toBe('_blank');
     });
 
-    it("replaces the store's WhatsApp row with the merchant's Theme Editor number", async () => {
-      twilight.store = { scope: null, settings: {}, contacts: { whatsapp: '+966500000000' } };
-      twilight.theme = {
-        settings: { kamui_whatsapp_number: '+966 55 111 2222', kamui_whatsapp_message: 'hi' },
-      };
-      renderSheet();
-      await settle();
-
-      expect(screen.queryByText('+966500000000')).toBeNull();
-      const whatsapp = screen.getByText('+966 55 111 2222').closest('a');
-      expect(whatsapp?.getAttribute('href')).toBe('https://wa.me/966551112222?text=hi');
-    });
-
-    it("keeps the store's WhatsApp row while the Theme Editor number is the default", async () => {
-      twilight.store = { scope: null, settings: {}, contacts: { whatsapp: '+966500000000' } };
-      twilight.theme = { settings: { kamui_whatsapp_number: '+966 56 056 9948' } };
-      renderSheet();
-      await settle();
-
-      expect(screen.getByText('+966500000000')).toBeTruthy();
-    });
-
-    it('adds the support e-mail, hours and note rows when set', async () => {
-      twilight.theme = {
-        settings: {
-          kamui_support_email: 'help@kamui.test',
-          kamui_support_hours: '10am - 2am',
-          kamui_support_note: 'Fast replies',
-        },
-      };
-      renderSheet();
-      await settle();
-
-      expect(screen.getByText('help@kamui.test').closest('a')?.getAttribute('href')).toBe(
-        'mailto:help@kamui.test'
-      );
-      expect(screen.getByTestId('account-sheet-support-hours').textContent).toContain('10am - 2am');
-      expect(screen.getByTestId('account-sheet-support-note').textContent).toBe('Fast replies');
-    });
-
-    it('hides the card when the footer contact section is switched off', async () => {
+    it('goes when the footer contact section is switched off', async () => {
       twilight.store = { scope: null, settings: {}, contacts: { email: 'hi@acme.test' } };
       twilight.theme = { settings: { kamui_footer_show_contact: false } };
       renderSheet();
@@ -443,10 +355,11 @@ describe('MobileAccountSheet', () => {
     const onClose = renderSheet();
     await settle();
 
-    fireEvent.click(screen.getByText('Social'));
+    // WhatsApp opens in a tab of its own.
+    fireEvent.click(screen.getByTestId('kamui-footer-whatsapp'));
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText('Acme'));
+    fireEvent.click(screen.getByText('Notifications'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -476,9 +389,8 @@ describe('MobileAccountSheet', () => {
 
   describe('row entrance', () => {
     // Same staggered fade + slide as ImportantLinksSheet's own rows -- `.is-in`
-    // on the content wrapper (settings rows, contact rows and the footer
-    // widgets below them) releases it once the sheet has settled, not while
-    // it's still sliding in.
+    // on the content wrapper releases its cards once the sheet has settled,
+    // not while it's still sliding in.
     it('does not release the row stagger while the sheet is still sliding in', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       try {

@@ -1,4 +1,4 @@
-import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent, SyntheticEvent } from 'react';
 import { Link } from '@salla.sa/twilight-theme-engine/common';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { useInteractiveCarousel } from '../../../hooks/useInteractiveCarousel';
@@ -9,14 +9,20 @@ import {
   readText,
   readUrl,
 } from '../../../lib/theme/settingsValue';
-import { KAMUI_EX_CHARACTERS, KAMUI_SECTION_BGS, type KamuiExCharacter } from './kamuiAssets';
+import { CarouselArrow } from './CarouselArrow';
+import {
+  KAMUI_EX_CHARACTERS,
+  KAMUI_LINKS,
+  KAMUI_STAGE_ART,
+  kamuiExImage,
+  kamuiExMini,
+  type KamuiExCharacter,
+} from './kamuiAssets';
 import { carouselSizing, OVERLAPS } from './kamuiBlockOptions';
 import { KamuiSectionStage } from './KamuiSectionStage';
 
 export interface KamuiExCarouselProps {
   data?: Record<string, unknown> & { search_prefix?: string };
-  /** When embedded inside KamuiSectionStage, omit outer container padding so edges align seamlessly. */
-  embedded?: boolean;
 }
 
 const ORDERS = ['newest', 'oldest'] as const;
@@ -25,9 +31,11 @@ const ORDERS = ['newest', 'oldest'] as const;
 export interface KamuiExGalleryItem {
   key: string;
   image: string;
+  /** Shown when `image` cannot be loaded. */
+  fallback?: string;
   name: string;
   href: string;
-  accent: NonNullable<KamuiExCharacter['accent']>;
+  accent: KamuiExCharacter['accent'];
 }
 
 interface CharacterEntry extends Record<string, unknown> {
@@ -38,15 +46,14 @@ interface CharacterEntry extends Record<string, unknown> {
 }
 
 /**
- * The gallery's cards. With no merchant characters it is the built-in roster of
- * all 38 EX characters, newest → oldest (or reversed with `order: oldest`); a
- * merchant list is shown exactly in the order it was arranged in the editor.
+ * The gallery's cards. With no merchant characters it is the built-in roster of all 38 EX
+ * characters, newest → oldest (or reversed with `order: oldest`), each opening a store
+ * search; a merchant list is shown exactly in the order it was arranged in the editor.
  */
 export function resolveExGalleryItems(
   data: Record<string, unknown> | undefined,
-  isEn: boolean,
-  locale: string,
-  isDev: boolean
+  t: (key: string) => string,
+  locale: string
 ): KamuiExGalleryItem[] {
   const entries = readCollection<CharacterEntry>(data?.characters).filter((c) => readUrl(c.image));
   if (entries.length) {
@@ -54,25 +61,28 @@ export function resolveExGalleryItems(
       key: `custom-${i}`,
       image: readUrl(entry.image),
       name: readText(entry.name, '', locale) || readText(entry.alt, '', locale),
-      href: readUrl(entry.url, '/products'),
+      href: readUrl(entry.url, KAMUI_LINKS.offers),
       accent: 'crimson',
     }));
   }
   const searchPrefix = readText(data?.search_prefix, '/search?q=');
   const order = readChoice(data?.order, ORDERS, 'newest');
   const roster = order === 'oldest' ? [...KAMUI_EX_CHARACTERS].reverse() : KAMUI_EX_CHARACTERS;
-  return roster.map((character) => ({
-    key: character.id,
-    image: character.image,
-    name: isEn ? character.nameEn : character.nameAr,
-    href: isDev
-      ? `/products?exChar=${encodeURIComponent(character.id)}`
-      : `${searchPrefix}${encodeURIComponent(character.query)}`,
-    accent: character.accent ?? 'crimson',
+  return roster.map(({ id, query, accent }) => ({
+    key: id,
+    image: kamuiExImage(id),
+    fallback: kamuiExMini(id),
+    name: t(`kamui.ex.${id}`),
+    href: `${searchPrefix}${encodeURIComponent(query)}`,
+    accent,
   }));
 }
 
-function ExCard({ item, priority }: { item: KamuiExGalleryItem; priority: boolean }) {
+function ExCard({ item }: { item: KamuiExGalleryItem }) {
+  const useFallback = (e: SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (item.fallback && !img.src.endsWith(item.fallback)) img.src = item.fallback;
+  };
   return (
     <Link
       to={item.href}
@@ -89,11 +99,12 @@ function ExCard({ item, priority }: { item: KamuiExGalleryItem; priority: boolea
           src={item.image}
           alt={item.name}
           className="kamui-ex-card__img"
-          loading={priority ? 'eager' : 'lazy'}
+          loading="lazy"
           decoding="async"
           draggable={false}
-          width={380}
-          height={380}
+          width={320}
+          height={320}
+          onError={useFallback}
         />
       </div>
       {item.name && (
@@ -106,17 +117,13 @@ function ExCard({ item, priority }: { item: KamuiExGalleryItem; priority: boolea
 }
 
 /**
- * Manual EX Character Gallery (home block `kamui-ex-carousel`).
- * Strictly manual browsing: NO infinite loop, NO autoplay, NO duplicated cards.
- * Supports mouse click-and-drag with momentum, touch swipe, trackpad scroll,
- * keyboard navigation (ArrowLeft/ArrowRight/Home/End), boundary-aware Prev/Next buttons,
- * drag-vs-click protection, and an interactive progress bar with live counter.
- * As a home block it sits on its panoramic section stage unless `show_stage` is off.
+ * EX character gallery (home block `kamui-ex-carousel`), browsed by hand only: no loop, no
+ * autoplay, no duplicated cards. Mouse drag with momentum, touch swipe, trackpad, arrow /
+ * Home / End keys, arrows that stop at the ends, and a progress bar with a counter.
  */
-export function KamuiExCarousel({ data, embedded = false }: KamuiExCarouselProps) {
+export function KamuiExCarousel({ data }: KamuiExCarouselProps) {
   const { t, locale } = useTranslation();
-  const isEn = locale === 'en';
-  const items = resolveExGalleryItems(data, isEn, locale, import.meta.env.DEV);
+  const items = resolveExGalleryItems(data, t, locale);
   const totalCount = items.length;
 
   const showArrows = readBool(data?.show_arrows, true);
@@ -127,10 +134,7 @@ export function KamuiExCarousel({ data, embedded = false }: KamuiExCarouselProps
   const sizing = carouselSizing(data);
 
   const { trackRef, isDragging, canPrev, canNext, progress, prev, next, scrollToProgress } =
-    useInteractiveCarousel({
-      infinite: false,
-      autoPlaySpeed: 0,
-    });
+    useInteractiveCarousel({ infinite: false, autoPlaySpeed: 0 });
 
   const currentIndex = Math.min(totalCount, Math.max(1, Math.round(progress * (totalCount - 1)) + 1));
   const fillPercent = Math.max(100 / Math.max(1, totalCount), progress * 100);
@@ -139,32 +143,24 @@ export function KamuiExCarousel({ data, embedded = false }: KamuiExCarouselProps
     const el = trackRef.current;
     if (!el) return;
     const isRtl = getComputedStyle(el).direction === 'rtl';
-
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      if (isRtl) prev();
-      else next();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      if (isRtl) next();
-      else prev();
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      scrollToProgress(0);
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      scrollToProgress(1);
-    }
+    const actions: Record<string, () => void> = {
+      ArrowRight: isRtl ? prev : next,
+      ArrowLeft: isRtl ? next : prev,
+      Home: () => scrollToProgress(0),
+      End: () => scrollToProgress(1),
+    };
+    const action = actions[e.key];
+    if (!action) return;
+    e.preventDefault();
+    action();
   };
 
   const handleTrackClick = (e: MouseEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width <= 0) return;
     const isRtl = getComputedStyle(e.currentTarget).direction === 'rtl';
-    const rawRatio = isRtl
-      ? (rect.right - e.clientX) / rect.width
-      : (e.clientX - rect.left) / rect.width;
-    scrollToProgress(Math.max(0, Math.min(1, rawRatio)));
+    const offset = isRtl ? rect.right - e.clientX : e.clientX - rect.left;
+    scrollToProgress(Math.max(0, Math.min(1, offset / rect.width)));
   };
 
   if (!totalCount) return null;
@@ -182,26 +178,13 @@ export function KamuiExCarousel({ data, embedded = false }: KamuiExCarouselProps
   const body = (
     <div className={galleryClass} {...sizing.attrs} style={sizing.style as CSSProperties}>
       <div className="kamui-ex-carousel">
-        <button
-          type="button"
-          className="kamui-carousel-btn kamui-carousel-btn--prev"
-          aria-label={t('blocks.home.reviews_prev', isEn ? 'Previous' : 'السابق')}
+        <CarouselArrow
+          dir="prev"
+          className="kamui-carousel-btn"
+          label={t('blocks.home.reviews_prev', 'Previous')}
           disabled={!canPrev}
           onClick={prev}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M9 18l6-6-6-6" />
-          </svg>
-        </button>
-
+        />
         <div
           ref={trackRef}
           tabIndex={0}
@@ -209,32 +192,19 @@ export function KamuiExCarousel({ data, embedded = false }: KamuiExCarouselProps
           className={`kamui-ex-carousel__viewport kamui-physics-track${isDragging ? ' is-dragging' : ''}`}
           role="region"
           aria-roledescription="carousel"
-          aria-label={isEn ? 'Extreme Characters Gallery' : 'معرض شخصيات الإكستريم'}
+          aria-label={t('kamui.ex.gallery', 'EX characters')}
         >
-          {items.map((item, index) => (
-            <ExCard key={item.key} item={item} priority={index < 4} />
+          {items.map((item) => (
+            <ExCard key={item.key} item={item} />
           ))}
         </div>
-
-        <button
-          type="button"
-          className="kamui-carousel-btn kamui-carousel-btn--next"
-          aria-label={t('blocks.home.reviews_next', isEn ? 'Next' : 'التالي')}
+        <CarouselArrow
+          dir="next"
+          className="kamui-carousel-btn"
+          label={t('blocks.home.reviews_next', 'Next')}
           disabled={!canNext}
           onClick={next}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-        </button>
+        />
       </div>
 
       {(showProgress || showCounter) && (
@@ -243,20 +213,17 @@ export function KamuiExCarousel({ data, embedded = false }: KamuiExCarouselProps
             <div
               className="kamui-ex-progress__track"
               role="progressbar"
-              aria-label={isEn ? 'Gallery scroll progress' : 'تقدم تصفح شخصيات الإكستريم'}
+              aria-label={t('kamui.ex.progress', 'Gallery progress')}
               aria-valuemin={1}
               aria-valuemax={totalCount}
               aria-valuenow={currentIndex}
               onClick={handleTrackClick}
             >
-              <div
-                className="kamui-ex-progress__fill"
-                style={{ width: `${fillPercent.toFixed(2)}%` }}
-              />
+              <div className="kamui-ex-progress__fill" style={{ width: `${fillPercent.toFixed(2)}%` }} />
             </div>
           )}
           {showCounter && (
-            <span className="kamui-ex-progress__counter" aria-live="polite">
+            <span className="kamui-ex-progress__counter">
               <bdi dir="ltr">
                 {currentIndex} / {totalCount}
               </bdi>
@@ -267,42 +234,31 @@ export function KamuiExCarousel({ data, embedded = false }: KamuiExCarouselProps
     </div>
   );
 
-  if (embedded) return body;
-
-  const title = readText(
-    data?.title,
-    isEn ? 'Browse by EX Character' : 'تصفح حسب الاكستريم',
-    locale
-  );
+  const title = readText(data?.title, t('kamui.stage.ex_gallery', 'Browse by EX'), locale);
   const anchor = readText(data?.anchor_id, 'kamui-ex-gallery');
 
-  if (readBool(data?.show_stage, true)) {
+  if (!readBool(data?.show_stage, true)) {
     return (
-      <KamuiSectionStage
-        id={anchor}
-        tone="ex-carousel"
-        compact
-        title={title}
-        subtitle={readText(data?.subtitle, '', locale) || undefined}
-        backgroundImage={readUrl(data?.bg_image, KAMUI_SECTION_BGS.exGallery)}
-        darkBackgroundImage={readUrl(data?.bg_image_dark) || null}
-        mobileBackgroundImage={readUrl(data?.bg_image_mobile) || null}
-        mobileDarkBackgroundImage={readUrl(data?.bg_image_mobile_dark) || null}
-        backgroundAlt={readText(data?.bg_alt, '', locale) || undefined}
-        overlap={readChoice(data?.overlap, OVERLAPS, 'default')}
-      >
+      <section id={anchor} className="kamui-container kamui-ex-standalone" aria-label={title}>
         {body}
-      </KamuiSectionStage>
+      </section>
     );
   }
 
   return (
-    <section
+    <KamuiSectionStage
       id={anchor}
-      className="kamui-container kamui-ex-standalone"
-      aria-label={title}
+      tone="ex-carousel"
+      title={title}
+      subtitle={readText(data?.subtitle, '', locale) || undefined}
+      data={data}
+      art={KAMUI_STAGE_ART.exGallery}
+      artAlt={readText(data?.bg_alt, '', locale) || undefined}
+      url={readUrl(data?.url, KAMUI_LINKS.exAll)}
+      showTitle={readBool(data?.show_title, false)}
+      overlap={readChoice(data?.overlap, OVERLAPS, 'default')}
     >
       {body}
-    </section>
+    </KamuiSectionStage>
   );
 }

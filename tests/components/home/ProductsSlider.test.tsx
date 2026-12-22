@@ -39,10 +39,6 @@ vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
   ),
 }));
 
-vi.mock('@salla.sa/twilight-components-react', () => ({
-  ProductsListSkeleton: () => <div data-testid="list-skeleton" />,
-}));
-
 vi.mock('../../../app/components/product', () => ({
   ProductCard: ({
     product,
@@ -87,7 +83,7 @@ describe('ProductsSlider', () => {
     for (const card of getAllByTestId('product-card')) {
       expect(card.getAttribute('data-layout')).toBe('vertical');
     }
-    expect(container.querySelector('.s-products-carousel--vertical')).toBeTruthy();
+    expect(container.querySelector('.s-products-carousel')).toBeTruthy();
   });
 
   it('renders nothing without a products source', () => {
@@ -121,10 +117,10 @@ describe('ProductsSlider', () => {
 
   it('shows the skeleton until the products resolve', () => {
     listMock.mockReturnValue(new Promise(() => {}));
-    const { getByTestId } = renderWithClient(
+    const { container } = renderWithClient(
       <ProductsSlider data={{ products: { source: 'related', source_value: 1 } }} />
     );
-    expect(getByTestId('list-skeleton')).toBeTruthy();
+    expect(container.querySelector('.kamui-rail__skeleton')).toBeTruthy();
   });
 
   it('removes the whole block (title included) when the source resolves empty', async () => {
@@ -180,7 +176,7 @@ describe('ProductsSlider', () => {
     await waitFor(() => expect(getAllByTestId('product-card').length).toBe(3));
 
     expect(getByLabelText('Previous')).toBeTruthy();
-    expect(container.querySelector('.scroll-carousel__head')?.contains(getByText('New'))).toBe(true);
+    expect(container.querySelector('.kamui-block-head')?.contains(getByText('New'))).toBe(true);
 
     fireEvent.click(getByLabelText('Next'));
     expect(Element.prototype.scrollBy).toHaveBeenCalled();

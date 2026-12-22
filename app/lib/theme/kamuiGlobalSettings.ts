@@ -57,7 +57,6 @@ export const KAMUI_GLOBAL_DEFAULTS = {
   sectionSpacing: 'default' as (typeof SECTION_SPACING)[number],
   mobileGutter: 'default' as keyof typeof MOBILE_GUTTERS,
   scrollProgress: true,
-  parallax: true,
   reveal: true,
   hoverEffects: true,
   favicon: '',
@@ -109,7 +108,6 @@ export function resolveKamuiGlobalSettings(settings: SettingsRecord): KamuiGloba
       d.mobileGutter
     ),
     scrollProgress: readBool(s('kamui_scroll_progress'), d.scrollProgress),
-    parallax: readBool(s('kamui_motion_parallax'), d.parallax),
     reveal: readBool(s('kamui_motion_reveal'), d.reveal),
     hoverEffects: readBool(s('kamui_motion_hover'), d.hoverEffects),
     favicon: readUrl(s('kamui_favicon'), d.favicon),
@@ -263,7 +261,6 @@ export function kamuiGlobalHtmlAttributes(s: KamuiGlobalSettings): Record<string
   if (s.sectionSpacing !== d.sectionSpacing) attrs['data-kamui-spacing'] = s.sectionSpacing;
   if (s.mobileGutter !== d.mobileGutter) attrs['data-kamui-gutter'] = s.mobileGutter;
   if (!s.scrollProgress) attrs['data-kamui-scroll-progress'] = 'off';
-  if (!s.parallax) attrs['data-kamui-parallax'] = 'off';
   if (!s.reveal) attrs['data-kamui-reveal'] = 'off';
   if (!s.hoverEffects) attrs['data-kamui-hover'] = 'off';
   return attrs;

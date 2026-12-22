@@ -1,0 +1,1581 @@
+/* Kamui: account, blog, brands, testimonials, static and not-found pages, plus the windows,
+   form fields and menus Salla's components open anywhere in the store.
+   Colours and shapes: tokens.scss. Markup: the engine's pages and Salla's web components.
+   Salla adds a component's own CSS after this sheet, one class per rule, so the rules for its
+   parts start with `body` or name two classes. */
+@mixin pages-card($radius: var(--kamui-radius-lg)) {
+  border: 1px solid var(--kamui-border);
+  border-radius: $radius;
+  background: var(--kamui-surface);
+  box-shadow: var(--kamui-shadow-soft);
+}
+
+@mixin pages-cta($height: 48px) {
+  min-height: $height;
+  border: 0;
+  border-radius: 999px;
+  background: var(--kamui-grad-cta);
+  box-shadow: var(--kamui-cta-shadow);
+  color: #ffffff;
+  font-weight: 900;
+  opacity: 1;
+  transition: filter 0.2s ease, box-shadow 0.2s ease;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      box-shadow: var(--kamui-cta-shadow-hover);
+      filter: brightness(1.07);
+    }
+  }
+}
+
+/* Salla's tables (orders, points): on phones every row is a card, on wider screens the cells
+   carry the card's border, because a table row can't. */
+@mixin pages-table($name) {
+  .s-#{$name}-table-head {
+    background: transparent;
+  }
+
+  .s-#{$name}-table-head-tr-th {
+    padding-bottom: 0.25rem;
+    color: var(--kamui-text-muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+
+  .s-#{$name}-table-tbody-tr-td {
+    color: var(--kamui-text);
+  }
+
+  @media (max-width: 767px) {
+    .s-#{$name}-table-tbody-tr {
+      @include pages-card;
+      margin-bottom: 0.75rem;
+      padding: 0.75rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .s-#{$name}-table-tbody-tr {
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .s-#{$name}-table-tbody-tr-td {
+      border-block: 1px solid var(--kamui-border);
+      background: var(--kamui-surface);
+      transition: border-color 0.2s ease;
+
+      &:first-child {
+        border-inline-start: 1px solid var(--kamui-border);
+        border-radius: 0;
+        border-start-start-radius: 18px;
+        border-end-start-radius: 18px;
+      }
+
+      &:last-child {
+        border-inline-end: 1px solid var(--kamui-border);
+        border-radius: 0;
+        border-start-end-radius: 18px;
+        border-end-end-radius: 18px;
+      }
+    }
+
+    .s-#{$name}-table-tbody-tr:hover .s-#{$name}-table-tbody-tr-td {
+      border-color: color-mix(in srgb, var(--kamui-crimson) 34%, transparent);
+    }
+  }
+}
+
+/* The engine writes the store's own colours inline on <html>, which outranks the tokens. Set again
+   on <body>, the Kamui colour (and its Theme Editor setting) reaches Salla's and the engine's parts. */
+body {
+  --color-primary: var(--kamui-crimson);
+  --color-primary-dark: color-mix(in srgb, var(--kamui-crimson) 83%, #000000);
+  --color-primary-light: var(--kamui-crimson-bright);
+  --color-primary-reverse: #ffffff;
+  --color-text: var(--kamui-text);
+}
+
+/* ============================================================
+   EMPTY STATES (wishlist, orders, notifications, points, blog, brands, reviews)
+   ============================================================ */
+body :is(.no-content-placeholder, .s-orders-no-content, .s-notifications-no-content, .s-loyalty-points-history-table-empty-state),
+body salla-reviews-page .s-products-list-placeholder {
+  @include pages-card;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  width: 100%;
+  height: auto;
+  margin-block: 0.5rem 1.5rem;
+  padding: clamp(2.5rem, 5vw, 4rem) 1.5rem;
+  background:
+    radial-gradient(
+      ellipse 58% 70% at 50% 0%,
+      color-mix(in srgb, var(--kamui-crimson) 8%, transparent) 0%,
+      transparent 72%
+    ),
+    var(--kamui-surface);
+  color: var(--kamui-text);
+  text-align: center;
+
+  > :is(.icon, span:first-child) {
+    display: grid;
+    place-items: center;
+    width: 7rem;
+    height: 7rem;
+    margin: 0 0 0.35rem;
+    border: 1px solid color-mix(in srgb, var(--kamui-crimson) 18%, transparent);
+    border-radius: 50%;
+    background: linear-gradient(145deg, var(--kamui-surface-2) 0%, var(--kamui-crimson-soft) 100%);
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--kamui-crimson) 4%, transparent);
+    color: var(--kamui-accent-text);
+    font-size: 2.75rem;
+    line-height: 1;
+
+    svg {
+      width: 2.75rem;
+      height: 2.75rem;
+      fill: currentColor;
+    }
+  }
+
+  :is(p, .s-loyalty-points-history-table-placeholder-title) {
+    max-width: 28rem;
+    margin: 0;
+    padding: 0;
+    color: var(--kamui-text);
+    font-size: 1.1rem;
+    font-weight: 900;
+    line-height: 1.6;
+  }
+
+  .s-loyalty-points-history-table-placeholder-sub-title {
+    color: var(--kamui-text-muted);
+  }
+
+  .btn {
+    @include pages-cta;
+    flex: none;
+    padding: 0 1.75rem;
+  }
+}
+
+/* ============================================================
+   NOT FOUND AND ERROR PAGES
+   ============================================================ */
+body .container:has(> [data-testid='error-code']) {
+  @include pages-card(var(--kamui-radius-xl));
+  --pages-number: var(--kamui-grad-active);
+  width: calc(100% - 2rem);
+  max-width: 46rem;
+  margin: clamp(1.25rem, 5vw, 4rem) auto;
+  padding: clamp(2rem, 6vw, 4rem) 1.25rem;
+  background:
+    radial-gradient(
+      ellipse 62% 60% at 50% 0%,
+      color-mix(in srgb, var(--kamui-crimson) 10%, transparent) 0%,
+      transparent 72%
+    ),
+    var(--kamui-surface);
+
+  > [data-testid='error-code'] {
+    width: fit-content;
+    margin: 0 auto 0.5rem;
+    background: var(--pages-number);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: clamp(5rem, 18vw, 9rem);
+    font-weight: 900;
+    line-height: 1.1;
+  }
+
+  > h2 {
+    margin: 0 0 0.6rem;
+    color: var(--kamui-text);
+    font-size: clamp(1.3rem, 3vw, 1.7rem);
+    font-weight: 900;
+  }
+
+  > p {
+    margin: 0 0 1.75rem;
+    color: var(--kamui-text-muted);
+  }
+
+  /* The engine's own home link (401 and 500 pages): its colours are inline. */
+  > a {
+    @include pages-cta;
+    justify-content: center;
+    padding: 0 1.75rem;
+    background-image: var(--kamui-grad-cta);
+  }
+
+  /* It reloads the page and forgets the language, so the theme's links replace it. */
+  &:has(.kamui-not-found) > a {
+    display: none;
+  }
+}
+
+.kamui-not-found {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.kamui-not-found__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 11rem;
+  min-height: 50px;
+  padding: 0 1.5rem;
+  border: 1.5px solid var(--kamui-silver);
+  border-radius: 999px;
+  background: var(--kamui-surface);
+  color: var(--kamui-text);
+  font-weight: 900;
+  transition: border-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    border-color: var(--kamui-crimson);
+    color: var(--kamui-accent-text);
+  }
+
+  &--primary,
+  &--primary:hover {
+    @include pages-cta(50px);
+  }
+
+  @media (max-width: 479px) {
+    width: 100%;
+  }
+}
+
+/* ============================================================
+   ACCOUNT PAGES: layout, side menu, title
+   `.profile-header` is only in the engine's CustomerLayout, so it marks these pages.
+   ============================================================ */
+body .profile-header.gradient-bg {
+  border-bottom: 1px solid var(--kamui-border);
+  background: linear-gradient(
+    90deg,
+    var(--kamui-surface) 0%,
+    color-mix(in srgb, var(--kamui-crimson) 6%, var(--kamui-surface)) 50%,
+    var(--kamui-surface) 100%
+  );
+
+  .breadcrumbs {
+    padding-block: 0.9rem;
+    border: 0;
+    background: none;
+  }
+
+  /* Phones show the page's name in the title bar instead. */
+  @media (max-width: 767px) {
+    display: none;
+  }
+}
+
+.profile-header + .container {
+  padding-bottom: 2.5rem;
+
+  .main-content > h1 {
+    margin-bottom: 1rem;
+    color: var(--kamui-text);
+    font-size: 1.35rem;
+    font-weight: 900;
+  }
+
+  .avatar-wrap {
+    margin-block: 1.25rem;
+    border: 3px solid var(--kamui-surface);
+    background: var(--kamui-surface-2);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--kamui-crimson) 34%, transparent);
+  }
+
+  @media (max-width: 1023px) {
+    .main-content {
+      padding-top: 1rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    nav.sidebar {
+      @include pages-card;
+      margin-top: 2.5rem;
+      padding: 1rem 0.75rem;
+    }
+
+    .s-user-menu-inline .s-user-menu-dropdown-item a {
+      min-height: 46px;
+      padding: 0.5rem 0.85rem;
+      border-radius: var(--kamui-radius-sm);
+      color: var(--kamui-text);
+      font-size: 0.92rem;
+      font-weight: 700;
+
+      &:hover {
+        background: var(--kamui-crimson-soft);
+        color: var(--kamui-accent-text);
+      }
+    }
+  }
+}
+
+/* ============================================================
+   FIELDS of the account forms and of Salla's windows: one shape for text, date, phone and list
+   ============================================================ */
+:is(.profile-header + .container, .s-modal-body)
+  :is(
+    .form-input,
+    .s-form-control,
+    .s-datetime-picker-input,
+    .s-tel-input-control,
+    .s-comment-form-input,
+    .s-rating-modal-comment,
+    .s-localization-modal-select,
+    .s-verify-input,
+    .s-user-settings-delete-otp-input
+  ) {
+  height: auto;
+  min-height: 48px;
+  border: 1px solid var(--kamui-silver);
+  border-radius: 14px;
+  background-color: var(--kamui-surface);
+  color: var(--kamui-text);
+  box-shadow: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &::placeholder {
+    color: var(--kamui-strike);
+  }
+
+  &:focus {
+    border-color: var(--kamui-crimson);
+    outline: 0;
+    box-shadow: 0 0 0 3px var(--kamui-crimson-soft);
+  }
+}
+
+body :is(.s-user-profile-field-label, .s-form-label) {
+  color: var(--kamui-text);
+  font-weight: 800;
+}
+
+body .s-user-profile-submit .s-button-btn {
+  @include pages-cta(50px);
+}
+
+.has-error {
+  border-color: #f87171;
+}
+
+/* ============================================================
+   ORDERS, ONE ORDER, POINTS
+   ============================================================ */
+body {
+  @include pages-table('orders');
+  @include pages-table('loyalty-points-history');
+
+  .s-orders-mobile-title {
+    color: var(--kamui-text-muted);
+  }
+
+  .s-orders-banner,
+  .s-rating-modal-loyalty-points-note-container {
+    border: 1px solid rgba(16, 185, 129, 0.24);
+    border-radius: 14px;
+  }
+
+  .s-orders-filters {
+    margin-bottom: 1.25rem;
+
+    .s-button-btn {
+      min-height: 44px;
+      padding: 0 1.1rem;
+      /* Salla marks its grey border important. */
+      border: 1px solid var(--kamui-border) !important;
+      border-radius: 999px;
+      background: var(--kamui-surface);
+      color: var(--kamui-text-muted);
+      font-size: 0.85rem;
+      font-weight: 700;
+      opacity: 1;
+
+      &:hover {
+        border-color: var(--kamui-crimson) !important;
+        color: var(--kamui-accent-text);
+      }
+    }
+
+    .s-button-primary-outline,
+    .s-button-primary-outline:hover {
+      border-color: transparent !important;
+      background: var(--kamui-grad-active);
+      color: #ffffff;
+    }
+
+    /* One row to swipe: wrapped, the states pushed the first order off the screen. */
+    @media (max-width: 767px) {
+      flex-wrap: nowrap;
+      margin-inline: -10px;
+      padding: 0 10px 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      > * {
+        flex: none;
+      }
+    }
+  }
+
+  .s-orders-leave-review-btn {
+    color: var(--kamui-accent-text);
+  }
+
+  .s-orders-list-loading {
+    border-radius: var(--kamui-radius-lg);
+  }
+}
+
+.profile-header + .container .main-content {
+  > .space-y-4 > .flex > h2 {
+    color: var(--kamui-text);
+    font-size: 1.2rem;
+    font-weight: 900;
+  }
+
+  table[class~='min-w-full'][class~='rounded-md'],
+  .shipping-orders,
+  [class~='bg-white'][class~='rounded-md'],
+  .s-order-totals-card-panel {
+    border: 1px solid var(--kamui-border);
+    border-radius: var(--kamui-radius-lg);
+    box-shadow: var(--kamui-shadow-soft);
+  }
+
+  table[class~='min-w-full'][class~='rounded-md'] {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .shipping-orders {
+    overflow: hidden;
+
+    [class~='bg-white'][class~='rounded-md'],
+    [class~='bg-white'][class~='rounded-t-md'] {
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+
+  .single-order-header-item :is(.s-button-btn, .salla-button, button) {
+    border-radius: 999px;
+  }
+
+  .rating-header {
+    /* The white button on the dark band keeps a dark red text in both modes. */
+    --color-primary: #b91c1c;
+    padding: 1.15rem 1.25rem;
+    border-radius: var(--kamui-radius);
+    background: var(--kamui-grad-active);
+
+    h2,
+    p {
+      color: #ffffff;
+    }
+  }
+
+  [class~='bg-blue-50'] {
+    border-color: rgba(59, 130, 246, 0.3);
+    border-radius: 14px;
+    background-color: rgba(59, 130, 246, 0.09);
+    color: #1d4ed8;
+  }
+
+  .s-order-totals-card-total {
+    border-radius: 0 0 var(--kamui-radius-lg) var(--kamui-radius-lg);
+    background: var(--kamui-crimson-soft);
+    color: var(--kamui-text);
+  }
+
+  .s-order-totals-card-total :is(.s-order-totals-card-total-label, .s-order-totals-card-total-value) {
+    font-weight: 900;
+  }
+
+  .s-order-totals-card-total-value {
+    color: var(--kamui-accent-text);
+  }
+
+  .s-order-details-product-image {
+    border-color: var(--kamui-border);
+    border-radius: var(--kamui-radius-sm);
+    background: var(--kamui-surface-2);
+  }
+}
+
+/* The engine leaves the digital content and tracking links unstyled: same pill as the Print button. */
+.salla-button.salla-button--small {
+  @apply inline-flex items-center rounded-full border px-4 pb-1.5 pt-1 text-xs font-medium transition-colors;
+  border-color: var(--kamui-crimson);
+  color: var(--kamui-accent-text);
+
+  &:hover {
+    background: var(--kamui-crimson);
+    color: #ffffff;
+  }
+
+  .salla-button-text {
+    @apply inline-flex items-center gap-1.5;
+  }
+}
+
+/* An order can carry digital content, a receipt and several tracking links: larger on wide screens,
+   compact and wrapped on phones, where the row would cut them off. */
+.single-order-header-item {
+  :is(.s-button-small, .salla-button.salla-button--small) {
+    @media (min-width: 769px) {
+      @apply px-5 py-2.5 text-sm;
+    }
+  }
+
+  @media (max-width: 768px) {
+    @apply flex flex-wrap items-center justify-between gap-y-2 whitespace-normal;
+
+    > div,
+    > div > div {
+      @apply flex-wrap gap-y-2;
+    }
+  }
+}
+
+/* ============================================================
+   NOTIFICATIONS, WALLET, SETTINGS, WISHLIST
+   ============================================================ */
+body .s-notifications-item {
+  @include pages-card(18px);
+  padding: 1rem 1.15rem;
+  color: var(--kamui-text);
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--kamui-crimson) 34%, transparent);
+    color: var(--kamui-text);
+    box-shadow: var(--kamui-shadow-soft);
+  }
+
+  > .s-notifications-item-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    background: var(--kamui-crimson-soft);
+    color: var(--kamui-accent-text);
+    font-size: 1.15rem;
+  }
+
+  /* Salla gives the icon inside the tile the tile's own class. */
+  i.s-notifications-item-icon {
+    width: auto;
+    height: auto;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+
+  .s-notifications-item-content-leading h4 {
+    font-size: 0.95rem;
+    font-weight: 800;
+  }
+
+  :is(.s-notifications-item-content-leading p, .s-notifications-item-content-trailing) {
+    color: var(--kamui-text-muted);
+  }
+
+  &.s-notifications-item-read {
+    > .s-notifications-item-icon {
+      background: var(--kamui-surface-2);
+      color: var(--kamui-text-muted);
+    }
+
+    .s-notifications-item-content-leading h4 {
+      font-weight: 700;
+    }
+  }
+}
+
+.s-wallet-table-balance-container[class] {
+  border-radius: var(--kamui-radius-lg);
+  background: var(--kamui-grad-cta);
+  box-shadow: var(--kamui-cta-shadow);
+  color: #ffffff;
+}
+
+/* The amount goes under the operation on phones: beside it, the text had one word per line. */
+@media (max-width: 639px) {
+  .s-wallet-item > :last-child {
+    flex: 1 1 100%;
+  }
+}
+
+body .s-user-settings-wrapper {
+  @include pages-card;
+  display: block;
+  overflow: hidden;
+
+  .s-user-settings-section {
+    border-color: var(--kamui-border);
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .s-list-tile-item {
+    color: var(--kamui-text);
+  }
+
+  .s-user-settings-section-title {
+    color: var(--kamui-text);
+    font-weight: 800;
+  }
+
+  .s-user-settings-section-icon {
+    color: var(--kamui-accent-text);
+
+    svg:not([fill='none']),
+    svg [fill]:not([fill='none']) {
+      fill: currentColor;
+    }
+
+    svg [stroke]:not([stroke='none']) {
+      stroke: currentColor;
+    }
+  }
+
+  .s-user-settings-section-subtitle {
+    color: var(--kamui-text-muted);
+    font-size: 0.82rem;
+  }
+
+  .s-button-btn {
+    min-height: 44px;
+    border-radius: 999px;
+  }
+}
+
+.product-entry--wishlist[class] {
+  @include pages-card;
+  overflow: hidden;
+
+  &.is-selected {
+    @apply ring-2 ring-primary;
+  }
+
+  .s-wishlist-select {
+    @apply h-5 w-5 accent-primary;
+  }
+
+  h3 {
+    color: var(--kamui-text);
+    font-weight: 800;
+  }
+
+  .product-entry__image {
+    border-radius: 14px;
+    background: var(--kamui-surface-2);
+    overflow: hidden;
+  }
+
+  .btn--delete {
+    border-radius: 50%;
+  }
+
+  /* `salla-add-product-button` leaves room for the fast-checkout button whenever the store has it,
+     and nothing else is on this row: on phones it fills the space next to the remove button. */
+  @media (max-width: 767px) {
+    salla-add-product-button > div {
+      @apply w-full;
+    }
+  }
+}
+
+.s-wishlist-actions .s-button-btn {
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+/* ============================================================
+   TESTIMONIALS, REVIEWS, COMMENTS, STATIC PAGE
+   ============================================================ */
+.testimonials #main-content > .container > .flex > div,
+.content--single-page[class] {
+  @include pages-card;
+  margin-top: 0.5rem;
+  margin-bottom: 2.5rem;
+  padding: clamp(1.15rem, 3vw, 2.25rem);
+
+  > h1 {
+    margin-bottom: 1.1rem;
+    color: var(--kamui-text);
+    font-size: clamp(1.3rem, 2.4vw, 1.65rem);
+    font-weight: 900;
+  }
+}
+
+.content-entry {
+  color: var(--kamui-text);
+  font-size: 1rem;
+  line-height: 1.95;
+  overflow-wrap: anywhere;
+
+  :is(h1, h2, h3, h4) {
+    margin-block: 1.4rem 0.6rem;
+    color: var(--kamui-text);
+    font-weight: 900;
+  }
+
+  a:not([class]) {
+    color: var(--kamui-accent-text);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  img {
+    max-width: 100%;
+    border-radius: var(--kamui-radius);
+  }
+
+  :is(ul, ol) {
+    padding-inline-start: 1.4rem;
+  }
+
+  table {
+    display: block;
+    max-width: 100%;
+    margin-block: 1rem;
+    overflow-x: auto;
+  }
+
+  :is(th, td) {
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--kamui-border);
+    text-align: start;
+  }
+}
+
+body #testimonials-filter {
+  width: auto;
+  max-width: 230px;
+  height: 44px;
+  border: 1px solid var(--kamui-silver);
+  border-radius: 999px;
+  background-color: var(--kamui-surface);
+  color: var(--kamui-text);
+  font-weight: 700;
+
+  &:focus {
+    border-color: var(--kamui-crimson);
+    box-shadow: 0 0 0 3px var(--kamui-crimson-soft);
+  }
+}
+
+/* The product page has its own reviews block. */
+body :is(.testimonials, .page-single, .blog-single, .testimonials .container, .content--single-page) {
+  .s-comments-container {
+    padding: 0;
+  }
+
+  .s-comments-placeholder {
+    min-height: 240px;
+    padding-block: 2rem;
+
+    span {
+      width: 4rem;
+      height: 4rem;
+      margin-bottom: 0.6rem;
+      background: var(--kamui-crimson-soft);
+    }
+
+    svg {
+      width: 1.75rem;
+      height: 1.75rem;
+      fill: var(--kamui-accent-text);
+    }
+
+    p {
+      margin: 0;
+      color: var(--kamui-text-muted);
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+  }
+
+  .s-comments-item {
+    margin-bottom: 0.85rem;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--kamui-border);
+    border-radius: 18px;
+    background: var(--kamui-surface-2);
+  }
+
+  .s-comments-item-content {
+    color: var(--kamui-text);
+    line-height: 1.8;
+  }
+
+  :is(.s-comments-item-user-info-name, .s-comments-count-label, .s-comments-title) {
+    color: var(--kamui-text);
+    font-weight: 800;
+  }
+
+  :is(.s-comments-item-time, .s-comments-item-timestamp) {
+    color: var(--kamui-text-muted);
+  }
+
+  .s-comment-form-input {
+    min-height: 6.5rem;
+    border-color: var(--kamui-silver);
+    border-radius: 14px;
+    background: var(--kamui-surface);
+    color: var(--kamui-text);
+  }
+
+  .s-comment-form-action .s-button-btn {
+    @include pages-cta(46px);
+  }
+}
+
+body {
+  .s-reviews-page-title {
+    color: var(--kamui-text);
+    font-size: 1.35rem;
+    font-weight: 900;
+    line-height: 1.4;
+  }
+
+  .s-reviews-page-count {
+    color: var(--kamui-text-muted);
+  }
+
+  .s-reviews-page-filter {
+    height: 44px;
+    padding-inline: 1rem;
+    border-color: var(--kamui-silver);
+    border-radius: 999px;
+    background-color: var(--kamui-surface);
+    color: var(--kamui-text);
+    font-weight: 700;
+  }
+
+  .s-review-card {
+    border: 1px solid var(--kamui-border);
+    border-radius: var(--kamui-radius-lg);
+    background: var(--kamui-surface);
+    color: var(--kamui-text);
+  }
+}
+
+/* ============================================================
+   BLOG, BRANDS
+   ============================================================ */
+.post-entry[class] {
+  @include pages-card;
+  overflow: hidden;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--kamui-crimson) 34%, transparent);
+    box-shadow: var(--kamui-shadow-hover);
+  }
+
+  .post-entry__title {
+    color: var(--kamui-text);
+    font-weight: 800;
+  }
+}
+
+.blog-slider[class] {
+  --swiper-pagination-color: #ffffff;
+  --swiper-pagination-bullet-inactive-color: #ffffff;
+  border-radius: var(--kamui-radius-lg);
+  overflow: hidden;
+}
+
+:is(.blog-index, .blog-index-category, .blog-index-tag, .blog-index-author) {
+  .main-content > h1 {
+    color: var(--kamui-text);
+    font-size: 1.35rem;
+    font-weight: 900;
+  }
+
+  nav[aria-label='Sidebar'] {
+    @include pages-card;
+    padding: 1.15rem;
+
+    h2 {
+      font-weight: 900;
+    }
+
+    a {
+      min-height: 44px;
+      font-weight: 700;
+    }
+  }
+}
+
+.blog-category[class] {
+  @include pages-card;
+  padding: clamp(1.15rem, 3vw, 2.25rem);
+
+  > h1 {
+    color: var(--kamui-text);
+    font-weight: 900;
+  }
+
+  article {
+    font-size: 1rem;
+    line-height: 1.95;
+  }
+}
+
+.blog-single .s-comments-item-user-info-name {
+  @apply mx-0;
+}
+
+/* Related articles: the image and the text sit flush with the card. Written as attributes: as
+   `.rounded-md.p-5`, Sass `@extend`s elsewhere turned one copy into a global `.p-5 { padding: 0 }`. */
+.blog-single aside > [class~='rounded-md'][class~='p-5'] {
+  @include pages-card;
+  overflow: hidden;
+  padding: 0;
+}
+
+.s-blog-tags-item,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--kamui-border);
+  border-radius: 999px;
+  color: var(--kamui-text-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+
+  &:hover {
+    border-color: var(--kamui-crimson);
+    color: var(--kamui-accent-text);
+  }
+}
+
+.brands-nav__item[class],
+.brand-char[class] {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--kamui-border);
+  border-radius: var(--kamui-radius-sm);
+  background: var(--kamui-surface);
+  color: var(--kamui-text);
+  font-weight: 800;
+
+  &.is-selected {
+    border-color: transparent;
+    background: var(--kamui-grad-active) !important;
+  }
+}
+
+/* The logos are drawn for white, so their cards stay light in dark mode too. */
+.brand-item[class] {
+  border: 1px solid var(--kamui-border);
+  border-radius: 18px;
+  background: #ffffff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--kamui-crimson) 45%, transparent);
+    box-shadow: var(--kamui-shadow-hover);
+    opacity: 1;
+  }
+}
+
+/* ============================================================
+   LOYALTY PROGRAMME
+   ============================================================ */
+body {
+  .s-loyalty-program-container,
+  .s-loyalty-program-rewards-container {
+    background: transparent;
+  }
+
+  .s-loyalty-program-hero-background,
+  .s-loyalty-program-profile-wrapper {
+    border: 1px solid var(--kamui-border);
+    border-radius: var(--kamui-radius-lg);
+    overflow: hidden;
+  }
+
+  .s-loyalty-program-profile-wrapper,
+  .s-loyalty-program-reward-container {
+    background: var(--kamui-surface);
+    box-shadow: var(--kamui-shadow-soft);
+    color: var(--kamui-text);
+  }
+
+  .s-loyalty-program-reward-container {
+    border: 1px solid var(--kamui-border);
+    border-radius: var(--kamui-radius-lg);
+  }
+
+  :is(.s-loyalty-program-title, .s-loyalty-program-main-title, .s-loyalty-program-rewards-heading-mobile, .s-loyalty-program-rewards-heading-desktop) {
+    color: var(--kamui-text);
+    font-weight: 900;
+  }
+
+  :is(.s-loyalty-program-description, .s-loyalty-program-subtitle) {
+    color: var(--kamui-text-muted);
+  }
+
+  :is(.s-loyalty-program-login-action, .s-loyalty-program-rewards-action-confirm, .s-loyalty-program-rewards-action-on) {
+    @include pages-cta(46px);
+  }
+
+  .s-loyalty-program-rewards-action-off {
+    min-height: 46px;
+    border-radius: 999px;
+    background: var(--kamui-surface-2);
+    color: var(--kamui-text-muted);
+  }
+}
+
+/* ============================================================
+   WINDOWS: login, language and currency, rating, sharing, confirmations
+   ============================================================ */
+/* Salla fixes the page behind an open window on small phones, which jumps it to the top. */
+body.modal-is-open {
+  position: relative;
+}
+
+body .s-modal-overlay {
+  background: rgba(24, 24, 27, 0.5);
+  backdrop-filter: blur(6px);
+}
+
+/* Not the search panel and the product video, which have their own look. */
+body .s-modal-container:not(.s-metadata-video-modal, .s-search-modal, .s-metadata-video-modal *, .s-search-modal *) {
+  .s-modal-body {
+    border: 1px solid var(--kamui-border);
+    border-radius: var(--kamui-radius-lg);
+    background: var(--kamui-surface);
+    box-shadow: 0 28px 64px -20px rgba(15, 23, 42, 0.34);
+    color: var(--kamui-text);
+  }
+
+  .s-modal-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-inline-end: 0.5rem;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+
+    svg {
+      width: 1.1rem;
+      height: 1.1rem;
+      fill: var(--kamui-text-muted);
+    }
+
+    &:hover {
+      background: var(--kamui-crimson-soft);
+
+      svg {
+        fill: var(--kamui-accent-text);
+      }
+    }
+  }
+
+  .s-modal-title {
+    color: var(--kamui-text);
+    font-weight: 900;
+  }
+
+  .s-modal-sub-title {
+    color: var(--kamui-text-muted);
+  }
+
+  .s-modal-icon.s-modal-bg-normal {
+    border-color: var(--kamui-border);
+    background: var(--kamui-surface-2);
+  }
+
+  .s-button-btn:not(.s-button-icon) {
+    min-height: 46px;
+    border-radius: 999px;
+    font-weight: 800;
+  }
+
+  .s-button-solid.s-button-primary {
+    @include pages-cta(46px);
+  }
+
+  @media (max-width: 639px) {
+    .s-modal-body {
+      border-width: 1px 0 0;
+      border-radius: 24px 24px 0 0;
+    }
+  }
+}
+
+/* The sheet stands on the screen's edge and scrolls when it is taller than the screen. */
+@media (max-width: 767px) {
+  body .s-modal-body {
+    bottom: 0;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+}
+
+/* The login form is Salla's own page in a see-through frame, with dark text for a light
+   background: its window stays white in dark mode too. */
+body .s-login-modal .s-modal-container[class] .s-modal-body,
+body .s-login-modal.s-modal-container[class] .s-modal-body {
+  background: #ffffff;
+  color: #111827;
+
+  iframe {
+    color-scheme: light;
+  }
+
+  .s-modal-close svg {
+    fill: #475569;
+  }
+}
+
+body {
+  .s-localization-modal-title {
+    color: var(--kamui-text);
+    font-weight: 900;
+  }
+
+  .s-localization-modal-section-inner > * {
+    margin-block: 0;
+  }
+
+  .s-localization-modal-item {
+    min-height: 46px;
+  }
+
+  .s-localization-modal-label {
+    color: var(--kamui-text);
+    font-weight: 700;
+  }
+
+  .s-localization-modal-currency {
+    color: var(--kamui-text-muted);
+  }
+
+  .s-localization-modal-input {
+    width: 1.25rem;
+    height: 1.25rem;
+    accent-color: var(--kamui-crimson);
+  }
+
+  .s-social-share-modal-dialog {
+    border: 1px solid var(--kamui-border);
+    border-radius: var(--kamui-radius-lg);
+    background: var(--kamui-surface);
+  }
+
+  .s-social-share-modal-title {
+    color: var(--kamui-text);
+    font-weight: 900;
+  }
+
+  .s-social-share-modal-card {
+    border-color: var(--kamui-border);
+    border-radius: 16px;
+  }
+
+  :is(.s-social-share-modal-card-label, .s-social-share-modal-url) {
+    color: var(--kamui-text-muted);
+  }
+
+  .s-social-share-modal-copy-row {
+    background: var(--kamui-surface-2);
+  }
+
+  :is(.s-rating-modal-product-title, .s-rating-modal-title, .s-rating-modal-thanks-title) {
+    color: var(--kamui-text);
+  }
+
+  :is(.s-rating-modal-subtitle, .s-rating-modal-thanks-msg, .s-rating-modal-product-factor-name, .s-verify-message, .s-verify-timer, .s-verify-resend-message) {
+    color: var(--kamui-text-muted);
+  }
+
+  .s-rating-modal-icon {
+    background: var(--kamui-crimson-soft);
+  }
+
+  :is(.s-verify-resend, .s-user-settings-delete-otp-resend-link) {
+    color: var(--kamui-accent-text);
+  }
+
+  .s-user-settings-delete-otp-input:focus {
+    border-color: var(--kamui-crimson);
+    box-shadow: 0 0 0 3px var(--kamui-crimson-soft);
+  }
+
+  :is(.s-user-settings-delete-warning, .s-user-settings-delete-otp-instruction, .s-user-settings-delete-otp-target, .s-user-settings-delete-otp-resend, .s-user-settings-delete-success-body) {
+    color: var(--kamui-text-muted);
+  }
+}
+
+/* ============================================================
+   MENUS, PHONE LIST, CALENDAR, FILE FIELD
+   ============================================================ */
+body :is(.dropdown__menu, .s-dropdown-menu, .s-wishlist-actions-menu) {
+  border: 1px solid var(--kamui-border);
+  border-radius: 18px;
+  background: var(--kamui-surface);
+  box-shadow: var(--kamui-shadow-soft);
+  color: var(--kamui-text);
+
+  @media (max-width: 1023px) {
+    &.dropdown__menu {
+      border-radius: 24px 24px 0 0;
+    }
+  }
+}
+
+body .iti__country-list {
+  border-color: var(--kamui-border);
+  border-radius: 14px;
+  background: var(--kamui-surface);
+  color: var(--kamui-text);
+
+  li:is(:hover, .highlighted, .iti__highlight) {
+    background: var(--kamui-crimson-soft);
+  }
+
+  .iti__divider {
+    border-color: var(--kamui-border);
+  }
+
+  .iti__dial-code {
+    color: var(--kamui-text-muted);
+  }
+}
+
+body .iti__selected-country::before {
+  background: var(--kamui-border);
+}
+
+body .flatpickr-calendar {
+  border: 1px solid var(--kamui-border);
+  border-radius: 18px;
+  background: var(--kamui-surface);
+  box-shadow: var(--kamui-shadow-soft);
+  overflow: hidden;
+
+  :is(.flatpickr-months, .flatpickr-month, .flatpickr-weekdays, .flatpickr-weekday, .flatpickr-monthDropdown-months) {
+    background: transparent;
+    color: var(--kamui-text);
+    fill: var(--kamui-text);
+  }
+
+  .flatpickr-weekday {
+    color: var(--kamui-text-muted);
+  }
+
+  .flatpickr-day {
+    color: var(--kamui-text);
+
+    &:hover {
+      border-color: transparent;
+      background: var(--kamui-crimson-soft);
+    }
+
+    &:is(.prevMonthDay, .nextMonthDay, .flatpickr-disabled) {
+      color: var(--kamui-strike);
+    }
+
+    &.selected {
+      border-color: transparent;
+      background: var(--kamui-grad-active);
+      color: #ffffff;
+    }
+  }
+
+  :is(.flatpickr-prev-month, .flatpickr-next-month) svg {
+    fill: var(--kamui-text);
+  }
+
+  :is(.flatpickr-days, .flatpickr-innerContainer, .flatpickr-time, .dayContainer) {
+    border-color: var(--kamui-border);
+    background: transparent;
+  }
+
+  :is(.numInput, .flatpickr-am-pm) {
+    color: var(--kamui-text);
+  }
+}
+
+.s-file-upload-profile-image .s-file-upload-has-error .filepond--file-status {
+  @apply ltr:-left-1/2 rtl:right-1/2;
+}
+
+.profile-header + .container .s-file-upload-wrapper .filepond--drop-label {
+  border-color: var(--kamui-silver);
+  background: var(--kamui-surface);
+  color: var(--kamui-text-muted);
+}
+
+.rating-actions {
+  @apply flex items-center gap-2;
+
+  salla-button button {
+    @apply mx-0 h-10 w-10 #{!important};
+    border-radius: 50% !important;
+  }
+}
+
+.order-file .s-button-text {
+  @apply flex gap-2;
+}
+
+/* ============================================================
+   DARK MODE: what the tokens above can't reach
+   ============================================================ */
+html[data-kamui-theme='dark'] {
+  body .container:has(> [data-testid='error-code']) {
+    --pages-number: linear-gradient(135deg, var(--kamui-accent-text) 0%, var(--kamui-crimson) 100%);
+  }
+
+  body .s-modal-overlay {
+    background: rgba(10, 8, 12, 0.72);
+  }
+
+  .s-search-modal .s-modal-body {
+    border: 1px solid var(--kamui-border);
+    background: var(--kamui-pearl);
+    color: var(--kamui-text);
+  }
+
+  .form-label {
+    color: var(--kamui-text);
+  }
+
+  .form-input,
+  input[type='text'],
+  input[type='email'],
+  input[type='password'],
+  input[type='tel'],
+  input[type='number'],
+  input[type='search'],
+  input[type='url'],
+  textarea,
+  select {
+    border-color: var(--kamui-border);
+    background-color: var(--kamui-pearl);
+    color: var(--kamui-text);
+
+    &::placeholder {
+      color: #978b9a;
+    }
+
+    &:focus {
+      border-color: var(--kamui-crimson);
+    }
+  }
+
+  /* The engine's pages and Salla's windows colour their parts with light utility classes. Written
+     as attributes: as classes, `@apply` elsewhere would copy these rules around. */
+  #main-content,
+  .s-modal-body {
+    [class~='bg-white'] {
+      background-color: var(--kamui-surface);
+    }
+
+    [class~='bg-gray-50'],
+    [class~='bg-gray-100'] {
+      background-color: var(--kamui-pearl);
+    }
+
+    [class~='border-gray-100'],
+    [class~='border-gray-200'],
+    [class~='border-gray-300'],
+    [class~='divide-gray-100'] > * {
+      border-color: var(--kamui-border);
+    }
+
+    [class~='text-gray-900'],
+    [class~='text-gray-800'] {
+      color: var(--kamui-text);
+    }
+
+    [class~='text-gray-700'],
+    [class~='text-gray-600'],
+    [class~='text-gray-500'],
+    [class~='text-gray-400'] {
+      color: var(--kamui-text-muted);
+    }
+
+    [class~='text-primary'] {
+      color: var(--kamui-accent-text);
+    }
+
+    [class~='bg-green-50'] {
+      background-color: rgba(16, 185, 129, 0.14);
+    }
+
+    [class~='bg-amber-50'] {
+      background-color: rgba(245, 158, 11, 0.14);
+    }
+
+    [class~='bg-red-50'] {
+      background-color: rgba(239, 68, 68, 0.14);
+    }
+
+    [class~='text-green-600'],
+    [class~='text-green-700'] {
+      color: #6ee7b7;
+    }
+
+    [class~='text-amber-600'],
+    [class~='text-amber-700'] {
+      color: #fcd34d;
+    }
+
+    [class~='text-red-500'],
+    [class~='text-red-600'],
+    [class~='text-red-700'] {
+      color: #ff9aa2;
+    }
+  }
+
+  .rating-header [class~='text-primary'],
+  .rating-header .s-button-btn {
+    color: #b91c1c;
+  }
+
+  /* The logo cards stay white, so the rule for white utility classes above must skip them. */
+  #main-content .brand-item {
+    background-color: rgba(246, 237, 239, 0.94);
+  }
+
+  .profile-header + .container .main-content [class~='bg-blue-50'] {
+    color: #93c5fd;
+  }
+
+  body {
+    .s-orders-banner,
+    .s-rating-modal-loyalty-points-note-container {
+      background: rgba(16, 185, 129, 0.14);
+    }
+
+    :is(.s-orders-banner-icon, .s-orders-banner-text, .s-rating-modal-loyalty-points-note-icon, .s-rating-modal-loyalty-points-note-text) {
+      color: #a7f3d0;
+    }
+
+    .s-orders-unrated-text {
+      color: var(--kamui-silver);
+    }
+
+    .s-orders-list-loading {
+      background: rgba(24, 22, 27, 0.7);
+    }
+
+    :is(
+      .s-order-details-product-name,
+      .s-order-details-product-price,
+      .s-order-details-option-name,
+      .s-order-details-options-list,
+      .s-order-details-options-item-value-image,
+      .s-order-totals-card-tax-value,
+      .s-order-totals-card-value,
+      .s-order-totals-card-cashback-label
+    ) {
+      color: var(--kamui-text);
+    }
+
+    :is(
+      .s-order-details-product-info,
+      .s-order-details-product-regular-price,
+      .s-order-details-product-quantity,
+      .s-order-details-option-value,
+      .s-order-totals-card-list,
+      .s-order-totals-card-label,
+      .s-order-totals-card-cashback-hint,
+      .s-order-totals-card-fee-description
+    ) {
+      color: var(--kamui-text-muted);
+    }
+
+    .s-order-totals-card-panel {
+      background: var(--kamui-surface);
+    }
+
+    :is(.s-order-totals-card-row, .s-order-details-option, .s-order-details-options-container) {
+      border-color: var(--kamui-border);
+    }
+
+    :is(.s-order-totals-card-refund, .s-order-totals-card-cashback) {
+      border-color: var(--kamui-border);
+      background: var(--kamui-pearl);
+    }
+
+    :is(.s-order-totals-card-discount, .s-order-details-product-price-sale, .s-order-totals-card-refund-label, .s-order-totals-card-refund-value) {
+      color: #ff9aa2;
+    }
+
+    .s-loyalty-points-history-table-transaction-status {
+      filter: invert(0.92) hue-rotate(180deg);
+    }
+
+    .s-loyalty-program-hero-background {
+      background-color: var(--kamui-surface);
+    }
+
+    .s-review-card :is(p, h2, h3, h4, span) {
+      color: var(--kamui-text);
+    }
+
+    :is(.s-comments-item-pending-text, .s-comments-item-pinned-icon, .s-rating-stars-label) {
+      background: var(--kamui-elevated);
+      color: var(--kamui-text);
+    }
+
+    .s-comments-item-review-factors {
+      border-color: var(--kamui-border);
+      background: transparent;
+    }
+
+    :is(.s-comments-item-review-factor-label, .s-comments-item-review-factor-name, .s-comments-item-rated-widget) {
+      color: var(--kamui-text-muted);
+    }
+
+    .s-comments-item-review-factors-toggle {
+      color: var(--kamui-accent-text);
+    }
+
+    .iti__arrow {
+      filter: invert(1);
+    }
+
+    .tooltip-content,
+    .tooltip-content::after {
+      background: var(--kamui-elevated);
+      color: var(--kamui-text-muted);
+    }
+  }
+}

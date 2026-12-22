@@ -15,9 +15,7 @@ interface ImportantLinksSheetProps {
  * More sheet's own "Important links" row ({@link MobileAccountSheet}), as a
  * second sheet rather than a drill-in within the first.
  *
- * `<Footer inSheet>` skips its own footer menu (`FooterLinksMenu` returns
- * `null` for it), so this sheet owns the mobile footer links entirely — the
- * page footer keeps its own menu for desktop.
+ * The page footer lists the same links.
  * Styling: `04-components/mobile-account-sheet.scss`.
  */
 export function ImportantLinksSheet({ open, onClose }: ImportantLinksSheetProps) {

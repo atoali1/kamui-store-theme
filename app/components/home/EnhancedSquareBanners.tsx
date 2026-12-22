@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Link } from '@salla.sa/twilight-theme-engine/common';
+import { Image, Link } from '@salla.sa/twilight-theme-engine/common';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 
 interface BannerItem {
@@ -17,81 +17,58 @@ export interface EnhancedSquareBannersProps {
   };
 }
 
-/**
- * The link's `aria-label`: the title; none when the description names the link;
- * the "Discover now" CTA text when the banner has no text at all (its image is a
- * CSS background, with no alt to fall back on).
- */
-const bannerLabel = (banner: BannerItem, ctaLabel: string) =>
-  banner.title || (banner.description ? undefined : ctaLabel);
+function BannerTile({ banner }: { banner: BannerItem }) {
+  const { t } = useTranslation();
+  const { image, url, title, description } = banner;
+  const hasText = Boolean(title || description);
+  const content = (
+    <>
+      <Image
+        src={image}
+        // The text over the picture names the tile, or the call to action when it has none.
+        alt={hasText ? '' : t('blocks.home.discover_now', 'Discover now')}
+        className="kamui-tile__img"
+        width={800}
+        height={600}
+      />
+      {hasText && (
+        <div className="kamui-tile__text">
+          {title && <h3 className="kamui-tile__title">{title}</h3>}
+          {description && <p className="kamui-tile__desc">{description}</p>}
+        </div>
+      )}
+    </>
+  );
+  const className = `kamui-tile${hasText ? ' has-text' : ''}`;
 
-/** A banner with its title, description and link shows its photo without the dark overlay. */
-const isComplete = (banner: BannerItem) =>
-  Boolean(banner.title && banner.description && banner.url);
-
-function MosaicBanner({ banner, ctaLabel }: { banner: BannerItem; ctaLabel: string }) {
-  return (
-    <Link
-      to={banner.url || '#'}
-      aria-label={bannerLabel(banner, ctaLabel)}
-      className={`enhanced-square-banner bg-no-repeat bg-cover bg-center ${isComplete(banner) ? '' : 'enhanced-square-banner--overlay'}`}
-      style={{ backgroundImage: `url(${banner.image})` }}
-    >
-      <span className="enhanced-square-banner__content">
-        {banner.title && <h3 className="enhanced-square-banner__title">{banner.title}</h3>}
-        {banner.description && (
-          <p className="enhanced-square-banner__description">{banner.description}</p>
-        )}
-        {banner.url && <span className="enhanced-square-banner__cta">{ctaLabel}</span>}
-      </span>
+  // A tile without a link isn't one: `#` would only jump to the top.
+  return url ? (
+    <Link to={url} className={className}>
+      {content}
     </Link>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }
 
+/**
+ * `enhanced-square-banners` home block: picture tiles with their text on a dark edge. The grid
+ * follows the number of tiles, with no gap in its last row (`06-kamui/blocks.scss`); five make a
+ * mosaic with a tall one in the middle.
+ */
 export const EnhancedSquareBanners = memo(function EnhancedSquareBanners({
   data,
 }: EnhancedSquareBannersProps) {
-  const { t } = useTranslation();
   const { banners } = data;
-
-  if (!banners.length) return null;
-
-  const ctaLabel = t('blocks.home.discover_now', 'Discover now');
-
-  // 5 banners: hero mosaic — two stacked banners on each side, one tall
-  // banner spanning both rows in the center. Fewer banners keep the plain grid.
-  if (banners.length === 5) {
-    return (
-      <div className="enhanced-square-banners-mosaic">
-        {banners.map((banner, index) => (
-          // A static settings list whose items have no id: see
-          // .react-doctor/false-positives.md.
-          // react-doctor-disable-next-line react-doctor/no-array-index-as-key
-          <MosaicBanner key={index} banner={banner} ctaLabel={ctaLabel} />
-        ))}
-      </div>
-    );
-  }
-
-  const gridCols =
-    banners.length <= 3 ? `md:grid-cols-${banners.length}` : 'md:grid-cols-3 two-row';
-  const hasTwoRows = banners.length > 3;
+  if (!banners?.length) return null;
 
   return (
-    <div className={`grid ${gridCols} grid-flow-row gap-3 sm:gap-8`}>
+    <div className="kamui-tiles">
       {banners.map((banner, index) => (
-        <Link
-          key={index}
-          to={banner.url || '#'}
-          aria-label={bannerLabel(banner, ctaLabel)}
-          className={`banner-entry bg-no-repeat bg-cover bg-center ${banner.title && !isComplete(banner) ? 'has-overlay' : ''} ${hasTwoRows ? 'h-banner' : 'h-lg-banner'}`}
-          style={{ backgroundImage: `url(${banner.image})` }}
-        >
-          <article className="banner-entry__text text-with-border">
-            <h3 className="banner__title font-bold mb-1 leading-6">{banner.title}</h3>
-            <p className="banner__description">{banner.description}</p>
-          </article>
-        </Link>
+        // A static settings list whose items have no id: see
+        // .react-doctor/false-positives.md.
+        // react-doctor-disable-next-line react-doctor/no-array-index-as-key
+        <BannerTile key={index} banner={banner} />
       ))}
     </div>
   );

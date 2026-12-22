@@ -1,6 +1,5 @@
 import { memo, useRef } from 'react';
 import { Link, Image } from '@salla.sa/twilight-theme-engine/common';
-import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { ScrollCarousel } from '../common';
 import { parseSlideVideo } from '../../lib/slideVideo';
 import { useMotionAllowed } from '../../hooks/useMotionAllowed';
@@ -72,7 +71,6 @@ function SlideCard({
 export const PhotosSliderWithText = memo(function PhotosSliderWithText({
   data,
 }: PhotosSliderWithTextProps) {
-  const { t } = useTranslation();
   const slides = data.slides || [];
   const root = useRef<HTMLDivElement>(null);
   const motionAllowed = useMotionAllowed();
@@ -85,11 +83,7 @@ export const PhotosSliderWithText = memo(function PhotosSliderWithText({
 
   return (
     <div ref={root}>
-      <ScrollCarousel
-        prevLabel={t('blocks.home.reviews_prev', 'Previous')}
-        nextLabel={t('blocks.home.reviews_next', 'Next')}
-        autoPlay={slides.length > 1 && data.auto_play !== false}
-      >
+      <ScrollCarousel autoPlay={slides.length > 1 && data.auto_play !== false}>
         {slides.map((slide, index) => (
           // A static settings list whose items have no id: see
           // .react-doctor/false-positives.md.

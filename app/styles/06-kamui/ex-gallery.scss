@@ -1,0 +1,588 @@
+/* EX character gallery and the shared drag / swipe track of the Kamui carousels.
+   Item counts, gaps and shapes chosen in the Theme Editor: kamui-settings.scss. */
+
+/* ---------- drag track (`useInteractiveCarousel` sets its variables) ---------- */
+.kamui-physics-track {
+  transform: translate3d(var(--carousel-overscroll, 0px), 0, 0);
+  transition: transform 0.42s var(--motion-ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+.kamui-physics-track.is-dragging {
+  transition: none;
+}
+
+.kamui-physics-track > * {
+  transform: skewX(var(--carousel-skew, 0deg));
+  transition: transform 0.34s var(--motion-ease-fluid, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.kamui-physics-track.is-dragging > * {
+  transition: transform 0.08s linear;
+}
+
+.kamui-physics-track.is-dragging,
+.kamui-physics-track.is-gliding {
+  scroll-snap-type: none !important;
+}
+
+.kamui-physics-track.is-dragging {
+  cursor: grabbing;
+}
+
+.kamui-physics-track.is-dragging a {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kamui-physics-track,
+  .kamui-physics-track > * {
+    transform: none !important;
+  }
+}
+
+/* ---------- gallery ---------- */
+.kamui-ex-gallery {
+  width: 100%;
+}
+
+.kamui-ex-carousel {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.kamui-ex-carousel__viewport {
+  display: flex;
+  align-items: stretch;
+  gap: var(--kamui-gap);
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  scroll-snap-type: x proximity;
+  padding-block: 0.75rem 1.25rem;
+  padding-inline: 0;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-x pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kamui-ex-carousel__viewport::-webkit-scrollbar {
+  display: none;
+}
+
+.kamui-ex-carousel__viewport:focus-visible {
+  outline: 2.5px solid var(--kamui-crimson);
+  outline-offset: 6px;
+  border-radius: 24px;
+}
+
+.kamui-ex-card {
+  position: relative;
+  /* three whole cards; 390px (the original size) from 1280px up */
+  flex: 0 0 min(390px, calc((100% - 2 * var(--kamui-gap)) / 3));
+  width: 390px;
+  aspect-ratio: 4 / 4.4;
+  scroll-snap-align: start;
+  border-radius: var(--kamui-radius-xl);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.99) 0%, rgba(244, 245, 250, 0.96) 100%);
+  border: 1.5px solid rgba(203, 213, 225, 0.85);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  box-shadow: 0 18px 36px -22px rgba(15, 23, 42, 0.22), 0 4px 12px -6px rgba(15, 23, 42, 0.08);
+  color: inherit;
+  isolation: isolate;
+  -webkit-user-drag: none;
+  transition: translate 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.32s ease;
+}
+
+.kamui-ex-card__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.35rem 1.25rem 0.65rem;
+  box-sizing: border-box;
+  background: radial-gradient(circle at 50% 45%, rgba(185, 28, 28, 0.06) 0%, rgba(248, 249, 252, 0) 68%);
+}
+
+.kamui-ex-card__halo {
+  position: absolute;
+  width: 74%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  border: 1.5px solid rgba(185, 28, 28, 0.22);
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 0.3s ease, transform 0.36s ease;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.kamui-ex-card__img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 14px 20px rgba(15, 23, 42, 0.18));
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kamui-ex-card__caption {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: block;
+  padding: 0.78rem 1.15rem 1.05rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, #ffffff 100%);
+  border-top: 1px solid rgba(226, 232, 240, 0.85);
+  text-align: center;
+}
+
+.kamui-ex-card__name {
+  display: block;
+  width: 100%;
+  font-size: 1.08rem;
+  font-weight: 900;
+  line-height: 1.3;
+  color: var(--kamui-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kamui-ex-card__pill {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  z-index: 3;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  background: #111827;
+  color: #ffffff;
+  border: 2px solid #ffffff;
+  box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.42);
+}
+
+.kamui-ex-card--crimson .kamui-ex-card__pill {
+  background: var(--kamui-crimson);
+}
+
+.kamui-ex-card:focus-visible {
+  outline: 3px solid var(--kamui-crimson);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Lift uses the individual `translate` property so it composes with the drag skew. */
+  .kamui-ex-card:hover {
+    translate: 0 -6px;
+    border-color: rgba(185, 28, 28, 0.48);
+    box-shadow: 0 26px 46px -22px rgba(185, 28, 28, 0.28), 0 8px 20px -10px rgba(15, 23, 42, 0.12);
+    z-index: 4;
+  }
+
+  .kamui-ex-card:hover .kamui-ex-card__halo {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+
+  .kamui-ex-card:hover .kamui-ex-card__img {
+    transform: scale(1.055);
+  }
+}
+
+/* ---------- floating arrows ---------- */
+.kamui-carousel-btn {
+  position: absolute;
+  top: 48%;
+  transform: translateY(-50%);
+  z-index: 6;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid rgba(203, 213, 225, 0.95);
+  background: rgba(255, 255, 255, 0.97);
+  color: var(--kamui-text);
+  box-shadow: 0 12px 26px -10px rgba(15, 23, 42, 0.28);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+}
+
+.kamui-carousel-btn svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+[dir='ltr'] .kamui-carousel-btn svg {
+  transform: rotate(180deg);
+}
+
+.kamui-carousel-btn--prev {
+  inset-inline-start: 10px;
+}
+
+.kamui-carousel-btn--next {
+  inset-inline-end: 10px;
+}
+
+.kamui-carousel-btn:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+  box-shadow: none;
+  background: rgba(248, 250, 252, 0.9);
+  color: #94a3b8;
+}
+
+.kamui-carousel-btn:focus-visible {
+  outline: 3px solid var(--kamui-crimson);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kamui-carousel-btn:hover:not(:disabled) {
+    background: var(--kamui-crimson);
+    border-color: var(--kamui-crimson);
+    color: #ffffff;
+    transform: translateY(-50%) scale(1.06);
+  }
+}
+
+/* ---------- progress ---------- */
+.kamui-ex-progress {
+  margin-top: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.kamui-ex-progress__track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(203, 213, 225, 0.68);
+  overflow: hidden;
+  cursor: pointer;
+}
+/* Larger invisible hit area for the thin track */
+.kamui-ex-progress__track::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+
+.kamui-ex-progress__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--kamui-grad-progress);
+  transition: width 0.14s ease-out;
+}
+
+[dir='rtl'] .kamui-ex-progress__fill {
+  margin-inline-start: 0;
+}
+
+.kamui-ex-progress__counter {
+  flex: none;
+  min-width: 64px;
+  box-sizing: border-box;
+  padding: 0.24rem 0.72rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(203, 213, 225, 0.9);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--kamui-text);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 12px -8px rgba(15, 23, 42, 0.2);
+}
+
+/* ---------- tablets and phones ---------- */
+@media (max-width: 1023.98px) {
+  .kamui-carousel-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .kamui-carousel-btn--prev {
+    inset-inline-start: 6px;
+  }
+
+  .kamui-carousel-btn--next {
+    inset-inline-end: 6px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .kamui-ex-carousel__viewport {
+    gap: 14px;
+  }
+
+  .kamui-ex-card {
+    flex: 0 0 210px;
+    width: 210px;
+    max-width: 225px;
+    aspect-ratio: 4 / 4.55;
+    border-radius: 18px;
+  }
+
+  .kamui-ex-card__stage {
+    padding: 0.85rem 0.75rem 0.35rem;
+  }
+
+  .kamui-ex-card__caption {
+    padding: 0.5rem 0.65rem 0.7rem;
+  }
+
+  .kamui-ex-card__name {
+    font-size: 0.88rem;
+  }
+
+  .kamui-ex-card__pill {
+    top: 10px;
+    inset-inline-end: 10px;
+    padding: 3px 9px;
+    font-size: 0.68rem;
+  }
+}
+/* Phones: 3 complete tiles + a peek of the 4th */
+@media (max-width: 639.98px) {
+  .kamui-ex-carousel__viewport {
+    gap: 10px;
+    padding-inline: 2px;
+    padding-block: 0.45rem 0.75rem;
+  }
+
+  .kamui-ex-card {
+    flex: 0 0 calc((100% - 24px) / 3.22);
+    width: auto;
+    min-width: 96px;
+    max-width: 122px;
+    aspect-ratio: 4 / 5.15;
+    border-radius: 14px;
+    border-width: 1px;
+    box-shadow: 0 10px 22px -14px rgba(15, 23, 42, 0.22);
+  }
+
+  .kamui-ex-card__stage {
+    padding: 0;
+  }
+
+  .kamui-ex-card__img {
+    padding: 6px 6px 2px;
+    box-sizing: border-box;
+    filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16));
+  }
+
+  .kamui-ex-card__caption {
+    padding: 0;
+  }
+  /* two lines are reserved, so long names stay whole and every picture keeps the same height */
+  .kamui-ex-card__name {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(2.44em + 8px);
+    padding: 4px 3px;
+    box-sizing: border-box;
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1.22;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .kamui-ex-card__pill {
+    font-size: 0.56rem;
+    padding: 0.1rem 0.36rem;
+    top: 5px;
+    inset-inline-end: 5px;
+    border-width: 1px;
+    letter-spacing: 0.04em;
+  }
+
+  .kamui-carousel-btn {
+    width: 34px;
+    height: 34px;
+    top: 44%;
+    background: rgba(255, 255, 255, 0.86);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.26);
+  }
+
+  .kamui-carousel-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+
+  .kamui-carousel-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .kamui-carousel-btn--prev {
+    inset-inline-start: 4px;
+  }
+
+  .kamui-carousel-btn--next {
+    inset-inline-end: 4px;
+  }
+
+  .kamui-ex-progress {
+    margin-top: 0.55rem;
+    gap: 0.6rem;
+  }
+
+  .kamui-ex-progress__track {
+    height: 6px;
+  }
+
+  .kamui-ex-progress__counter {
+    min-width: 52px;
+    padding: 0.18rem 0.55rem;
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .kamui-ex-carousel__viewport {
+    gap: 8px;
+  }
+
+  .kamui-ex-card {
+    flex-basis: calc((100% - 18px) / 3.16);
+    min-width: 84px;
+  }
+}
+
+/* ---------- dark mode ---------- */
+html[data-kamui-theme='dark'] .kamui-ex-card {
+  background: linear-gradient(160deg, #27222b 0%, #201c24 100%);
+  border-color: #3c333e;
+  box-shadow: 0 20px 42px -22px rgba(0, 0, 0, 0.72), 0 4px 14px -6px rgba(0, 0, 0, 0.45);
+}
+
+html[data-kamui-theme='dark'] .kamui-ex-card__stage {
+  background: radial-gradient(circle at 50% 45%, rgba(226, 59, 73, 0.1) 0%, rgba(36, 32, 39, 0) 68%);
+}
+
+html[data-kamui-theme='dark'] .kamui-ex-card__halo {
+  border-color: rgba(226, 59, 73, 0.42);
+}
+
+html[data-kamui-theme='dark'] .kamui-ex-card__img {
+  filter: drop-shadow(0 16px 24px rgba(0, 0, 0, 0.52));
+}
+
+html[data-kamui-theme='dark'] .kamui-ex-card__caption {
+  background: linear-gradient(180deg, #28232d 0%, var(--kamui-dark-elevated) 100%);
+  border-top-color: var(--kamui-dark-border);
+}
+
+html[data-kamui-theme='dark'] .kamui-ex-card__name {
+  color: var(--kamui-dark-text);
+}
+
+html[data-kamui-theme='dark'] .kamui-ex-card__pill {
+  background: var(--kamui-dark-bg);
+  border-color: var(--kamui-dark-border);
+}
+
+html[data-kamui-theme='dark'] .kamui-ex-card--crimson .kamui-ex-card__pill {
+  background: var(--kamui-dark-crimson);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html[data-kamui-theme='dark'] .kamui-ex-card:hover {
+    border-color: rgba(226, 59, 73, 0.58);
+    box-shadow: 0 26px 50px -22px rgba(226, 59, 73, 0.36), 0 10px 24px -10px rgba(0, 0, 0, 0.68);
+  }
+
+  html[data-kamui-theme='dark'] .kamui-carousel-btn:hover:not(:disabled) {
+    background: var(--kamui-dark-crimson);
+    border-color: var(--kamui-dark-crimson);
+    color: #ffffff;
+  }
+}
+
+html[data-kamui-theme='dark'] .kamui-carousel-btn {
+  background: rgba(45, 39, 48, 0.96);
+  border-color: var(--kamui-dark-border);
+  color: var(--kamui-dark-text);
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.6);
+}
+
+html[data-kamui-theme='dark'] .kamui-carousel-btn:disabled {
+  background: rgba(36, 32, 39, 0.82);
+  color: #6b606e;
+}
+
+html[data-kamui-theme='dark'] .kamui-ex-progress__track {
+  background: var(--kamui-dark-elevated);
+}
+
+html[data-kamui-theme='dark'] .kamui-ex-progress__counter {
+  background: var(--kamui-dark-surface);
+  border-color: var(--kamui-dark-border);
+  color: var(--kamui-dark-text);
+  box-shadow: none;
+}
+
+@media (max-width: 639.98px) {
+  html[data-kamui-theme='dark'] .kamui-ex-card {
+    box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.6);
+  }
+
+  html[data-kamui-theme='dark'] .kamui-ex-card__img {
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+  }
+
+  html[data-kamui-theme='dark'] .kamui-carousel-btn {
+    background: rgba(18, 18, 24, 0.86);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #f8fafc;
+    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* On a section stage the gallery scrolls edge to edge of the artwork, and its first card
+   lines up with the cards of the other sections. */
+.kamui-stage--ex-carousel .kamui-ex-carousel {
+  width: auto;
+  margin-inline: calc(var(--ks-inset) * -1);
+}
+
+.kamui-stage--ex-carousel .kamui-ex-carousel__viewport {
+  padding-inline: var(--ks-inset);
+  scroll-padding-inline: var(--ks-inset);
+}

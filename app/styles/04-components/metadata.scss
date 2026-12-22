@@ -10,14 +10,16 @@
   }
 
   .s-metadata-box {
-    @apply mb-0;
+    @apply mb-2.5 rounded-2xl border px-4 py-0;
+    border-color: var(--kamui-border);
+    background: var(--kamui-surface);
   }
 
   /* header — the click target. `justify-between` puts the name on the
      inline-start side and the +/− affordance on the inline-end side. */
   .s-metadata-box-header {
     @apply flex cursor-pointer select-none items-center justify-between gap-3 py-4 text-base font-bold mb-0;
-    color: #1f2937;
+    color: var(--kamui-text);
 
     /* drop the engine's leading list icon */
     i {
@@ -26,12 +28,14 @@
 
     &::after {
       content: '+';
-      @apply grid h-5 w-5 shrink-0 place-items-center text-lg font-normal leading-none text-gray-400;
+      @apply grid h-5 w-5 shrink-0 place-items-center text-lg font-normal leading-none;
+      color: var(--kamui-text-muted);
     }
   }
 
   .s-metadata-box.is-open > .s-metadata-box-header {
-    @apply border-b border-gray-200;
+    @apply border-b;
+    border-color: var(--kamui-border);
 
     &::after {
       content: '\2212'; /* minus sign */
@@ -51,16 +55,18 @@
     @apply flex items-center justify-between gap-4 px-2 py-3 text-sm;
 
     &:nth-child(even) {
-      background: #fafafa;
+      background: var(--kamui-surface-2);
     }
   }
 
   .s-metadata-row-name {
-    @apply m-0 shrink-0 text-gray-400;
+    @apply m-0 shrink-0;
+    color: var(--kamui-text-muted);
   }
 
   .s-metadata-row-value {
-    @apply m-0 text-end text-gray-700;
+    @apply m-0 text-end;
+    color: var(--kamui-text);
 
     a {
       @apply text-primary underline;

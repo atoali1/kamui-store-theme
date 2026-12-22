@@ -1,0 +1,626 @@
+/* Kamui: the footer (Footer.tsx) and the store contacts it shares with the phone account sheet
+   (StoreContacts.tsx). Colours and shapes: tokens.scss. */
+
+/* The footer has its own colours: light, dark by the merchant's "footer_is_dark" switch
+   (`--dark`), and dark with the dark theme. The Theme Editor colours are set as
+   `--kamui-footer-*` on the footer (`footerRootStyle`) and win over all three. */
+.store-footer {
+  --kf-bg: var(
+    --kamui-footer-bg-light,
+    linear-gradient(180deg, rgba(248, 249, 252, 0.86) 0%, rgba(241, 243, 248, 0.98) 100%)
+  );
+  --kf-end: var(--kamui-footer-bg-light, #f1f3f8);
+  --kf-head: var(--kamui-footer-text-light, #111827);
+  --kf-text: var(--kamui-footer-text-light, #334155);
+  --kf-muted: var(--kamui-footer-text-light, #475569);
+  --kf-line: #e2e8f0;
+  --kf-chip: rgba(255, 255, 255, 0.85);
+  --kf-chip-line: rgba(203, 213, 225, 0.9);
+  --kf-accent: var(--kamui-footer-accent, #b91c1c);
+  --kf-badge: color-mix(in srgb, var(--kf-accent) 10%, transparent);
+  --kf-hover-bg: var(--kf-badge);
+  --kf-hover-text: var(--kf-accent);
+
+  position: relative;
+  margin-top: clamp(1.75rem, 4vw, 3.5rem);
+  border-top: 2px solid transparent;
+  border-image: linear-gradient(
+      90deg,
+      transparent,
+      rgba(185, 28, 28, 0.5),
+      rgba(148, 163, 184, 0.45),
+      rgba(185, 28, 28, 0.5),
+      transparent
+    )
+    1;
+  background: var(--kf-bg);
+  color: var(--kf-text);
+  font-size: 0.95rem;
+
+  /* Its colour runs on to the end of the page, behind the phone's floating bars. A shadow, as it
+     takes no room of its own. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    box-shadow: 0 250px 0 250px var(--kf-end);
+  }
+
+  h3 {
+    margin-bottom: 0.85rem;
+    color: var(--kf-head);
+    font-size: 1.05rem;
+    font-weight: 900;
+    line-height: 1.4;
+  }
+
+  b,
+  strong {
+    color: var(--kf-head);
+  }
+
+  a {
+    transition: color 0.2s ease;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--kf-accent);
+    outline-offset: 2px;
+  }
+}
+
+.store-footer--dark {
+  --kf-bg: var(
+    --kamui-footer-bg-light,
+    radial-gradient(ellipse 60% 90% at 88% 0%, rgba(185, 28, 28, 0.16) 0%, transparent 70%),
+    linear-gradient(180deg, #1f2129 0%, #15171e 100%)
+  );
+  --kf-end: var(--kamui-footer-bg-light, #15171e);
+  --kf-head: var(--kamui-footer-text-light, #fff);
+  --kf-text: var(--kamui-footer-text-light, #d5dae3);
+  --kf-muted: var(--kamui-footer-text-light, #a9b1bf);
+  --kf-line: rgba(255, 255, 255, 0.1);
+  --kf-chip: rgba(255, 255, 255, 0.07);
+  --kf-chip-line: rgba(255, 255, 255, 0.15);
+  --kf-accent: var(--kamui-footer-accent, #f87171);
+  --kf-badge: color-mix(in srgb, var(--kamui-footer-accent, #dc2626) 24%, transparent);
+  --kf-hover-bg: var(--kamui-footer-accent, #b91c1c);
+  --kf-hover-text: #fff;
+}
+
+html[data-kamui-theme='dark'] .store-footer {
+  --kf-bg: var(--kf-end);
+  --kf-end: var(--kamui-footer-bg-dark, #141217);
+  --kf-head: var(--kamui-footer-text-dark, #f6edef);
+  --kf-text: var(--kamui-footer-text-dark, #b8adb7);
+  --kf-muted: var(--kamui-footer-text-dark, #b8adb7);
+  --kf-line: #3c333e;
+  --kf-chip: #242027;
+  --kf-chip-line: #3c333e;
+  --kf-accent: var(--kamui-footer-accent, #ff7b86);
+  --kf-badge: color-mix(in srgb, var(--kamui-footer-accent, #e23b49) 18%, transparent);
+  --kf-hover-bg: var(--kamui-footer-accent, #b91c2e);
+  --kf-hover-text: #fff;
+
+  border-top: 1px solid var(--kf-line);
+  border-image: none;
+}
+
+/* When the page ends on a full-bleed block (`s-block--full-bg`: its colour band runs edge to edge
+   and butts against the footer), drop the gap above the footer. Trailing empty `<salla-hook>`s
+   aren't the last block, so match the last `<section>`, past up to two empty blocks. The engine's
+   reorder block sits after the rest in its own wrapper: when it has products it is the last block,
+   and keeps the gap. */
+#main-content:has(
+    > section[class*='full-bg']:last-of-type,
+    > section[class*='full-bg']:nth-last-of-type(2) ~ section:empty:last-of-type,
+    > section[class*='full-bg']:nth-last-of-type(3) ~ section:empty:nth-last-of-type(2) ~ section:empty:last-of-type
+  ):not(:has(> #reorder-section > section:not(:empty))) + .store-footer {
+  margin-top: 0;
+}
+
+/* ---------- Layout ---------- */
+.store-footer__inner {
+  padding-block: 2.5rem 2.25rem;
+  border-bottom: 1px solid var(--kf-line);
+}
+
+/* A wrapping row, so it stays balanced whichever columns the merchant shows. */
+.store-footer__columns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2rem 3rem;
+
+  > * {
+    min-width: 0;
+  }
+}
+
+.store-footer__brand {
+  flex: 0 1 27rem;
+}
+
+.store-footer__centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4rem;
+  text-align: center;
+
+  > * {
+    max-width: 34rem;
+    margin-block: 0;
+  }
+
+  .store-footer__menu,
+  .store-footer__trust,
+  .store-footer__apps,
+  .kamui-contacts__list {
+    justify-content: center;
+  }
+
+  .kamui-contacts__list {
+    flex-flow: row wrap;
+    gap: 0 1.5rem;
+  }
+
+  .kamui-footer-wa {
+    width: fit-content;
+    margin-inline: auto;
+  }
+}
+
+.store-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  padding-block: 1rem;
+}
+
+/* ---------- Logo and description ---------- */
+.store-footer__logo {
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  .kamui-brand__logo {
+    width: var(--kamui-footer-logo-size, 46px);
+    height: var(--kamui-footer-logo-size, 46px);
+    border-radius: 14px;
+  }
+
+  /* A merchant logo keeps its own proportions (wide wordmarks included). */
+  .kamui-brand__logo--custom {
+    width: auto;
+    max-width: min(240px, 70vw);
+    object-fit: contain;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .kamui-brand__name {
+    color: var(--kf-head);
+    font-size: 1.15rem;
+  }
+
+  .store-footer & .kamui-brand__accent {
+    color: var(--kf-accent);
+  }
+
+  .kamui-brand__sub {
+    color: var(--kf-muted);
+    font-size: 0.78rem;
+  }
+}
+
+html:not([data-kamui-theme='dark']) .kamui-footer-logo--dark,
+html[data-kamui-theme='dark'] .kamui-footer-logo--light {
+  display: none;
+}
+
+.store-footer__desc {
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
+
+/* The Theme Editor's plain text keeps the line breaks typed there. */
+p.store-footer__desc {
+  white-space: pre-line;
+}
+
+/* ---------- Social links ---------- */
+.store-footer__social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 1.1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.store-footer .store-footer__social-link {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--kf-chip-line);
+  border-radius: 999px;
+  background: var(--kf-chip);
+  color: var(--kf-head);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+
+  /* A 46px target for fingers around the 40px circle. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -3px;
+  }
+
+  &:hover {
+    border-color: var(--kf-hover-text);
+    background: var(--kf-hover-bg);
+    color: var(--kf-hover-text);
+    transform: translateY(-1px);
+  }
+}
+
+/* ---------- Certificates: tax, SBC, and Salla's commercial / freelance one ---------- */
+.store-footer__trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+
+.store-footer__badge,
+.store-footer .s-trust-badges-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.store-footer__badge-button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.store-footer__badge-text,
+.store-footer .s-trust-badges-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.store-footer__badge-label,
+.store-footer .s-trust-badges-label {
+  margin: 0;
+  color: var(--kf-text);
+  font-size: 0.88rem;
+}
+
+.store-footer__badge-text b,
+.store-footer .s-trust-badges-number {
+  color: var(--kf-head);
+  font-size: 0.92rem;
+}
+
+/* ---------- Footer menu, app buttons ---------- */
+.store-footer__menu {
+  display: flex;
+  flex-direction: column;
+  gap: 0 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.store-footer__centered .store-footer__menu {
+  flex-flow: row wrap;
+}
+
+.store-footer__menu-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  font-weight: 600;
+}
+
+.store-footer__menu-link:hover,
+.store-footer .copyright-text a:hover {
+  color: var(--kf-accent);
+}
+
+.store-footer .s-apps-icons-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---------- Contacts (also in the account sheet, where the `--kf-*` colours fall back to the theme's) ---------- */
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.kamui-contacts__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kamui-contacts__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.kamui-contacts__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.kamui-contacts__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The WhatsApp card has this number already. */
+.kamui-contacts__row--call .kamui-contacts__value {
+  @include visually-hidden;
+}
+
+.store-footer {
+  a.kamui-contacts__row:hover {
+    color: var(--kf-accent);
+  }
+
+  /* A number or an address says what it is; the word stays for screen readers. */
+  .kamui-contacts__row:not(.kamui-contacts__row--call) .kamui-contacts__label {
+    @include visually-hidden;
+  }
+}
+
+.kamui-contacts__note {
+  max-width: 22rem;
+  margin: 0.75rem 0 0;
+  color: var(--kf-muted, var(--kamui-text-muted));
+  font-size: 0.88rem;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.kamui-footer-wa {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 0.9rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--kf-chip-line, var(--kamui-border));
+  border-radius: var(--kamui-radius);
+  background: var(--kf-chip, var(--kamui-surface));
+  color: var(--kf-head, var(--kamui-text));
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s ease;
+
+  &:hover {
+    border-color: var(--kf-accent, var(--kamui-accent-text));
+    background: var(--kf-badge, var(--kamui-crimson-soft));
+    transform: translateY(-1px);
+  }
+}
+
+.kamui-footer-wa__badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--kf-badge, var(--kamui-crimson-soft));
+  color: var(--kf-accent, var(--kamui-accent-text));
+}
+
+.kamui-footer-wa__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.kamui-footer-wa__label {
+  color: var(--kf-muted, var(--kamui-text-muted));
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.kamui-footer-wa__number {
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* ---------- Copyright and payment methods ---------- */
+.store-footer .copyright-text {
+  color: var(--kf-muted);
+  font-size: 0.9rem;
+
+  a {
+    font-weight: 600;
+  }
+}
+
+.store-footer__salla {
+  margin-inline-start: 0.5rem;
+}
+
+/* Salla draws the payment methods once they are near the screen: its placeholders have their size
+   and place, so nothing moves. */
+.store-footer .s-payments-list,
+.store-footer .s-skeleton-payment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+  margin: 0;
+}
+
+.store-footer .s-payments-list-item {
+  width: 48px;
+  margin: 0;
+}
+
+.store-footer .s-skeleton-pulse {
+  border-radius: 999px;
+  background: var(--kf-chip);
+}
+
+@media (max-width: 767.98px) {
+  .store-footer {
+    font-size: 0.9rem;
+
+    h3 {
+      margin-bottom: 0.4rem;
+      font-size: 0.98rem;
+    }
+  }
+
+  .store-footer__inner {
+    padding-block: 1.35rem 1.1rem;
+  }
+
+  .store-footer__columns {
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  /* The brand's parts join the column, so the social links can close it under a line. */
+  .store-footer__brand {
+    display: contents;
+  }
+
+  .store-footer__columns .store-footer__social {
+    order: 1;
+    justify-content: center;
+    margin: 0;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--kf-line);
+  }
+
+  .store-footer__logo,
+  .store-footer__desc {
+    margin-bottom: 0;
+  }
+
+  .store-footer__desc {
+    margin-top: -0.4rem;
+    font-size: 0.84rem;
+    line-height: 1.7;
+  }
+
+  .store-footer .s-trust-badges-image {
+    width: auto;
+    height: 38px;
+  }
+
+  .store-footer__menu {
+    flex-flow: row wrap;
+  }
+
+  .store-footer__menu-link {
+    min-height: 44px;
+  }
+
+  .kamui-footer-wa {
+    margin-top: 0.5rem;
+  }
+
+  .store-footer__payments {
+    max-width: 100%;
+  }
+
+  .store-footer__bottom {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+    text-align: center;
+  }
+
+  .store-footer .copyright-text {
+    font-size: 0.8rem;
+    line-height: 1.7;
+  }
+
+  .store-footer__salla {
+    display: block;
+    margin: 0;
+  }
+
+  /* All of them on one line. */
+  .store-footer .s-payments-list,
+  .store-footer .s-skeleton-payment {
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  .store-footer .s-payments-list-item {
+    flex: 0 1 48px;
+    width: auto;
+    min-width: 0;
+  }
+}
+
+/* The haze behind the phone's floating bar is white in the light theme: fog over a dark footer. */
+html:not([data-kamui-theme='dark']) body:has(.store-footer--dark) .mobile-bottom-bar-scrim {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kamui-footer-wa,
+  .store-footer .store-footer__social-link {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}

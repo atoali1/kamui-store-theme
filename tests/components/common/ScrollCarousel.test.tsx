@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { ScrollCarousel, slidesPerPage } from '../../../app/components/common/ScrollCarousel';
@@ -6,6 +5,8 @@ import { ScrollCarousel, slidesPerPage } from '../../../app/components/common/Sc
 vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
   useTranslation: () => ({ t: (_k: string, fb?: string) => fb ?? _k }),
 }));
+
+vi.mock('@salla.sa/twilight-theme-engine/common', () => ({ Link: () => null }));
 
 const measured = ['scrollWidth', 'clientWidth', 'scrollLeft', 'offsetWidth'] as const;
 
@@ -32,12 +33,8 @@ afterEach(() => {
 const slides = (count: number) =>
   Array.from({ length: count }, (_, index) => <div key={index}>{index}</div>);
 
-function carousel(count = 8, heading?: React.ReactNode) {
-  return render(
-    <ScrollCarousel prevLabel="Previous" nextLabel="Next" heading={heading}>
-      {slides(count)}
-    </ScrollCarousel>
-  );
+function carousel(count = 8, title?: string) {
+  return render(<ScrollCarousel title={title}>{slides(count)}</ScrollCarousel>);
 }
 
 /** Renders a row partway along in `dir` and returns the `left` each arrow scrolls by. */
@@ -94,31 +91,11 @@ describe('ScrollCarousel arrows', () => {
   });
 });
 
-describe('ScrollCarousel count', () => {
-  it('names the slides in view and how many there are', () => {
-    layout({ scrollWidth: 800, clientWidth: 400 });
-    const { container } = carousel();
-    expect(container.querySelector('.scroll-carousel__count')?.textContent).toBe('1–4 of 8');
-  });
-
-  it('follows the scroll position, and the last page ends on the last slide', () => {
-    layout({ scrollWidth: 800, clientWidth: 400, scrollLeft: -400 });
-    const { container } = carousel();
-    expect(container.querySelector('.scroll-carousel__count')?.textContent).toBe('5–8 of 8');
-  });
-
-  it('names one slide on its own when only one fits', () => {
-    layout({ scrollWidth: 800, clientWidth: 100 });
-    const { container } = carousel();
-    expect(container.querySelector('.scroll-carousel__count')?.textContent).toBe('1 of 8');
-  });
-});
-
 describe('ScrollCarousel layout', () => {
   it('puts the arrows on the title line when there is a heading', () => {
     layout({ scrollWidth: 800, clientWidth: 400 });
-    const { container, getByText } = carousel(8, <h2>Title</h2>);
-    const head = container.querySelector('.scroll-carousel__head') as HTMLElement;
+    const { container, getByText } = carousel(8, 'Title');
+    const head = container.querySelector('.kamui-block-head') as HTMLElement;
     expect(head.contains(getByText('Title'))).toBe(true);
     expect(head.querySelector('.scroll-carousel__nav')).toBeTruthy();
     expect(container.querySelector('.scroll-carousel__foot')).toBeNull();
@@ -127,14 +104,16 @@ describe('ScrollCarousel layout', () => {
   it('puts the arrows under the row without one', () => {
     layout({ scrollWidth: 800, clientWidth: 400 });
     const { container } = carousel();
-    expect(container.querySelector('.scroll-carousel__head')).toBeNull();
+    expect(container.querySelector('.kamui-block-head')).toBeNull();
     expect(container.querySelector('.scroll-carousel__foot .scroll-carousel__nav')).toBeTruthy();
   });
 
-  it('has no progress bar', () => {
+  it('leaves the arrows out when the block turns them off', () => {
     layout({ scrollWidth: 800, clientWidth: 400 });
-    const { container } = carousel();
-    expect(container.querySelector('[class*="progress"]')).toBeNull();
+    const { queryByLabelText } = render(
+      <ScrollCarousel showArrows={false}>{slides(8)}</ScrollCarousel>
+    );
+    expect(queryByLabelText('Next')).toBeNull();
   });
 
   it('keeps the title in place but hides the arrows until the row is measured', () => {
@@ -150,7 +129,7 @@ describe('ScrollCarousel layout', () => {
       }
     );
     layout({ scrollWidth: 800, clientWidth: 400 });
-    const { container } = carousel(8, <h2>Title</h2>);
+    const { container } = carousel(8, 'Title');
     expect(observers).toHaveLength(1);
     expect(container.querySelector('.scroll-carousel__nav')?.classList.contains('invisible')).toBe(
       true

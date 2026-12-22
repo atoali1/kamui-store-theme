@@ -1,0 +1,63 @@
+/* Kamui design tokens: the colours, shapes and shadows shared by the whole theme.
+   The Theme Editor colours (`app/lib/theme/kamuiGlobalSettings.ts`) override the base ones,
+   so component styles use these variables instead of repeating their values. */
+:root {
+  --kamui-crimson: #b91c1c;
+  --kamui-crimson-bright: #dc2626;
+  --kamui-crimson-soft: rgba(185, 28, 28, 0.08);
+  --kamui-charcoal: #111827;
+  --kamui-charcoal-soft: #1f2937;
+  --kamui-slate: #475569;
+  --kamui-silver: #cbd5e1;
+  --kamui-silver-light: #e2e8f0;
+  --kamui-pearl: #f6f7fa;
+
+  --kamui-surface: #ffffff;
+  --kamui-surface-2: var(--kamui-pearl);
+  --kamui-elevated: #ffffff;
+  --kamui-border: rgba(226, 232, 240, 0.92);
+  --kamui-text: var(--kamui-charcoal);
+  --kamui-text-muted: var(--kamui-slate);
+  --kamui-accent-text: var(--kamui-crimson);
+  --kamui-strike: #6b7280;
+
+  --kamui-radius-xl: 26px;
+  --kamui-radius-lg: 22px;
+  --kamui-radius: 16px;
+  --kamui-radius-sm: 12px;
+  --kamui-gap: clamp(1rem, 2vw, 1.5rem);
+  --kamui-shadow-soft: 0 14px 36px -20px rgba(15, 23, 42, 0.16), 0 3px 12px -6px rgba(15, 23, 42, 0.06);
+  --kamui-shadow-hover: 0 26px 52px -22px rgba(185, 28, 28, 0.22), 0 8px 20px -8px rgba(15, 23, 42, 0.09);
+
+  --kamui-grad-cta: linear-gradient(135deg, var(--kamui-charcoal) 0%, #1e2028 56%, var(--kamui-crimson) 100%);
+  --kamui-grad-progress: linear-gradient(
+    90deg,
+    var(--kamui-charcoal) 0%,
+    var(--kamui-crimson) 62%,
+    var(--kamui-crimson-bright) 100%
+  );
+  --kamui-grad-active: linear-gradient(135deg, var(--kamui-charcoal) 0%, var(--kamui-crimson) 100%);
+  --kamui-cta-shadow: 0 14px 30px -10px rgba(185, 28, 28, 0.52);
+  --kamui-cta-shadow-hover: 0 20px 38px -12px rgba(185, 28, 28, 0.62);
+
+  /* Salla's own components read these. */
+  --color-primary: #b91c1c;
+  --color-primary-dark: #991b1b;
+  --color-primary-light: #dc2626;
+  --color-primary-reverse: #ffffff;
+}
+
+/* The dark palette itself (`--kamui-dark-*` and the base colours) is in kamui-dark.scss. */
+html[data-kamui-theme='dark'] {
+  --kamui-surface: var(--kamui-dark-surface);
+  --kamui-surface-2: var(--kamui-dark-bg-2);
+  --kamui-elevated: var(--kamui-dark-elevated);
+  --kamui-border: var(--kamui-dark-border);
+  --kamui-accent-text: #ff7b86;
+  --kamui-strike: #978b9a;
+  --kamui-grad-cta: linear-gradient(135deg, var(--kamui-dark-burgundy) 0%, #b91c2e 48%, var(--kamui-crimson) 100%);
+  --kamui-grad-progress: linear-gradient(90deg, var(--kamui-dark-burgundy) 0%, var(--kamui-crimson) 100%);
+  --kamui-grad-active: linear-gradient(135deg, var(--kamui-dark-burgundy) 0%, var(--kamui-crimson) 100%);
+  --kamui-cta-shadow: 0 16px 34px -12px rgba(226, 59, 73, 0.55);
+  --kamui-cta-shadow-hover: 0 20px 40px -12px rgba(226, 59, 73, 0.65);
+}

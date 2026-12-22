@@ -5,6 +5,19 @@ import { renderToString } from 'react-dom/server';
 import { Header } from '../../../app/components/layout/Header';
 import { HOME_ROUTE_ID } from '../../../app/lib/routeIds';
 
+/** Stands in for the browser's observer of the marker above the bar. */
+let pin: ((pinned: boolean) => void) | undefined;
+let margins: string[] = [];
+class MarkerObserver {
+  constructor(cb: (entries: { isIntersecting: boolean }[]) => void, options?: { rootMargin?: string }) {
+    margins.push(options?.rootMargin ?? '');
+    pin = (pinned) => act(() => cb([{ isIntersecting: !pinned }]));
+  }
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 const state = {
   store: {
     url: '/',
@@ -46,18 +59,15 @@ vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
   Image: (props: Record<string, unknown>) => (
     <img alt={String(props.alt ?? '')} src={String(props.src ?? '')} />
   ),
+  Link: ({ to, children, className }: Record<string, unknown>) => (
+    <a href={String(to)} className={className as string}>
+      {children as React.ReactNode}
+    </a>
+  ),
 }));
 
-vi.mock('../../../app/components/layout/HeaderMainMenu', () => ({
-  HeaderMainMenu: () => <div data-testid="header-main-menu" />,
-}));
-vi.mock('../../../app/components/layout/HeaderNav', () => ({
-  HeaderNav: ({ open }: { open: boolean }) => <nav data-testid="header-nav" data-open={open} />,
-}));
-
-const nav = { hasContent: true };
-vi.mock('../../../app/hooks/useNavHasContent', () => ({
-  useNavHasContent: () => nav.hasContent,
+vi.mock('../../../app/components/layout/KamuiNavDrawer', () => ({
+  KamuiNavDrawer: ({ open }: { open: boolean }) => <div data-testid="nav-drawer" data-open={open} />,
 }));
 
 vi.mock('../../../app/components/layout/PageAdvertisements', () => ({
@@ -89,7 +99,9 @@ beforeEach(() => {
   state.theme = { settings: { header_show_store_info: true } };
   state.isHome = true;
   state.routeIds = [];
-  nav.hasContent = true;
+  pin = undefined;
+  margins = [];
+  vi.stubGlobal('IntersectionObserver', MarkerObserver);
 });
 
 afterEach(() => {
@@ -117,14 +129,6 @@ describe('Header', () => {
     // The sr-only name is the link's name; the logo adds nothing (no "Acme logo").
     expect(brand.querySelector('img')?.getAttribute('alt')).toBe('');
     expect(brand.querySelector('.sr-only')?.textContent).toBe('Acme');
-  });
-
-  it('drops the menu button when the menu would open empty', () => {
-    nav.hasContent = false;
-    const { container, queryByLabelText } = render(<Header />);
-    expect(queryByLabelText('Menu')).toBeNull();
-    // The cell stays, so the logo keeps its place.
-    expect(container.querySelector('.site-header__nav-toggle')).toBeTruthy();
   });
 
   it('renders the store name, description and social links in the intro row', () => {
@@ -160,41 +164,6 @@ describe('Header', () => {
     const intro = container.querySelector('.site-header__intro');
     expect(intro).toBeTruthy();
     expect(intro?.querySelector('a[href^="tel:"], a[href^="mailto:"]')).toBeNull();
-  });
-
-  it("server-renders the store's phone and email in the default layout's top bar", () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      }
-    );
-    state.theme = { settings: { header_layout: 'default' } };
-    state.store = { ...state.store, contacts: { phone: '8001111210', email: 'hi@acme.test' } };
-    const { container } = render(<Header />);
-    const contacts = container.querySelector('[data-testid="store-header-contacts"]')!;
-    // Plain links, not a web component that fills in after the SDK loads.
-    expect(contacts.tagName).toBe('DIV');
-    expect(contacts.querySelector('a[href="tel:8001111210"]')?.textContent).toBe('8001111210');
-    expect(contacts.querySelector('a[href="mailto:hi@acme.test"]')?.textContent).toBe('hi@acme.test');
-  });
-
-  it('leaves the contacts out of the top bar when the store has neither phone nor email', () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      }
-    );
-    state.theme = { settings: { header_layout: 'default' } };
-    state.store = { ...state.store, contacts: { whatsapp: '966500000000' } };
-    const { container } = render(<Header />);
-    expect(container.querySelector('.site-header__topnav')).toBeTruthy();
-    expect(container.querySelector('[data-testid="store-header-contacts"]')).toBeNull();
   });
 
   it('omits the description block when the store has none', () => {
@@ -256,28 +225,13 @@ describe('Header', () => {
     expect(container.querySelector('.site-header__intro')).toBeTruthy();
   });
 
-  it('never shows the store info row in the default header layout', () => {
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      }
-    );
-    state.theme = { settings: { header_layout: 'default', header_store_info_home_only: false } };
-    state.routeIds = [HOME_ROUTE_ID];
-    const { container } = render(<Header />);
-    expect(container.querySelector('.site-header__intro')).toBeNull();
-  });
-
   it('opens the nav drawer when the menu button is clicked', () => {
     const { getByLabelText, getByTestId } = render(<Header />);
-    const button = getByLabelText('Menu');
+    const button = getByLabelText('القائمة');
     expect(button.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(button);
     expect(button.getAttribute('aria-expanded')).toBe('true');
-    expect(getByTestId('header-nav').getAttribute('data-open')).toBe('true');
+    expect(getByTestId('nav-drawer').getAttribute('data-open')).toBe('true');
   });
 
   it('dispatches the search event when the search button is clicked', () => {
@@ -288,38 +242,33 @@ describe('Header', () => {
     expect(dispatch).toHaveBeenCalledWith('search::open');
   });
 
-  it('pins the bar on scroll by default (header_is_sticky unset)', () => {
+  it('switches to the small bar once the page moves under it, and back at the top', () => {
     const { container } = render(<Header />);
-    Object.defineProperty(window, 'scrollY', { value: 10, configurable: true });
-    fireEvent.scroll(window);
+    expect(container.querySelector('.site-header__bar-outer.is-sticky')).toBeTruthy();
+    expect(container.querySelector('.is-scrolled')).toBeNull();
+    pin?.(true);
     expect(container.querySelector('.site-header__bar.is-scrolled')).toBeTruthy();
+    pin?.(false);
+    expect(container.querySelector('.is-scrolled')).toBeNull();
   });
 
-  it("pins the default layout at the Salla app's status bar line, and follows the inset", async () => {
-    const margins: string[] = [];
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(_cb: unknown, options: { rootMargin?: string }) {
-          margins.push(options.rootMargin ?? '');
-        }
-        observe() {}
-        unobserve() {}
-        disconnect() {}
-      }
-    );
-    // Only the header's pin observer sets a top margin; other observers on the page don't.
-    const pinMargins = () => margins.filter((m) => m.startsWith('-'));
-    state.theme = { settings: { header_layout: 'default' } };
+  it("watches the line under the Salla app's status bar, and follows the inset", async () => {
     document.documentElement.style.setProperty('--app-safe-area-top', '62px');
     render(<Header />);
-    expect(pinMargins().at(-1)).toBe('-62px 0px 0px 0px');
+    expect(margins.at(-1)).toBe('-62px 0px 0px 0px');
 
     // The app reports a new inset: the engine rewrites the variable.
     await act(async () => {
       document.documentElement.style.setProperty('--app-safe-area-top', '47px');
     });
-    expect(pinMargins().at(-1)).toBe('-47px 0px 0px 0px');
+    expect(margins.at(-1)).toBe('-47px 0px 0px 0px');
+  });
+
+  it('leaves the bar in the page flow when header_is_sticky is off', () => {
+    state.theme = { settings: { header_is_sticky: false } };
+    const { container } = render(<Header />);
+    expect(container.querySelector('.site-header__bar-outer.is-sticky')).toBeNull();
+    expect(margins).toEqual([]);
   });
 
   it("opens with the status-bar strip, before anything else in the header, hidden from screen readers", () => {
@@ -327,14 +276,6 @@ describe('Header', () => {
     const strip = container.querySelector('header')!.firstElementChild!;
     expect(strip.className).toBe('site-header__safe-area');
     expect(strip.getAttribute('aria-hidden')).toBe('true');
-  });
-
-  it('never pins the bar when header_is_sticky is disabled', () => {
-    state.theme = { settings: { header_is_sticky: false } };
-    const { container } = render(<Header />);
-    Object.defineProperty(window, 'scrollY', { value: 10, configurable: true });
-    fireEvent.scroll(window);
-    expect(container.querySelector('.site-header__bar.is-scrolled')).toBeNull();
   });
 
   it('adds the product-page modifier from route match state, not the body class', () => {
@@ -443,7 +384,7 @@ describe('Header — Theme Editor settings (group "header")', () => {
     expect(container.querySelector('salla-user-menu')).toBeNull();
     expect(container.querySelector('salla-cart-summary')).toBeNull();
     expect(container.querySelector('.kamui-menu-btn__label')).toBeNull();
-    expect(getByLabelText('Menu').classList.contains('kamui-menu-btn--icon-only')).toBe(true);
+    expect(getByLabelText('القائمة').classList.contains('kamui-menu-btn--icon-only')).toBe(true);
     // The Salla search modal stays mounted for the mobile bottom bar.
     expect(container.querySelector('salla-search')).toBeTruthy();
   });
@@ -529,49 +470,27 @@ describe('Header — Theme Editor settings (group "header")', () => {
     expect(container.querySelector('header')!.hasAttribute('data-kh-bg')).toBe(false);
   });
 
-  it('does not pin the bar when header_is_sticky is off', () => {
-    state.theme = { settings: { header_is_sticky: false } };
-    const { container } = render(<Header />);
-    Object.defineProperty(window, 'scrollY', { value: 600, configurable: true });
-    act(() => {
-      window.dispatchEvent(new Event('scroll'));
-    });
-    expect(container.querySelector('.site-header__bar.is-scrolled')).toBeNull();
-    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
-  });
-
-  it('slides the pinned bar away while scrolling down when kamui_header_hide_on_scroll is on', () => {
-    state.theme = { settings: { kamui_header_hide_on_scroll: true } };
-    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
-    const { container } = render(<Header />);
-    expect(container.querySelector('header')!.hasAttribute('data-kh-hide-on-scroll')).toBe(true);
+  it('slides the pinned bar away while scrolling down only when kamui_header_hide_on_scroll is on', () => {
     const scrollTo = (y: number) =>
       act(() => {
         Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
         window.dispatchEvent(new Event('scroll'));
       });
+    scrollTo(0);
+    const plain = render(<Header />);
+    pin?.(true);
+    scrollTo(400);
+    expect(plain.container.querySelector('.is-scroll-hidden')).toBeNull();
+    plain.unmount();
 
+    scrollTo(0);
+    state.theme = { settings: { kamui_header_hide_on_scroll: true } };
+    const { container } = render(<Header />);
+    pin?.(true);
     scrollTo(400);
     expect(container.querySelector('.site-header__bar.is-scrolled.is-scroll-hidden')).toBeTruthy();
     scrollTo(300);
-    expect(container.querySelector('.site-header__bar.is-scrolled')).toBeTruthy();
-    expect(container.querySelector('.site-header__bar.is-scroll-hidden')).toBeNull();
+    expect(container.querySelector('.is-scroll-hidden')).toBeNull();
     scrollTo(0);
-  });
-
-  it('never hides the bar on scroll by default', () => {
-    state.theme = { settings: {} };
-    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
-    const { container } = render(<Header />);
-    act(() => {
-      Object.defineProperty(window, 'scrollY', { value: 500, configurable: true });
-      window.dispatchEvent(new Event('scroll'));
-    });
-    expect(container.querySelector('.site-header__bar.is-scrolled')).toBeTruthy();
-    expect(container.querySelector('.site-header__bar.is-scroll-hidden')).toBeNull();
-    act(() => {
-      Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
-      window.dispatchEvent(new Event('scroll'));
-    });
   });
 });

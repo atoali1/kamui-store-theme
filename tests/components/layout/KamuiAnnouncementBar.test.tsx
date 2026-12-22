@@ -1,15 +1,40 @@
+import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { KamuiAnnouncementBar } from '../../../app/components/layout/KamuiAnnouncementBar';
 
-const state = { settings: {} as Record<string, unknown> };
+const state = {
+  settings: {} as Record<string, unknown>,
+  store: { settings: {} } as Record<string, unknown>,
+};
 
 vi.mock('@salla.sa/twilight-theme-engine/providers', () => ({
-  useTwilight: () => ({ theme: { settings: state.settings } }),
+  useTwilight: () => ({
+    theme: { settings: state.settings },
+    store: state.store,
+    currency: { code: 'SAR', symbol: 'ر.س' },
+  }),
+}));
+
+vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
+  useTranslation: () => ({
+    t: (_k: string, fb?: string) => fb ?? _k,
+    locale: 'ar',
+    languageName: 'العربية',
+  }),
+}));
+
+vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
+  Link: ({ to, children, className }: Record<string, unknown>) => (
+    <a href={String(to)} className={className as string}>
+      {children as React.ReactNode}
+    </a>
+  ),
 }));
 
 beforeEach(() => {
   state.settings = {};
+  state.store = { settings: {} };
   window.sessionStorage.clear();
 });
 
@@ -85,5 +110,15 @@ describe('KamuiAnnouncementBar', () => {
     const bar = container.querySelector('.kamui-announcement')!;
     expect(bar.hasAttribute('data-ka-bg')).toBe(false);
     expect(bar.hasAttribute('data-ka-text')).toBe(false);
+  });
+
+  it('offers the language and currency only when the store has a choice of either', () => {
+    const { container, unmount } = render(<KamuiAnnouncementBar />);
+    expect(container.querySelector('.kamui-announcement__locale')).toBeNull();
+    unmount();
+
+    state.store = { settings: { currencies_enabled: true } };
+    const shown = render(<KamuiAnnouncementBar />);
+    expect(shown.getByRole('button', { name: /اللغة والعملة: العربية SAR/ })).toBeTruthy();
   });
 });

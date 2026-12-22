@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 import { render, waitFor, act, fireEvent } from '@testing-library/react';
 import { resetWishlistStore } from '@salla.sa/twilight-theme-engine/hooks/useWishlist';
 import type { Product } from '@salla.sa/twilight-theme-engine/types';
-import { ProductDetails } from '../../../app/components/product/ProductDetails';
+import { ProductAbout, ProductDetails } from '../../../app/components/product/ProductDetails';
 
 vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
   useTranslation: () => ({
@@ -14,6 +14,10 @@ vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
 
 vi.mock('@salla.sa/twilight-theme-engine/hooks', () => ({
   HookSlot: ({ name }: { name: string }) => <div data-hook-slot={name} />,
+}));
+
+vi.mock('@salla.sa/twilight-theme-engine/providers', () => ({
+  useTwilight: () => ({ store: { settings: {} }, theme: { settings: {} } }),
 }));
 
 // The real `Image`, but a plain `<a>` for `Link`, which needs the router's LinkProvider.
@@ -71,7 +75,7 @@ describe('ProductDetails SKU row', () => {
 
   it('shows the selected variant SKU over the loader SKU', async () => {
     const { container } = render(
-      <ProductDetails product={makeProduct({ sku: 'PARENT' })} sku="VAR-1" />
+      <ProductDetails product={makeProduct({ sku: 'PARENT' })} live={{ ...makeProduct(), sku: 'VAR-1' }} />
     );
 
     await waitFor(() => expect(skuValue(container)).toBe('VAR-1'));
@@ -79,7 +83,7 @@ describe('ProductDetails SKU row', () => {
 
   it('hides the row when the selected variant has no SKU', async () => {
     const { container } = render(
-      <ProductDetails product={makeProduct({ sku: 'PARENT' })} sku="" />
+      <ProductDetails product={makeProduct({ sku: 'PARENT' })} live={{ ...makeProduct(), sku: '' }} />
     );
 
     await waitFor(() => expect(container.querySelector('h1')).toBeTruthy());
@@ -103,7 +107,7 @@ describe('ProductDetails barcode row', () => {
 
   it('shows the selected variant barcode over the loader barcode', async () => {
     const { container } = render(
-      <ProductDetails product={makeProduct({ barcode: 'PARENT-BC' })} barcode="VAR-BC" />
+      <ProductDetails product={makeProduct({ barcode: 'PARENT-BC' })} live={{ ...makeProduct(), barcode: 'VAR-BC' }} />
     );
 
     await waitFor(() => expect(barcodeValue(container)).toBe('VAR-BC'));
@@ -111,7 +115,10 @@ describe('ProductDetails barcode row', () => {
 
   it('hides the row when the selected variant has no barcode', async () => {
     const { container } = render(
-      <ProductDetails product={makeProduct({ barcode: 'PARENT-BC' })} barcode="" />
+      <ProductDetails
+        product={makeProduct({ barcode: 'PARENT-BC' })}
+        live={{ ...makeProduct(), barcode: '' }}
+      />
     );
 
     await waitFor(() => expect(container.querySelector('h1')).toBeTruthy());
@@ -168,12 +175,7 @@ describe('ProductDetails select branch', () => {
 
     // `ltr.scss` swaps the glyph to the right arrow under `.with-arrow`.
     expect(control.classList.contains('with-arrow')).toBe(true);
-    expect(arrow.classList.contains('ms-2')).toBe(true);
-    expect(arrow.classList.contains('mr-2')).toBe(false);
-    // The hover nudge follows the arrow.
-    expect(arrow.classList.contains('rtl:group-hover:-translate-x-1')).toBe(true);
-    expect(arrow.classList.contains('ltr:group-hover:translate-x-1')).toBe(true);
-    expect(arrow.classList.contains('group-hover:-translate-x-1')).toBe(false);
+    expect(arrow.previousElementSibling?.textContent).toBe('pages.products.select_branch');
   });
 });
 
@@ -294,9 +296,9 @@ describe('ProductDetails remaining quantity', () => {
     expect(container.textContent).not.toContain('pages.products.remained');
   });
 
-  // The sold / remaining box (`mb-5 inline-flex text-sm`).
+  // The sold / remaining row.
   const quantityBox = (container: HTMLElement) =>
-    container.querySelector('div.mb-5.inline-flex.text-sm');
+    container.querySelector('.product-counters');
 
   it('leaves no empty gap for a product that sold 0 with the remaining count hidden', async () => {
     const { container } = render(
@@ -336,7 +338,7 @@ describe('ProductDetails brand logo', () => {
   });
 });
 
-describe('ProductDetails description embeds', () => {
+describe('ProductAbout description embeds', () => {
   it('loads iframes lazily unless the merchant set their own loading', async () => {
     const description =
       '<p>Intro</p><iframe class="ql-video" src="https://www.youtube.com/embed/x"></iframe>' +
@@ -344,7 +346,7 @@ describe('ProductDetails description embeds', () => {
       '<iframe loading = "eager" src="https://maps.test/spaced"></iframe>' +
       '<iframe title="A > B" loading="eager" src="https://maps.test/quoted"></iframe>' +
       '<iframe title="no loading=here" src="https://player.vimeo.com/video/1"></iframe>';
-    const { container } = render(<ProductDetails product={makeProduct({ description })} />);
+    const { container } = render(<ProductAbout product={makeProduct({ description })} />);
 
     const frames = () => [...container.querySelectorAll('.product__description iframe')];
     await waitFor(() => expect(frames()).toHaveLength(5));
@@ -360,7 +362,7 @@ describe('ProductDetails description embeds', () => {
   it('shows a YouTube video as a thumbnail and loads the player only once it is played', async () => {
     const description =
       '<p>Intro</p><iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>';
-    const { container } = render(<ProductDetails product={makeProduct({ description })} />);
+    const { container } = render(<ProductAbout product={makeProduct({ description })} />);
 
     const facade = await waitFor(() => {
       const element = container.querySelector<HTMLButtonElement>('.product__description .video-facade');
@@ -377,12 +379,12 @@ describe('ProductDetails description embeds', () => {
   });
 });
 
-describe('ProductDetails read more', () => {
+describe('ProductAbout read more', () => {
   const longProduct = () =>
     makeProduct({ description: '<p>Long text</p>', has_read_more: true } as Partial<Product>);
 
   it('says what the button expands and whether it has', async () => {
-    const { container } = render(<ProductDetails product={longProduct()} />);
+    const { container } = render(<ProductAbout product={longProduct()} />);
     const button = await waitFor(() => container.querySelector<HTMLElement>('#btn-show-more')!);
 
     expect(button.getAttribute('aria-controls')).toBe('more-content');
@@ -391,7 +393,7 @@ describe('ProductDetails read more', () => {
   });
 
   it('moves focus to the revealed text, since the button fades out and leaves the tab order', async () => {
-    const { container } = render(<ProductDetails product={longProduct()} />);
+    const { container } = render(<ProductAbout product={longProduct()} />);
     const button = await waitFor(() => container.querySelector<HTMLElement>('#btn-show-more')!);
     button.focus();
 
@@ -412,7 +414,12 @@ describe('ProductDetails Theme Editor visibility', () => {
     } as Partial<Product>);
 
   it('shows every optional block by default', async () => {
-    const { container } = render(<ProductDetails product={full()} />);
+    const { container } = render(
+      <>
+        <ProductDetails product={full()} />
+        <ProductAbout product={full()} />
+      </>
+    );
 
     await waitFor(() => expect(container.querySelector('.product__description')).toBeTruthy());
     expect(container.querySelector('.product-details__rating')).toBeTruthy();
@@ -422,10 +429,13 @@ describe('ProductDetails Theme Editor visibility', () => {
 
   it('hides the blocks the merchant switched off', async () => {
     const { container } = render(
-      <ProductDetails
-        product={full()}
-        show={{ rating: false, share: false, wishlist: false, description: false, sku: false }}
-      />
+      <>
+        <ProductDetails
+          product={full()}
+          show={{ rating: false, share: false, wishlist: false, sku: false }}
+        />
+        <ProductAbout product={full()} show={{ description: false }} />
+      </>
     );
 
     await waitFor(() => expect(container.querySelector('h1')).toBeTruthy());
@@ -444,5 +454,18 @@ describe('ProductDetails Theme Editor visibility', () => {
 
     rerender(<ProductDetails product={onSale} showDiscountPercent />);
     expect(container.querySelector('.product-price__discount')?.textContent).toBe('-20%');
+  });
+});
+
+describe('ProductDetails instant delivery pill', () => {
+  const pill = (subtitle?: string) =>
+    render(
+      <ProductDetails product={makeProduct({ subtitle } as Partial<Product>)} />
+    ).container.querySelector('.product-details__instant');
+
+  it("promises instant delivery only when the product's own subtitle does", () => {
+    expect(pill('تسليم فوري')).toBeTruthy();
+    expect(pill('خلال 24 ساعة')).toBeNull();
+    expect(pill()).toBeNull();
   });
 });

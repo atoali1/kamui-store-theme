@@ -1,127 +1,91 @@
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  SliderProductsWithHeader,
+  type SliderProductsWithHeaderData,
+} from '../../../app/components/home/SliderProductsWithHeader';
 
-// Only the module under test, not the whole barrel and everything it re-exports.
-vi.mock('../../../app/components/product', async () => ({
-  ProductCard: (await vi.importActual<typeof import('../../../app/components/product/ProductCard')>(
-    '../../../app/components/product/ProductCard'
-  )).ProductCard,
+const listMock = vi.fn();
+
+vi.mock('@salla.sa/twilight-theme-engine/i18n', () => ({
+  useTranslation: () => ({ t: (_k: string, fb?: string) => fb ?? _k }),
 }));
 
 vi.mock('@salla.sa/twilight-theme-engine/api/product', () => ({
   product: {
-    list: vi.fn().mockResolvedValue({ items: [{ id: 1, name: 'Product 1' }], next: null }),
+    queries: {
+      list: (params: Record<string, unknown>) => ({
+        queryKey: ['products', 'list', params],
+        queryFn: () => listMock(params),
+      }),
+    },
   },
 }));
 
-vi.mock('@salla.sa/twilight-theme-engine/product', () => ({
-  ProductCard: ({ product }: { product: { id: number; name: string } }) => (
+vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
+  Link: ({ to, children }: { to: string; children?: React.ReactNode }) => <a href={to}>{children}</a>,
+  Image: ({ src }: { src?: string }) => <img src={src} alt="" />,
+}));
+
+vi.mock('../../../app/components/product', () => ({
+  ProductCard: ({ product }: { product: { name?: string } }) => (
     <div data-testid="product-card">{product.name}</div>
   ),
 }));
 
-vi.mock('@salla.sa/twilight-components-react', () => ({
-  ProductsSliderSkeleton: () => <div data-testid="products-slider-skeleton" />,
-  SallaProductsSlider: ({
-    loader,
-    children,
-    blockTitle,
-    sliderProps,
-    displayAllUrl,
-  }: Record<string, unknown>) => {
-    const [items, setItems] = React.useState<unknown[]>([]);
-    React.useEffect(() => {
-      (loader as () => Promise<{ items: unknown[] }>)().then((result) => {
-        setItems(result.items);
-      });
-    }, [loader]);
-    return (
-      <div
-        data-testid="salla-products-slider"
-        data-block-title={blockTitle ?? ''}
-        data-slider-id={(sliderProps as Record<string, unknown>)?.id ?? ''}
-        data-display-all-url={displayAllUrl ?? ''}
-      >
-        {items.map((item, index) =>
-          (children as (item: unknown, index: number) => React.ReactNode)(item, index)
-        )}
-      </div>
-    );
-  },
-}));
+function renderBlock(data: SliderProductsWithHeaderData) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <SliderProductsWithHeader data={data} />
+    </QueryClientProvider>
+  );
+}
 
-import { SliderProductsWithHeader } from '../../../app/components/home/SliderProductsWithHeader';
+beforeEach(() => {
+  listMock.mockReset();
+  listMock.mockResolvedValue({ items: [{ id: 1, name: 'P1' }, { id: 2, name: 'P2' }] });
+});
 
 describe('SliderProductsWithHeader', () => {
-  const mockData = {
-    background: 'bg.jpg',
-    title: 'Featured Products',
-    description: 'Check out our best products',
-    display_all_url: '/products',
-    products: { source: 'latest' as const },
-  };
-
-  it('renders slider-bg with background image', () => {
-    const { container } = render(<SliderProductsWithHeader data={mockData} />);
-    const sliderBg = container.querySelector('.slider-bg');
-    expect(sliderBg?.getAttribute('style')).toContain('background-image');
-    expect(sliderBg?.getAttribute('style')).toContain('bg.jpg');
+  it('shows the products of its source over the picture, under its title and text', async () => {
+    const { container, findAllByTestId, getByText } = renderBlock({
+      background: 'bg.jpg',
+      title: 'Gems',
+      description: 'All of them',
+      display_all_url: '/gems',
+      products: { source: 'categories', source_value: [5] },
+    });
+    expect(await findAllByTestId('product-card')).toHaveLength(2);
+    expect(listMock).toHaveBeenCalledWith({ source: 'categories', sourceValue: [5] });
+    expect(container.querySelector('.kamui-stage__backdrop img')?.getAttribute('src')).toBe('bg.jpg');
+    expect(container.querySelector('h2')?.textContent).toBe('Gems');
+    expect(getByText('All of them')).toBeTruthy();
+    expect(getByText('View All').getAttribute('href')).toBe('/gems');
   });
 
-  it('renders title', () => {
-    const { container } = render(<SliderProductsWithHeader data={mockData} />);
-    const title = container.querySelector('h3');
-    expect(title?.textContent).toBe('Featured Products');
-  });
-
-  it('renders description', () => {
-    const { container } = render(<SliderProductsWithHeader data={mockData} />);
-    const desc = container.querySelector('.line-clamp-2');
-    expect(desc?.textContent).toBe('Check out our best products');
-  });
-
-  it('renders SallaProductsSlider with correct slider id', async () => {
-    const { container } = render(<SliderProductsWithHeader data={{ ...mockData, position: 1 }} />);
-    const slider = container.querySelector('[data-testid="salla-products-slider"]');
-    expect(slider).toBeTruthy();
-    expect(slider?.getAttribute('data-slider-id')).toBe('slider-with-bg-1');
-  });
-
-  it('renders with source from products config', async () => {
-    const { product } = await import('@salla.sa/twilight-theme-engine/api/product');
-    render(
-      <SliderProductsWithHeader data={{ ...mockData, products: { source: 'best_selling' } }} />
-    );
-    expect(product.list).toHaveBeenCalledWith(expect.objectContaining({ source: 'best_selling' }));
+  it('asks by id for the products it was saved with', async () => {
+    const { findAllByTestId } = renderBlock({ products: [{ id: 7 }, { id: 9 }] as never });
+    await findAllByTestId('product-card');
+    expect(listMock).toHaveBeenCalledWith({ source: 'selected', sourceValue: [7, 9] });
   });
 
   it.each([
-    ['no products field', undefined],
-    ['an empty product list', []],
-    ['a source config with no source', { source: '' }],
-  ])('keeps the header but not the slider with %s', (_case, products) => {
-    const { container } = render(<SliderProductsWithHeader data={{ ...mockData, products }} />);
-    expect(container.querySelector('.slider-bg')?.getAttribute('style')).toContain('bg.jpg');
-    expect(container.querySelector('h3')?.textContent).toBe('Featured Products');
-    expect(container.querySelector('.line-clamp-2')?.textContent).toBe(
-      'Check out our best products'
-    );
-    expect(container.querySelector('[data-testid="salla-products-slider"]')).toBeNull();
-    expect(container.querySelector('.-mt-62')).toBeNull();
-  });
-
-  it.each([
+    ['a title', { title: 'Gems' }],
+    ['a description', { description: 'All of them' }],
     ['a background', { background: 'bg.jpg' }],
-    ['a title', { title: 'Featured Products' }],
-    ['a description', { description: 'Check out our best products' }],
-  ])('keeps the header with only %s and no products', (_case, data) => {
-    const { container } = render(<SliderProductsWithHeader data={data} />);
-    expect(container.querySelector('.slider-bg')).toBeTruthy();
+  ])('keeps the header with only %s and no products', (_label, data) => {
+    const { container } = renderBlock({ products: [], ...data });
+    expect(container.querySelector('.kamui-product-stage')).toBeTruthy();
+    expect(container.querySelector('.scroll-carousel')).toBeNull();
+    expect(listMock).not.toHaveBeenCalled();
   });
 
-  it('returns null with no products and nothing to show in the header', () => {
-    const { container } = render(<SliderProductsWithHeader data={{}} />);
-    expect(container.firstChild).toBeNull();
+  it('hides when its source is empty and the header has nothing to show', async () => {
+    listMock.mockResolvedValue({ items: [] });
+    const { container } = renderBlock({ products: { source: 'offers' } });
+    await waitFor(() => expect(container.firstChild).toBeNull());
   });
 });

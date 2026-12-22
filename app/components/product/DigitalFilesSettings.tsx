@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 
 export interface DigitalFilesSettingsProps {
@@ -27,52 +28,43 @@ export function DigitalFilesSettings({
 
   const formatsDisplay = Array.isArray(formats) ? formats.join(', ') : formats || '-';
 
+  const rows: { icon: string; label: string; value: ReactNode }[] = [
+    {
+      icon: 'sicon-page',
+      label: t('pages.products.number_of_files', 'Number of Files'),
+      value: count || '-',
+    },
+    {
+      icon: 'sicon-file-archive',
+      label: t('pages.products.file_formats', 'File Formats'),
+      value: formatsDisplay,
+    },
+    {
+      icon: 'sicon-calendar',
+      label: t('pages.products.file_expiration_period', 'File Expiration Period'),
+      value: download_period || '-',
+    },
+  ];
+  if (access_new_files) {
+    rows.push({
+      icon: 'sicon-rotate',
+      label: t('pages.products.free_access_to_new_files', 'Free Access to New Files'),
+      value: <i className="sicon-check-circle" />,
+    });
+  }
+
   return (
-    <section className="bg-white p-5 rounded mb-5 last:mb-0">
-      <ul className="space-y-4">
-        <li className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <i className="sicon-page" />
-            <div className="text-gray-600 text-sm">
-              {t('pages.products.number_of_files', 'Number of Files')}
-            </div>
-          </div>
-          <div className="text-gray-900">{count || '-'}</div>
-        </li>
-
-        <li className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <i className="sicon-file-archive" />
-            <div className="text-gray-600 text-sm">
-              {t('pages.products.file_formats', 'File Formats')}
-            </div>
-          </div>
-          <div className="text-gray-900 text-sm">{formatsDisplay}</div>
-        </li>
-
-        <li className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <i className="sicon-calendar" />
-            <div className="text-gray-600 text-sm">
-              {t('pages.products.file_expiration_period', 'File Expiration Period')}
-            </div>
-          </div>
-          <div className="text-gray-900 text-sm">{download_period || '-'}</div>
-        </li>
-
-        {access_new_files && (
-          <li className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <i className="sicon-rotate" />
-              <div className="text-gray-600 text-sm">
-                {t('pages.products.free_access_to_new_files', 'Free Access to New Files')}
-              </div>
-            </div>
-            <div className="text-gray-900 text-sm">
-              <i className="sicon-check-circle text-lg" />
-            </div>
+    <section className="product-panel">
+      <ul className="product-panel__rows">
+        {rows.map((row) => (
+          <li key={row.icon} className="product-panel__row">
+            <span className="product-panel__label">
+              <i className={row.icon} aria-hidden="true" />
+              {row.label}
+            </span>
+            <span>{row.value}</span>
           </li>
-        )}
+        ))}
       </ul>
     </section>
   );

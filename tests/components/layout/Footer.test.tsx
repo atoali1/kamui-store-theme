@@ -10,6 +10,7 @@ const state = {
   footerMenu: [] as unknown[],
   /** Makes `ImageModal` suspend, as the engine's lazy one does until its code loads. */
   modalPending: false,
+  themeIsDark: false,
 };
 
 vi.mock('@salla.sa/twilight-theme-engine/providers', () => ({
@@ -23,8 +24,14 @@ vi.mock('@salla.sa/twilight-theme-engine/hooks', () => ({
   useIsClient: () => true,
 }));
 vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
-  Link: ({ children }: { children?: unknown }) => <a>{children as never}</a>,
-  Image: () => <img alt="" />,
+  Link: ({ to, className, children }: { to: string; className?: string; children?: unknown }) => (
+    <a href={to} className={className}>
+      {children as never}
+    </a>
+  ),
+}));
+vi.mock('../../../app/hooks/useKamuiTheme', () => ({
+  useKamuiTheme: () => ({ isDark: state.themeIsDark }),
 }));
 vi.mock('@salla.sa/twilight-theme-engine/modal', () => ({
   ImageModal: () => {
@@ -37,47 +44,42 @@ vi.mock('@salla.sa/twilight-theme-engine/api/menu', () => ({
   menu: { footer: async () => state.footerMenu },
 }));
 vi.mock('@salla.sa/twilight-components-react/apps-icons', () => ({ SallaAppsIcons: () => null }));
-vi.mock('@salla.sa/twilight-components-react/contacts', () => ({
-  SallaContacts: ({
-    isHeader,
-    contacts,
-  }: {
-    isHeader?: boolean;
-    contacts?: Record<string, unknown>;
-  }) => (
-    <div
-      data-testid={isHeader ? 'contacts-row' : 'contacts-list'}
-      data-keys={Object.keys(contacts ?? {}).join(',')}
-    />
-  ),
-}));
-vi.mock('@salla.sa/twilight-components-react/social', () => ({
-  SallaSocial: () => <div data-testid="store-social" />,
-}));
-vi.mock('@salla.sa/twilight-components-react/menu', () => ({
-  SallaMenu: () => <ul data-testid="footer-menu" />,
-}));
 vi.mock('@salla.sa/twilight-components-react/trust-badges', () => ({
-  SallaTrustBadges: () => null,
+  SallaTrustBadges: ({ dark }: { dark?: boolean }) => (
+    <div data-testid="certificate" data-dark={String(!!dark)} />
+  ),
 }));
 vi.mock('@salla.sa/twilight-components-react/payments', () => ({
   SallaPayments: () => <div data-testid="payments" />,
 }));
 
-function renderFooter(inSheet = false) {
+function renderFooter() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <Footer inSheet={inSheet} />
+      <Footer />
     </QueryClientProvider>
   );
 }
 
+const rows = () =>
+  [...document.querySelectorAll('.kamui-contacts__row')].map((row) => row.getAttribute('href'));
+
+const socialLinks = () =>
+  [...(screen.queryByTestId('kamui-footer-social')?.querySelectorAll('a') ?? [])].map((a) =>
+    a.getAttribute('href')
+  );
+
 beforeEach(() => {
-  state.store = { name: 'Acme', contacts: { whatsapp: '+966500000000', email: 'a@b.c' } };
+  state.store = {
+    name: 'Acme',
+    contacts: { whatsapp: '+966500000000', email: 'a@b.c' },
+    social: { instagram: 'https://www.instagram.com/acme' },
+  };
   state.theme = { settings: {} };
   state.footerMenu = [{ id: 1, title: 'About', url: '/about' }];
   state.modalPending = false;
+  state.themeIsDark = false;
 });
 
 describe('Footer', () => {
@@ -101,40 +103,77 @@ describe('Footer', () => {
     expect(html).toContain('300000000000003');
   });
 
-  it('lists the store contacts in their own column, not under the description', () => {
+  it('lists the store contacts in their own column, WhatsApp as a card', () => {
     renderFooter();
-    expect(screen.getByText('Contact us')).toBeTruthy();
-    expect(screen.getByTestId('contacts-list')).toBeTruthy();
-    expect(screen.queryByTestId('contacts-row')).toBeNull();
+    const column = screen.getByTestId('store-footer-contact');
+    expect(column.textContent).toContain('Contact us');
+    expect(rows()).toEqual(['mailto:a@b.c']);
+    const card = screen.getByTestId('kamui-footer-whatsapp');
+    expect(card.getAttribute('href')).toBe('https://wa.me/966500000000');
+    expect(card.textContent).toContain('+966 50 000 0000');
   });
 
-  it('drops the contacts column when the store has no contacts', () => {
+  it('offers a call, not the number again, when the mobile is the WhatsApp number', () => {
+    state.store = { name: 'Acme', contacts: { whatsapp: '+966500000000', mobile: '0500000000' } };
+    renderFooter();
+    expect(rows()).toEqual(['tel:0500000000']);
+    expect(document.querySelector('.kamui-contacts__row--call')?.textContent).toContain(
+      'kamui.contact.call'
+    );
+  });
+
+  it('keeps the WhatsApp card when the store has no contacts', () => {
     state.store = { name: 'Acme', contacts: {} };
     renderFooter();
-    expect(screen.queryByText('Contact us')).toBeNull();
+    expect(rows()).toEqual([]);
+    expect(screen.getByTestId('kamui-footer-whatsapp')).toBeTruthy();
   });
 
-  it('leaves the contacts column out of the account sheet', () => {
-    renderFooter(true);
-    expect(screen.queryByTestId('contacts-list')).toBeNull();
+  it("shows the theme's texts instead of the demo store's", () => {
+    state.store = { name: 'متجر رائد', description: '<p>ثيم رائد من سلة</p>' };
+    const { container } = renderFooter();
+    expect(screen.getByTestId('store-footer-desc').textContent).toBe('kamui.footer.description');
+    expect(container.querySelector('.copyright-text')?.textContent).toContain('kamui.brand.name');
+  });
+
+  it('shows the white certificate logo on every dark footer', () => {
+    const dark = () => screen.getByTestId('certificate').getAttribute('data-dark');
+    const light = renderFooter();
+    expect(dark()).toBe('false');
+    light.unmount();
+
+    state.themeIsDark = true;
+    const darkTheme = renderFooter();
+    expect(dark()).toBe('true');
+    darkTheme.unmount();
+
+    state.themeIsDark = false;
+    state.theme = { settings: { footer_is_dark: true } };
+    renderFooter();
+    expect(dark()).toBe('true');
   });
 
   it('keeps the important links column when the footer menu has links', async () => {
     renderFooter();
     await waitFor(() => expect(screen.getByText('Important links')).toBeTruthy());
-    expect(screen.getByTestId('footer-menu')).toBeTruthy();
+    expect(screen.getByText('About').getAttribute('href')).toBe('/about');
   });
 
-  it('drops the important links heading when the footer menu is empty', async () => {
+  it('has no important links heading over an empty footer menu, nor before it loads', async () => {
     state.footerMenu = [];
     renderFooter();
-    await waitFor(() => expect(screen.queryByText('Important links')).toBeNull());
+    expect(screen.queryByText('Important links')).toBeNull();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByText('Important links')).toBeNull();
   });
 
-  it('keeps the compact contacts row in the centered layout', () => {
+  it('keeps the contacts and the menu, without headings, in the centered layout', async () => {
     state.theme = { settings: { footer_layout: 'centered' } };
     renderFooter();
-    expect(screen.getByTestId('contacts-row')).toBeTruthy();
+    expect(rows()).toEqual(['mailto:a@b.c']);
+    await waitFor(() => expect(screen.getByText('About')).toBeTruthy());
+    expect(screen.queryByText('Important links')).toBeNull();
+    expect(screen.queryByText('Contact us')).toBeNull();
   });
 });
 
@@ -144,12 +183,9 @@ describe('Footer Theme Editor settings', () => {
 
   it('adds no overrides when nothing is configured', () => {
     const { container } = renderFooter();
-    const root = footerRoot(container);
-    expect(root.getAttribute('style')).toBeNull();
-    expect([...root.attributes].some((a) => a.name.startsWith('data-kamui-footer'))).toBe(false);
-    expect(screen.getByTestId('store-social')).toBeTruthy();
+    expect(footerRoot(container).getAttribute('style')).toBeNull();
+    expect(socialLinks()).toEqual(['https://www.instagram.com/acme']);
     expect(screen.getByTestId('payments')).toBeTruthy();
-    expect(screen.queryByTestId('kamui-footer-whatsapp')).toBeNull();
     expect(screen.getByTestId('store-footer-logo').getAttribute('src')).toBe(
       '/assets/kamui/icons/kamui-logo.webp'
     );
@@ -168,7 +204,7 @@ describe('Footer Theme Editor settings', () => {
     expect(footerRoot(container).getAttribute('style')).toBeNull();
   });
 
-  it('exposes changed colours and logo size as CSS variables + data flags', () => {
+  it('exposes changed colours and logo size as CSS variables', () => {
     state.theme = {
       settings: {
         kamui_footer_bg_light: '#ffffff',
@@ -187,9 +223,6 @@ describe('Footer Theme Editor settings', () => {
     expect(root.style.getPropertyValue('--kamui-footer-text-dark')).toBe('#eeeeee');
     expect(root.style.getPropertyValue('--kamui-footer-accent')).toBe('#2563eb');
     expect(root.style.getPropertyValue('--kamui-footer-logo-size')).toBe('64px');
-    for (const flag of ['bg-light', 'text-light', 'bg-dark', 'text-dark', 'accent', 'logo-size']) {
-      expect(root.hasAttribute(`data-kamui-footer-${flag}`)).toBe(true);
-    }
   });
 
   it('ignores a colour that is not a safe CSS colour', () => {
@@ -230,7 +263,7 @@ describe('Footer Theme Editor settings', () => {
     expect(screen.queryByTestId('store-footer-logo-dark')).toBeNull();
   });
 
-  it('shows the WhatsApp card for a merchant number, with the store list minus WhatsApp', () => {
+  it('shows the merchant\'s own WhatsApp number, text and label on the card', () => {
     state.theme = {
       settings: {
         kamui_whatsapp_number: '+966 50 123 4567',
@@ -245,7 +278,7 @@ describe('Footer Theme Editor settings', () => {
     );
     expect(card.textContent).toContain('Chat with us');
     expect(card.textContent).toContain('+966 50 123 4567');
-    expect(screen.getByTestId('contacts-list').getAttribute('data-keys')).toBe('email');
+    expect(rows()).toEqual(['mailto:a@b.c']);
   });
 
   it('renders only the support details that are set', () => {
@@ -253,16 +286,15 @@ describe('Footer Theme Editor settings', () => {
       settings: { kamui_support_email: 'help@kamui.test', kamui_support_hours: '10am - 2am' },
     };
     renderFooter();
-    const support = screen.getByTestId('kamui-footer-support');
-    expect(support.querySelector('a')?.getAttribute('href')).toBe('mailto:help@kamui.test');
-    expect(support.textContent).toContain('10am - 2am');
-    expect(support.querySelector('.kamui-footer-support__note')).toBeNull();
+    expect(rows()).toContain('mailto:help@kamui.test');
+    expect(screen.getByTestId('kamui-support-hours').textContent).toContain('10am - 2am');
+    expect(screen.queryByTestId('kamui-support-note')).toBeNull();
   });
 
   it('drops an invalid support e-mail', () => {
     state.theme = { settings: { kamui_support_email: 'not-an-email' } };
     renderFooter();
-    expect(screen.queryByTestId('kamui-footer-support')).toBeNull();
+    expect(rows()).toEqual(['mailto:a@b.c']);
   });
 
   it('keeps the contacts column for support details alone', () => {
@@ -280,27 +312,25 @@ describe('Footer Theme Editor settings', () => {
       kamui_social_x: '@kamui',
       kamui_social_telegram: 'javascript:alert(1)',
     };
+    const store = 'https://www.instagram.com/acme';
+    const custom = ['https://instagram.com/kamui', 'https://x.com/kamui'];
+
     state.theme = { settings: { ...social, kamui_social_source: 'store' } };
     const first = renderFooter();
-    expect(screen.getByTestId('store-social')).toBeTruthy();
-    expect(screen.queryByTestId('kamui-footer-social')).toBeNull();
+    expect(socialLinks()).toEqual([store]);
+    expect(screen.getByLabelText('Instagram')).toBeTruthy();
     first.unmount();
 
     state.theme = { settings: { ...social, kamui_social_source: [{ value: 'custom' }] } };
     const second = renderFooter();
-    expect(screen.queryByTestId('store-social')).toBeNull();
-    const links = [...screen.getByTestId('kamui-footer-social').querySelectorAll('a')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual([
-      'https://instagram.com/kamui',
-      'https://x.com/kamui',
-    ]);
-    expect(links[0].getAttribute('aria-label')).toBe('Instagram');
+    expect(socialLinks()).toEqual(custom);
     second.unmount();
 
+    // "Both" shows an account named in both places once.
+    state.store = { ...state.store, social: { instagram: store, twitter: 'https://x.com/kamui' } };
     state.theme = { settings: { ...social, kamui_social_source: { value: 'both' } } };
     renderFooter();
-    expect(screen.getByTestId('store-social')).toBeTruthy();
-    expect(screen.getByTestId('kamui-footer-social')).toBeTruthy();
+    expect(socialLinks()).toEqual([store, 'https://x.com/kamui', 'https://instagram.com/kamui']);
   });
 
   it('hides each section the merchant switches off', async () => {
@@ -318,11 +348,12 @@ describe('Footer Theme Editor settings', () => {
       },
     };
     renderFooter();
-    await waitFor(() => expect(screen.queryByTestId('footer-menu')).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByTestId('store-footer-links')).toBeNull();
     expect(screen.queryByTestId('store-footer-brand')).toBeNull();
     expect(screen.queryByTestId('store-footer-logo')).toBeNull();
     expect(screen.queryByTestId('store-footer-contact')).toBeNull();
-    expect(screen.queryByTestId('store-social')).toBeNull();
+    expect(socialLinks()).toEqual([]);
     expect(screen.queryByTestId('store-footer-tax')).toBeNull();
     expect(screen.queryByTestId('payments')).toBeNull();
   });
@@ -332,12 +363,12 @@ describe('Footer Theme Editor settings', () => {
     renderFooter();
     expect(screen.getByTestId('store-footer-brand')).toBeTruthy();
     expect(screen.queryByTestId('store-footer-logo')).toBeNull();
-    expect(screen.getByTestId('store-social')).toBeTruthy();
+    expect(socialLinks()).toHaveLength(1);
   });
 
   it('renders the columns in the chosen order', async () => {
     const order = (container: HTMLElement) =>
-      [...(container.querySelector('.store-footer__inner > .container')?.children ?? [])].map(
+      [...(container.querySelector('.store-footer__columns')?.children ?? [])].map(
         (el) => el.getAttribute('data-testid')
       );
 

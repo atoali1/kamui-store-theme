@@ -1,25 +1,28 @@
-import { SallaAddProductButton } from '@salla.sa/twilight-components-react/add-product-button';
+// The eager (non-deferred) Core exports: these are the form's essential controls. The deferred
+// wrappers wait until they are on screen, and the pinned phone bar is only drawn once they load.
+// They mount right after hydration (`useHydrated`): Salla's script can fill them before React reads
+// the server's page, and React then rebuilds the whole page over the children it does not know.
+import { SallaAddProductButtonCore as SallaAddProductButton } from '@salla.sa/twilight-components-react/add-product-button';
 import { SallaButton } from '@salla.sa/twilight-components-react/button';
 import { SallaCountDown } from '@salla.sa/twilight-components-react/count-down';
 import { SallaFileUpload } from '@salla.sa/twilight-components-react/file-upload';
 import { SallaGifting } from '@salla.sa/twilight-components-react/gifting';
 import { SallaMultipleBundleProduct } from '@salla.sa/twilight-components-react/multiple-bundle-product';
-// Use the eager (non-deferred) Core export: product options are an essential form
-// control, and the deferred wrapper's visibility-triggered hydration races with the
+// Product options: the deferred wrapper's visibility-triggered hydration also races with the
 // gallery's image layout shift and gets stuck on the skeleton, so options never appear.
 import { SallaProductOptionsCore as SallaProductOptions } from '@salla.sa/twilight-components-react/product-options';
 import { SallaProductSizeGuide } from '@salla.sa/twilight-components-react/product-size-guide';
-import { SallaQuantityInput } from '@salla.sa/twilight-components-react/quantity-input';
+import { SallaQuantityInputCore as SallaQuantityInput } from '@salla.sa/twilight-components-react/quantity-input';
 import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { hapticImpact } from '@salla.sa/twilight-theme-engine/native-app';
 import { useTwilight } from '@salla.sa/twilight-theme-engine/providers';
-import { getActiveCurrency } from '@salla.sa/twilight-theme-engine/api/client';
-import { CurrencySymbol } from '@salla.sa/twilight-theme-engine/common';
 import type { Product } from '@salla.sa/twilight-theme-engine/types';
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { usePriceBump } from '../../hooks/usePriceBump';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useHydrated } from '../../hooks/useHydrated';
 import { ProductOptionsPanel, type PanelOption } from '../common/ProductOptionsPanel';
+import { PriceText } from './PriceText';
+import { withFirstChoice } from './productOptions';
 
 /** The web component's `type="submit"` path skips its own loader, so drive the
     inner `<salla-button>` spinner by hand. */
@@ -95,29 +98,27 @@ function WeightAndSizeGuideSection({ product }: { product: Product }) {
   if (!product.weight && !product.has_size_guide) return null;
 
   return (
-    <section>
+    <section className="product-panel">
       {product.weight && (
-        <div
-          className={`center-between ${product.has_size_guide ? 'pb-5 mb-5 border-b-[1px]' : ''}`}
-        >
-          <b className="form-label rtl:space-x-reverse space-x-1">
-            <i className="sicon-luggage-cart"></i>
-            <span>{t('pages.products.weight')}</span>
-          </b>
-          <span className="product-weight text-sm">{product.weight}</span>
+        <div className="product-panel__row">
+          <span className="product-panel__label">
+            <i className="sicon-luggage-cart" aria-hidden="true" />
+            {t('pages.products.weight')}
+          </span>
+          <span className="product-weight">{product.weight}</span>
         </div>
       )}
       {product.has_size_guide && (
         <>
-          <div className="center-between">
-            <b className="form-label rtl:space-x-reverse space-x-1">
-              <i className="sicon-pencil-ruler"></i>
-              <span>{t('pages.products.size_guides')}</span>
-            </b>
+          <div className="product-panel__row">
+            <span className="product-panel__label">
+              <i className="sicon-pencil-ruler" aria-hidden="true" />
+              {t('pages.products.size_guides')}
+            </span>
             <SallaButton
               shape="link"
               color="primary"
-              className="!p-0 text-sm with-arrow"
+              className="product-panel__action with-arrow"
               onClick={() => window.salla?.event?.dispatch('size-guide::open', String(product.id))}
             >
               {t('pages.products.show_size_guides')}
@@ -150,132 +151,110 @@ function AttachmentsSection({
   const fileId = `file_${product.id}`;
 
   return (
-    <section>
-      <div className="sm:grid sm:grid-cols-3 sm:gap-4 sm:items-start">
-        <div className="form-label">
-          <b className="block">{t('pages.products.attachments')}</b>
-        </div>
-        <div className="mt-1 sm:mt-0 sm:col-span-2 text-end">
-          <div className="flex rtl:space-x-reverse space-x-3">
-            {product.can_add_note && (
-              <button
-                type="button"
-                onClick={() => onToggle(noteId)}
-                aria-expanded={activeCollapse === noteId}
-                aria-controls={`${noteId}_panel`}
-                className={`btn-tab btn--collapse ${activeCollapse === noteId ? 'is-opened' : 'is-closed'}`}
-              >
-                <i className="font-medium sicon-chat-conversation-alt rtl:ml-1.5 ltr:mr-1.5"></i>
-                <span className="fix-align">{t('pages.products.add_note')}</span>
-              </button>
-            )}
-            {product.can_upload_file && (
-              <button
-                type="button"
-                onClick={() => onToggle(fileId)}
-                aria-expanded={activeCollapse === fileId}
-                aria-controls={`${fileId}_panel`}
-                className={`btn-tab btn--collapse ${activeCollapse === fileId ? 'is-opened' : 'is-closed'}`}
-              >
-                <i className="font-medium sicon-paperclip rtl:ml-1.5 ltr:mr-1.5"></i>
-                <span className="fix-align">{t('pages.products.add_file')}</span>
-              </button>
-            )}
-          </div>
-
+    <section className="product-panel product-attachments">
+      <div className="product-attachments__row">
+        <b className="form-label">{t('pages.products.attachments')}</b>
+        <div className="product-attachments__buttons">
           {product.can_add_note && (
-            <div
-              id={`${noteId}_panel`}
-              inert={activeCollapse !== noteId}
-              className={`collapse-content ${activeCollapse === noteId ? 'is-opened' : 'is-closed'}`}
+            <button
+              type="button"
+              onClick={() => onToggle(noteId)}
+              aria-expanded={activeCollapse === noteId}
+              aria-controls={`${noteId}_panel`}
+              className={`btn--collapse ${activeCollapse === noteId ? 'is-opened' : 'is-closed'}`}
             >
-              <div className="pt-4">
-                <textarea
-                  className="animated animatedfadeInDown fadeInDown form-input h-16 bg-gray-50 block"
-                  placeholder={t('pages.products.notes_placeholder')}
-                  name="notes"
-                  cols={30}
-                  rows={10}
-                  defaultValue={product.notes}
-                ></textarea>
-              </div>
-            </div>
+              <i className="sicon-chat-conversation-alt" aria-hidden="true" />
+              {t('pages.products.add_note')}
+            </button>
           )}
-
           {product.can_upload_file && (
-            <div
-              id={`${fileId}_panel`}
-              inert={activeCollapse !== fileId}
-              className={`collapse-content ${activeCollapse === fileId ? 'is-opened' : 'is-closed'}`}
+            <button
+              type="button"
+              onClick={() => onToggle(fileId)}
+              aria-expanded={activeCollapse === fileId}
+              aria-controls={`${fileId}_panel`}
+              className={`btn--collapse ${activeCollapse === fileId ? 'is-opened' : 'is-closed'}`}
             >
-              <div className="pt-4 px-1">
-                <SallaFileUpload
-                  accept="image/png, image/jpeg, image/jpg, image/gif, video/*, application/pdf"
-                  className="product-option-uploader"
-                >
-                  <div className="product-option-uploader-placholder">
-                    <span className="product-option-uploader-placholder-icon">
-                      <i className="sicon-camera"></i>
-                    </span>
-                    <p className="profile-filepond-placholder-text">
-                      {t('common.uploader.drag_and_drop')}
-                    </p>
-                    <span className="filepond--label-action">{t('common.uploader.browse')}</span>
-                  </div>
-                </SallaFileUpload>
-              </div>
-            </div>
+              <i className="sicon-paperclip" aria-hidden="true" />
+              {t('pages.products.add_file')}
+            </button>
           )}
         </div>
       </div>
+
+      {product.can_add_note && (
+        <div
+          id={`${noteId}_panel`}
+          inert={activeCollapse !== noteId}
+          className={`collapse-content ${activeCollapse === noteId ? 'is-opened' : 'is-closed'}`}
+        >
+          <div>
+            <textarea
+              className="form-input"
+              aria-label={t('pages.products.add_note')}
+              placeholder={t('pages.products.notes_placeholder')}
+              name="notes"
+              rows={3}
+              defaultValue={product.notes}
+            ></textarea>
+          </div>
+        </div>
+      )}
+
+      {product.can_upload_file && (
+        <div
+          id={`${fileId}_panel`}
+          inert={activeCollapse !== fileId}
+          className={`collapse-content ${activeCollapse === fileId ? 'is-opened' : 'is-closed'}`}
+        >
+          <div>
+            <SallaFileUpload
+              accept="image/png, image/jpeg, image/jpg, image/gif, video/*, application/pdf"
+              className="product-option-uploader"
+            >
+              <div className="product-option-uploader-placholder">
+                <span className="product-option-uploader-placholder-icon">
+                  <i className="sicon-camera"></i>
+                </span>
+                <p className="profile-filepond-placholder-text">
+                  {t('common.uploader.drag_and_drop')}
+                </p>
+                <span className="filepond--label-action">{t('common.uploader.browse')}</span>
+              </div>
+            </SallaFileUpload>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
 
-/** Sale / starting-or-normal price, plus the out-of-stock message — the
- * left-hand side of the sticky bar's quantity row. */
-function StickyPriceDisplay({ product, priceBump }: { product: Product; priceBump: number }) {
+/** The pinned phone bar's price, or "out of stock". A copy of the price box, so it is
+ * hidden from screen readers and, off the bar, from everyone. */
+function StickyPrice({ product }: { product: Product }) {
   const { t } = useTranslation();
-  // The API converts the amounts but still labels them in the store's own currency.
-  const priceCurrency = getActiveCurrency(product.currency);
-  const priceBumpClass = priceBump ? ' price-bump' : '';
-
+  if (product.is_out_of_stock) {
+    return (
+      <div className="sticky-product-bar__price" aria-hidden="true">
+        <span className="out-of-stock">{t('pages.products.out_of_stock')}</span>
+      </div>
+    );
+  }
+  const now = product.is_on_sale ? product.sale_price : (product.starting_price ?? product.price);
   return (
-    <>
-      <div
-        className={`price-wrapper flex items-center gap-4 whitespace-nowrap ${product.is_out_of_stock ? 'hidden' : ''}`}
-      >
-        <div
-          key={`sale-${priceBump}`}
-          className={`price_is_on_sale${priceBumpClass} space-x-2 rtl:space-x-reverse whitespace-nowrap ${product.is_on_sale ? '' : 'hidden'}`}
-        >
-          <span className="price-bump__now total-price text-red-800 font-bold text-xl inline-block">
-            {product.sale_price} <CurrencySymbol currency={priceCurrency} />
-          </span>
-          <span className="before-price text-gray-500 line-through">
-            {product.regular_price} <CurrencySymbol currency={priceCurrency} />
-          </span>
-        </div>
-        <div
-          key={`plain-${priceBump}`}
-          className={`starting-or-normal-price${priceBumpClass} gap-4 ${product.is_on_sale ? 'hidden' : 'flex'}`}
-        >
-          {product.starting_price && (
-            <span className="starting-price-title">{t('pages.products.starting_price')}</span>
-          )}
-          <span className="price-bump__now total-price font-bold text-xl inline-block">
-            {String(product.starting_price ?? product.price)}{' '}
-            <CurrencySymbol currency={priceCurrency} />
-          </span>
-        </div>
-      </div>
-
-      <div
-        className={`out-of-stock min-h-7 leading-7 text-base text-red-600 !opacity-50 font-bold ${product.is_out_of_stock ? 'scale-pulse' : 'hidden'}`}
-      >
-        {t('pages.products.out_of_stock')}
-      </div>
-    </>
+    <div
+      className={`sticky-product-bar__price${Number(now) >= 1000 ? ' is-long' : ''}`}
+      aria-hidden="true"
+    >
+      <span className="sticky-product-bar__label">
+        {product.starting_price && !product.is_on_sale
+          ? t('pages.products.starting_price')
+          : t('kamui.product.price')}
+      </span>
+      <span className="total-price">
+        <PriceText value={now} currency={product.currency} />
+      </span>
+    </div>
   );
 }
 
@@ -283,6 +262,7 @@ function StickyPriceDisplay({ product, priceBump }: { product: Product; priceBum
  * hidden `1` instead of the stepper. */
 function StickyQuantityField({ product }: { product: Product }) {
   const { t } = useTranslation();
+  const hydrated = useHydrated();
   const max = product.max_quantity;
   // The loaded salla-quantity-input reads `name`/`max` from attributes; the wrapper sets properties.
   const quantityRef = useCallback(
@@ -301,6 +281,8 @@ function StickyQuantityField({ product }: { product: Product }) {
     );
   }
 
+  if (!hydrated) return null;
+
   return (
     <SallaQuantityInput
       ref={quantityRef}
@@ -308,23 +290,26 @@ function StickyQuantityField({ product }: { product: Product }) {
       value={1}
       name="quantity"
       aria-label={t('pages.products.quantity')}
-      className="border-gray-200 flex ms-auto"
     />
   );
 }
 
-/** Live price + quantity stepper + the add-to-cart button itself. */
+/**
+ * Quantity and the buy buttons. With `stickyAddToCart`, phones pin the price, the stepper and the
+ * main button above the bottom menu; "buy now" and Apple Pay keep their place in the form
+ * (`06-kamui/product.scss`).
+ */
 function StickyProductBar({
   product,
   stickyAddToCart,
-  priceBump,
   hasPreorder,
 }: {
   product: Product;
   stickyAddToCart?: boolean;
-  priceBump: number;
   hasPreorder: boolean;
 }) {
+  const { t } = useTranslation();
+  const hydrated = useHydrated();
   const { store } = useTwilight();
   // The storefront API doesn't send `can_quick_buy` for a product, so gating on it
   // alone never shows the buy-now (+ Apple Pay) widget. Fall back to the store's
@@ -336,54 +321,67 @@ function StickyProductBar({
     el?.setAttribute('width', 'wide');
     el?.setAttribute('type', 'submit');
   }, []);
-  // Sold out with nothing to sign up for: on phones the sticky bar shows only the
-  // out-of-stock label (`product.scss`). "Notify me" (`out-and-notify`) keeps its button.
+  // Sold out with nothing to sign up for: on phones the pinned bar shows only the
+  // out-of-stock label. "Notify me" (`out-and-notify`) keeps its button.
   const soldOut = product.is_out_of_stock && product.status !== 'out-and-notify';
+  const oneOnly = product.is_hidden_quantity || product.type === 'booking';
   return (
     <section
-      className={`sticky-product-bar bg-white${soldOut ? ' sticky-product-bar--sold-out' : ''}`}
+      className={[
+        'sticky-product-bar',
+        stickyAddToCart && 'sticky-product-bar--pinned',
+        soldOut && 'sticky-product-bar--sold-out',
+        oneOnly && 'sticky-product-bar--one-only',
+      ]
+        .filter(Boolean)
+        .join(' ')}
     >
-      {/* Live price on the start side, quantity stepper on the end side
-          (replaces the standalone price section and the "Quantity" label). */}
-      <div className="sticky-product-bar__quantity center-between mb-5">
-        <StickyPriceDisplay product={product} priceBump={priceBump} />
+      {stickyAddToCart && <StickyPrice product={product} />}
+
+      {/* Out of stock there is nothing to count; it stays mounted so the number is kept. */}
+      <div className="sticky-product-bar__quantity" hidden={product.is_out_of_stock || undefined}>
+        {!oneOnly && <span className="form-label">{t('pages.products.quantity')}</span>}
         <StickyQuantityField product={product} />
       </div>
 
-      <SallaAddProductButton
-        ref={addButtonRef}
-        {...(quickBuy ? { quickBuy: true } : {})}
-        {...(stickyAddToCart ? { supportStickyBar: true } : {})}
-        {...(product.is_require_shipping ? { requiredShipping: true } : {})}
-        {...(hasPreorder ? { hasPreOrder: true } : {})}
-        amount={
-          typeof product.base_currency_price === 'object'
-            ? product.base_currency_price.amount
-            : product.base_currency_price
-        }
-        className="mt-5 w-full sticky-product-bar__btn"
-        productStatus={product.status}
-        productType={product.type}
-        productId={product.id}
-        type="submit"
-        width="wide"
-        {...(product.notify_availability
-          ? {
-              ...(product.notify_availability.subscribed ? { isSubscribed: true } : {}),
-              channels: product.notify_availability.channels.join(','),
-              ...(product.notify_availability.subscribed_options
-                ? {
-                    subscribedOptions: JSON.stringify(
-                      product.notify_availability.subscribed_options
-                    ),
-                  }
-                : {}),
-              ...(product.notify_availability.options ? { notifyOptionsAvailability: true } : {}),
-            }
-          : {})}
-      >
-        {product.add_to_cart_label}
-      </SallaAddProductButton>
+      {hydrated ? (
+        <SallaAddProductButton
+          ref={addButtonRef}
+          {...(quickBuy ? { quickBuy: true } : {})}
+          {...(stickyAddToCart ? { supportStickyBar: true } : {})}
+          {...(product.is_require_shipping ? { requiredShipping: true } : {})}
+          {...(hasPreorder ? { hasPreOrder: true } : {})}
+          amount={
+            typeof product.base_currency_price === 'object'
+              ? product.base_currency_price.amount
+              : product.base_currency_price
+          }
+          className="sticky-product-bar__btn"
+          productStatus={product.status}
+          productType={product.type}
+          productId={product.id}
+          type="submit"
+          width="wide"
+          {...(product.notify_availability
+            ? {
+                ...(product.notify_availability.subscribed ? { isSubscribed: true } : {}),
+                channels: product.notify_availability.channels.join(','),
+                ...(product.notify_availability.subscribed_options
+                  ? {
+                      subscribedOptions: JSON.stringify(
+                        product.notify_availability.subscribed_options
+                      ),
+                    }
+                  : {}),
+                ...(product.notify_availability.options ? { notifyOptionsAvailability: true } : {}),
+              }
+            : {})}
+        >
+          {product.add_to_cart_label}
+        </SallaAddProductButton>
+      ) : (
+        <div className="sticky-product-bar__btn" />
+      )}
     </section>
   );
 }
@@ -391,10 +389,10 @@ function StickyProductBar({
 /**
  * Theme fork of the engine `AddToCartForm`.
  *
- * Differs from the engine version: the form is a `flex flex-col gap-8` column and its
- * section blocks (weight / size-guide, attachments, price, quantity) render flat:
- * no `bg-white` card padding, no `rounded`, no per-block `mb`. The sticky
- * add-to-cart bar keeps `bg-white` for its mobile fixed-position backdrop.
+ * Differs from the engine version: the options come with the first available value picked where
+ * one is required (`productOptions.ts`) and sit in the collapsible `ProductOptionsPanel` when
+ * there are many; the blocks are panels of the product card (`06-kamui/product.scss`); the price
+ * is in `ProductDetails`, and only the pinned phone bar repeats it.
  * Upgrade notes: `FORKS.md`.
  */
 export function AddToCartForm({
@@ -406,12 +404,9 @@ export function AddToCartForm({
 }: AddToCartFormProps) {
   const [activeCollapse, setActiveCollapse] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  // Replays the little pulse whenever the figures change (quantity / options).
-  const priceBump = usePriceBump(
-    product.sale_price,
-    product.price,
-    product.regular_price,
-    product.starting_price
+  const options = useMemo(
+    () => withFirstChoice((product.options ?? []) as PanelOption[]),
+    [product.options]
   );
 
   // Stop the add-to-cart spinner once the cart request resolves (either way).
@@ -434,8 +429,8 @@ export function AddToCartForm({
   // stable ref: an inline arrow re-runs on every render and resets the user's selection
   const optionsRef = useCallback(
     (el: { setOptionsData?: (data: never[]) => void } | null) =>
-      void el?.setOptionsData?.(product.options as never[]),
-    [product.options]
+      void el?.setOptionsData?.(options as never[]),
+    [options]
   );
 
   // salla-product-options reads its `options` prop only in its constructor (no
@@ -466,7 +461,7 @@ export function AddToCartForm({
   return (
     <form
       ref={formRef}
-      className="form product-form mt-6 flex flex-col gap-8"
+      className="form product-form"
       encType="multipart/form-data"
       method="post"
       onClickCapture={handleQuickBuyClick}
@@ -477,13 +472,13 @@ export function AddToCartForm({
 
       {formStartSlot}
 
-      {optionsReady && product.options && product.options.length > 0 && (
-        <ProductOptionsPanel options={product.options as PanelOption[]}>
+      {optionsReady && options.length > 0 && (
+        <ProductOptionsPanel options={options}>
           <SallaProductOptions
             key={product.id}
             // constructor-only options parse: push data via ref on client remount
             ref={optionsRef}
-            options={JSON.stringify(product.options)}
+            options={JSON.stringify(options)}
             productId={product.id}
           />
         </ProductOptionsPanel>
@@ -504,7 +499,7 @@ export function AddToCartForm({
       {formEndSlot}
 
       {hasPreorder ? (
-        <section className="mt-5">
+        <section className="product-preorder">
           <SallaCountDown preOrder={JSON.stringify(product.preorder)} boxed labeled />
         </section>
       ) : null}
@@ -512,13 +507,12 @@ export function AddToCartForm({
       <StickyProductBar
         product={product}
         stickyAddToCart={stickyAddToCart}
-        priceBump={priceBump}
         hasPreorder={hasPreorder}
       />
 
       {product.giftable && (
         <SallaGifting
-          className="mt-5"
+          className="product-gifting"
           widgetSubtitle={giftingIntro}
           productId={product.id}
           {...(product.is_require_shipping ? { physicalProducts: true } : {})}

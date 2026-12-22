@@ -36,10 +36,6 @@ vi.mock('@salla.sa/twilight-theme-engine/common', () => ({
   ),
 }));
 
-vi.mock('@salla.sa/twilight-components-react', () => ({
-  FixedProductsSkeleton: () => <div data-testid="home-fixed-products-skeleton" />,
-}));
-
 vi.mock('../../../app/components/product', () => ({
   ProductCard: ({
     product,

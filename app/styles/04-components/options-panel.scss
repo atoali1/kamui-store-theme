@@ -4,18 +4,22 @@
   option and its answer.
 */
 .options-panel {
-  @apply rounded-xl border border-gray-200;
+  @apply rounded-2xl border;
+  border-color: var(--kamui-border);
+  background: var(--kamui-surface-2);
 
   &__header {
     @apply flex items-center gap-3 px-3 py-2.5;
   }
 
   &[data-expanded='true'] &__header {
-    @apply border-b border-gray-200;
+    @apply border-b;
+    border-color: var(--kamui-border);
   }
 
   &__title {
-    @apply flex-1 text-sm font-bold text-gray-900;
+    @apply flex-1 text-sm font-bold;
+    color: var(--kamui-text);
   }
 
   /* One row of chips: the list is capped at a chip's height, and whole chips
@@ -43,15 +47,25 @@
   }
 
   &__chip {
-    @apply inline-flex h-9 max-w-full items-center gap-2 whitespace-nowrap rounded-lg bg-gray-100 px-2.5 text-sm text-gray-600 transition-colors hover:bg-gray-200;
+    @apply inline-flex h-9 max-w-full items-center gap-2 whitespace-nowrap rounded-lg border px-2.5 text-sm transition-colors;
+    border-color: var(--kamui-border);
+    background: var(--kamui-elevated);
+    color: var(--kamui-text-muted);
+
+    &:hover {
+      border-color: rgba(185, 28, 28, 0.45);
+    }
 
     &.is-missing {
-      @apply bg-red-50 text-red-700 hover:bg-red-100;
+      border-color: rgba(185, 28, 28, 0.38);
+      color: var(--kamui-accent-text);
     }
   }
 
   &__answer {
-    @apply inline-flex min-w-0 items-center gap-1.5 rounded-md bg-white px-1.5 py-0.5 font-bold text-gray-900;
+    @apply inline-flex min-w-0 items-center gap-1.5 rounded-md px-1.5 py-0.5 font-bold;
+    background: var(--kamui-crimson-soft);
+    color: var(--kamui-text);
 
     /* a long text answer stays on one line */
     max-width: 14rem;
@@ -60,7 +74,7 @@
     white-space: nowrap;
 
     .is-missing & {
-      @apply text-red-700;
+      color: var(--kamui-accent-text);
     }
   }
 
@@ -69,11 +83,15 @@
   }
 
   &__more {
-    @apply flex h-9 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-base font-bold leading-none text-gray-600 transition-colors hover:bg-gray-200;
+    @apply flex h-9 w-10 shrink-0 items-center justify-center rounded-lg border text-base font-bold leading-none;
+    border-color: var(--kamui-border);
+    background: var(--kamui-elevated);
+    color: var(--kamui-text);
   }
 
   &__swatch {
-    @apply inline-block h-4 w-4 shrink-0 rounded-full border border-gray-200;
+    @apply inline-block h-4 w-4 shrink-0 rounded-full border;
+    border-color: var(--kamui-silver);
   }
 
   &__icon {
@@ -81,7 +99,12 @@
   }
 
   &__toggle {
-    @apply ms-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-gray-100;
+    @apply ms-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition;
+    color: var(--kamui-text-muted);
+
+    &:hover {
+      background: var(--kamui-crimson-soft);
+    }
 
     .options-panel[data-expanded='true'] & .options-panel__icon {
       @apply rotate-180;

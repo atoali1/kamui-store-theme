@@ -1,0 +1,723 @@
+/* Kamui product card: Salla's own card markup (`components/product/ProductCard.tsx`).
+   Account screenshots are 500x230 and must stay whole, gem posters are square. The picture box is
+   a strip for the discount and the heart, so they never cover game information, above a frame the
+   screenshot fills exactly. A square picture uses strip and frame together, so a mixed row keeps
+   one height; a list with only square pictures gets a plain square box. */
+
+.s-product-card-entry {
+  --kc-strip: 50px;
+  --kc-frame: 500 / 230;
+
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--kamui-border);
+  border-radius: var(--kamui-radius-lg);
+  background: var(--kamui-surface);
+  box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.16);
+  color: var(--kamui-text);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+
+  /* Light that follows the mouse (`useSpecularLight`). */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      420px circle at var(--mx, 50%) var(--my, 0%),
+      rgba(255, 255, 255, 0.32),
+      rgba(185, 28, 28, 0.06) 42%,
+      transparent 72%
+    );
+    transition: opacity 0.35s ease;
+  }
+}
+
+:is(.kamui-rail__track, .s-products-list-wrapper, .swiper-wrapper):has([data-kamui-shape='square']):not(
+    :has([data-kamui-shape='wide'])
+  )
+  .s-product-card-entry,
+.product-card-img--square .s-product-card-entry {
+  --kc-strip: 0px;
+  --kc-frame: 1 / 1;
+}
+
+.product-card-img--landscape .s-product-card-entry {
+  --kc-strip: 0px;
+  --kc-frame: 4 / 3;
+}
+
+.product-card-img--portrait .s-product-card-entry {
+  --kc-strip: 0px;
+  --kc-frame: 3 / 4;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .s-product-card-entry:hover {
+    border-color: rgba(185, 28, 28, 0.36);
+    box-shadow: var(--kamui-shadow-hover);
+    transform: translateY(-4px);
+
+    &::after {
+      opacity: 1;
+    }
+
+    .s-product-card-image img {
+      transform: scale(1.03);
+    }
+  }
+}
+
+/* ---------- picture ---------- */
+.s-product-card-image {
+  background: linear-gradient(135deg, #ffffff 0%, #eef1f6 60%, #f6e9eb 100%);
+
+  &::before {
+    content: none;
+  }
+
+  &:hover {
+    opacity: 1;
+  }
+
+  img {
+    object-fit: contain;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, filter 0.3s ease;
+    -webkit-user-drag: none;
+  }
+}
+
+.s-product-card-vertical .s-product-card-image {
+  flex: none;
+  height: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  padding-top: var(--kc-strip);
+  border-radius: 0;
+
+  > a {
+    position: relative;
+    z-index: 1;
+    display: block;
+    aspect-ratio: var(--kc-frame);
+  }
+
+  /* The engine gives its picture wrapper an inline 1:1 box. */
+  > a > [style*='aspect-ratio'] {
+    position: static;
+    aspect-ratio: auto !important;
+  }
+
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+[data-kamui-shape='square'] .s-product-card-vertical .s-product-card-image img {
+  top: calc(var(--kc-strip) * -1);
+  height: calc(100% + var(--kc-strip));
+}
+
+[data-image-placeholder] .s-product-card-image img {
+  padding: 8%;
+}
+
+/* ---------- discount, stock and sold-out labels ---------- */
+.s-product-card-promotion-title {
+  top: calc(12px - var(--kc-strip));
+  inset-inline: 11px auto;
+  z-index: 2;
+  max-width: calc(100% - 70px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.26rem 0.72rem;
+  border-radius: 999px;
+  background: var(--kamui-grad-active);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.45;
+  box-shadow: 0 6px 14px -6px rgba(185, 28, 28, 0.55);
+
+  &:where([dir='rtl'], [dir='rtl'] *) {
+    border-radius: 999px;
+  }
+}
+
+.s-product-card-quantity,
+.s-product-card-out-badge,
+.s-product-card-out-of-stock .s-product-card-image > a::after {
+  bottom: 10px;
+  z-index: 2;
+  padding: 0.22rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.86);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.s-product-card-out-of-stock .s-product-card-image {
+  img {
+    opacity: 0.55;
+    filter: grayscale(0.45);
+  }
+
+  /* `--kamui-sold-out`: the translated words, from `ProductCard.tsx`. */
+  > a::after {
+    content: var(--kamui-sold-out);
+    position: absolute;
+    inset-inline: 0;
+    width: max-content;
+    max-width: calc(100% - 20px);
+    margin-inline: auto;
+  }
+
+  .s-product-card-out-badge {
+    display: none;
+  }
+}
+
+/* ---------- heart ---------- */
+/* The engine's own heart in the corner: `ProductCard.tsx` puts a better one there. */
+.s-product-card-vertical .s-product-card-image > .s-button-wrap {
+  display: none;
+}
+
+.kamui-card-heart {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+
+  .s-product-card-image > & {
+    position: absolute;
+    top: 3px;
+    inset-inline-end: 7px;
+    z-index: 3;
+    margin: 0;
+  }
+}
+
+.s-product-card-entry button.s-product-card-wishlist-btn {
+  position: relative;
+  inset: auto;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  min-width: 0;
+  margin: 3px;
+  padding: 0;
+  border-width: 1px;
+  /* `.s-button-light-outline` sets the colour as important. */
+  border-color: var(--kamui-border) !important;
+  border-radius: 50%;
+  background: var(--kamui-elevated);
+  color: var(--kamui-text-muted);
+  box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.35);
+  opacity: 1;
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease,
+    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* 38px to look at, 46px to press. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+  }
+
+  i {
+    margin: 0;
+    font-size: 1.15rem;
+    line-height: 1;
+    color: inherit;
+  }
+
+  &:hover {
+    border-color: rgba(185, 28, 28, 0.35) !important;
+    color: var(--kamui-accent-text);
+  }
+
+  &:active {
+    transform: scale(0.92);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kamui-crimson);
+    outline-offset: 2px;
+  }
+
+  &.s-product-card-wishlist-added {
+    border-color: rgba(185, 28, 28, 0.38) !important;
+    background: #fff5f5;
+    color: var(--kamui-crimson);
+  }
+}
+
+/* ---------- text ---------- */
+.s-product-card-entry .s-product-card-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.85rem 1rem 1rem;
+}
+
+/* Takes the free height, so prices and buttons line up across a row. */
+.s-product-card-content-main {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.s-product-card-content-title {
+  max-width: 100%;
+  margin: 0;
+
+  .s-product-card-entry & a {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.5;
+    color: var(--kamui-text);
+    transition: color 0.2s ease;
+
+    &:hover {
+      color: var(--kamui-accent-text);
+    }
+  }
+}
+
+.s-product-card-entry .s-product-card-content-subtitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.12rem 0.6rem;
+  border: 1px solid var(--kamui-border);
+  border-radius: 8px;
+  background: var(--kamui-surface-2);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--kamui-text-muted);
+  opacity: 1;
+}
+
+/* ---------- price ---------- */
+.s-product-card-content-sub {
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+
+  i[class*='sicon-sar'] {
+    font-size: 0.8em;
+  }
+}
+
+.s-product-card-price,
+.s-product-card-sale-price h4,
+.s-product-card-starting-price h4 {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.15em;
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--kamui-accent-text);
+}
+
+.s-product-card-sale-price,
+.s-product-card-starting-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 0.1rem 0.5rem;
+  width: auto;
+
+  > * {
+    margin-inline: 0;
+  }
+
+  p {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--kamui-text-muted);
+  }
+}
+
+.s-product-card-sale-price > span:not(.kamui-card-discount) {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--kamui-strike);
+  text-decoration: line-through;
+}
+
+.kamui-card-discount {
+  align-self: center;
+  padding: 0.12rem 0.5rem;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: var(--kamui-price-color, var(--kamui-crimson));
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.s-product-card-rating {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--kamui-text-muted);
+}
+
+/* ---------- add to cart ---------- */
+.s-product-card-content-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding-top: 0.2rem;
+
+  /* The button loads late; its place is kept. */
+  > div:not(.s-button-wrap),
+  > salla-add-product-button {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 44px;
+  }
+
+  > .s-button-wrap {
+    flex: none;
+    width: auto;
+  }
+}
+
+.s-product-card-entry salla-add-product-button {
+  display: block;
+
+  salla-button {
+    display: block;
+    width: 100%;
+  }
+
+  .s-button-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 0.9rem;
+    overflow: hidden;
+    border: 0;
+    border-radius: 999px;
+    background: var(--kamui-grad-active);
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 10px 20px -10px rgba(185, 28, 28, 0.5);
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.26s ease, filter 0.2s ease;
+
+    &:active:not(:disabled) {
+      transform: scale(0.965);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--kamui-crimson);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      background: #64748b;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+  }
+
+  .s-button-text {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45em;
+    color: inherit;
+  }
+
+  /* The bag, then the bell of "notify me": the engine's button is text only. */
+  &:is([product-status='sale'], [product-status='out-and-notify']) .s-button-text:not(:has(i))::before {
+    content: '\ef36';
+    font-family: 'sallaicons';
+    font-size: 1.15em;
+    font-weight: 400;
+    line-height: 1;
+  }
+
+  &[product-status='out-and-notify'] {
+    .s-button-btn {
+      border: 1.5px solid rgba(185, 28, 28, 0.45);
+      background: transparent;
+      color: var(--kamui-accent-text);
+      box-shadow: none;
+    }
+
+    .s-button-text:not(:has(i))::before {
+      content: '\e9ad';
+    }
+  }
+
+  &:is([product-status='out'], [product-status='hidden']) .s-button-btn {
+    background: #64748b;
+    box-shadow: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .s-product-card-entry salla-add-product-button .s-button-btn:hover:not(:disabled) {
+    filter: brightness(1.1);
+    box-shadow: var(--kamui-cta-shadow-hover);
+    transform: translateY(-1px);
+  }
+}
+
+/* ---------- row card: the list view ---------- */
+.s-product-card-horizontal {
+  align-items: stretch;
+
+  .s-product-card-image {
+    display: flex;
+    align-items: center;
+    width: clamp(8.25rem, 34%, 20rem);
+    height: auto;
+    max-height: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+
+    > a {
+      position: relative;
+      display: block;
+      width: 100%;
+    }
+
+    > a > [style*='aspect-ratio'] {
+      aspect-ratio: auto !important;
+    }
+
+    img {
+      width: 100%;
+      height: auto;
+      max-height: 15rem;
+    }
+  }
+
+  .s-product-card-promotion-title {
+    top: 10px;
+    inset-inline-start: 10px;
+    max-width: calc(100% - 20px);
+  }
+
+  .s-product-card-content-footer > div:not(.s-button-wrap) {
+    max-width: 17rem;
+  }
+}
+
+/* ---------- large picture card ---------- */
+.s-product-card-full-image {
+  .s-product-card-content {
+    padding: 1.25rem;
+  }
+
+  .s-product-card-content-title a,
+  .s-product-card-price,
+  .s-product-card-sale-price h4,
+  .s-product-card-sale-price > span:not(.kamui-card-discount) {
+    color: #ffffff;
+  }
+}
+
+/* ---------- phones ---------- */
+@media (max-width: 639.98px) {
+  .s-product-card-entry {
+    --kc-strip: 42px;
+
+    border-radius: 16px;
+
+    .s-product-card-content {
+      gap: 0.42rem;
+      padding: 0.65rem 0.68rem 0.72rem;
+    }
+
+    .s-product-card-content-title a {
+      font-size: 0.84rem;
+      line-height: 1.38;
+    }
+
+    .s-product-card-content-subtitle {
+      padding: 0.08rem 0.45rem;
+      font-size: 0.68rem;
+    }
+
+    salla-add-product-button .s-button-btn {
+      padding: 0 0.6rem;
+      font-size: 0.78rem;
+    }
+
+    button.s-product-card-wishlist-btn {
+      width: 34px;
+      height: 34px;
+
+      &::after {
+        inset: -5px;
+      }
+
+      i {
+        font-size: 1rem;
+      }
+    }
+  }
+
+  .s-product-card-vertical .s-product-card-promotion-title {
+    /* Centred in the strip, whether the merchant's text takes one line or two. */
+    top: calc(var(--kc-strip) / -2);
+    inset-inline-start: 8px;
+    display: -webkit-box;
+    max-width: calc(100% - 54px);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    padding: 0.16rem 0.55rem;
+    border-radius: 13px;
+    font-size: 0.66rem;
+    line-height: 1.32;
+    transform: translateY(-50%);
+  }
+
+  :is(.product-card-img--square, .product-card-img--landscape, .product-card-img--portrait)
+    .s-product-card-vertical
+    .s-product-card-promotion-title,
+  .s-product-card-horizontal .s-product-card-promotion-title {
+    top: 8px;
+    transform: none;
+  }
+
+  .s-product-card-image > .kamui-card-heart {
+    top: 1px;
+    inset-inline-end: 4px;
+  }
+
+  .s-product-card-price,
+  .s-product-card-sale-price h4,
+  .s-product-card-starting-price h4 {
+    font-size: 1.08rem;
+  }
+
+  .s-product-card-sale-price > span:not(.kamui-card-discount) {
+    font-size: 0.72rem;
+  }
+
+  .s-product-card-out-of-stock .s-product-card-image > a::after {
+    bottom: 7px;
+    font-size: 0.63rem;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .s-product-card-entry {
+    .s-product-card-content {
+      padding: 0.55rem 0.52rem 0.6rem;
+    }
+
+    salla-add-product-button .s-button-btn {
+      padding: 0 0.45rem;
+      font-size: 0.72rem;
+    }
+
+    salla-add-product-button .s-button-text::before {
+      display: none;
+    }
+  }
+}
+
+/* ---------- dark ---------- */
+html[data-kamui-theme='dark'] {
+  .s-product-card-entry {
+    box-shadow: var(--kamui-shadow-soft);
+
+    &:hover {
+      border-color: rgba(226, 59, 73, 0.54);
+    }
+
+    &::after {
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(246, 237, 239, 0.14),
+        rgba(226, 59, 73, 0.09) 42%,
+        transparent 72%
+      );
+    }
+
+    button.s-product-card-wishlist-btn.s-product-card-wishlist-added {
+      border-color: #e23b49 !important;
+      background: #34232c;
+      color: #ff5a68;
+    }
+
+    salla-add-product-button:is([product-status='out'], [product-status='hidden']) .s-button-btn,
+    salla-add-product-button .s-button-btn:disabled {
+      background: #3c333e;
+      color: #b8adb7;
+    }
+
+    salla-add-product-button[product-status='out-and-notify'] .s-button-btn {
+      border-color: rgba(226, 59, 73, 0.55);
+      background: transparent;
+    }
+  }
+
+  .s-product-card-image {
+    background: linear-gradient(135deg, #2d2730 0%, #221e26 62%, #34232c 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-product-card-entry,
+  .s-product-card-entry * {
+    transition: none;
+  }
+
+  .s-product-card-entry:hover,
+  .s-product-card-entry:hover .s-product-card-image img {
+    transform: none;
+  }
+}

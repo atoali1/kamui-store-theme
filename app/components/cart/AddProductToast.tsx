@@ -3,6 +3,7 @@ import { useTranslation } from '@salla.sa/twilight-theme-engine/i18n';
 import { Link } from '@salla.sa/twilight-theme-engine/common';
 import { useMoney } from '@salla.sa/twilight-theme-engine/hooks/useMoney';
 import type { Money } from '@salla.sa/twilight-theme-engine/types';
+import { flyToCart, rememberPressedCard } from '../../lib/motion/flyToCart';
 import { CheckCircleIcon } from '../icons';
 
 interface ToastProduct {
@@ -209,6 +210,7 @@ export function AddProductToast() {
       const [response, addedId] = args as [AddItemResponse | undefined, unknown];
       if (addedId == null) return;
       const productId = String(addedId);
+      flyToCart(productId);
       const entry = response?.data?.events?.['twilight::api']?.events?.['Product Added']
         ?.filter((item) => String(item.id) === productId)
         .at(-1);
@@ -240,6 +242,12 @@ export function AddProductToast() {
     };
   }, [clearTimers]);
 
+  // `flyToCart` starts from the card that was pressed.
+  useEffect(() => {
+    document.addEventListener('click', rememberPressedCard, true);
+    return () => document.removeEventListener('click', rememberPressedCard, true);
+  }, []);
+
   useEffect(() => {
     if (isPaused && progressIntervalRef.current) {
       clearInterval(progressIntervalRef.current);
@@ -269,8 +277,8 @@ export function AddProductToast() {
     close();
   }, [close]);
 
-  const handleMouseEnter = useCallback(() => setIsPaused(true), []);
-  const handleMouseLeave = useCallback(() => setIsPaused(false), []);
+  const pause = useCallback(() => setIsPaused(true), []);
+  const resume = useCallback(() => setIsPaused(false), []);
 
   // Read out from a region that is always mounted: screen readers often skip
   // a live region that appears with its text already in it, as the toast does.
@@ -308,9 +316,11 @@ export function AddProductToast() {
     <>
       {status}
       <div
-        className={`s-add-product-toast ${isVisible ? 's-add-product-toast--visible' : ''}`}
-        onMouseEnter={handleMouseEnter}
-        onMouseLeave={handleMouseLeave}
+        className="s-add-product-toast"
+        onMouseEnter={pause}
+        onMouseLeave={resume}
+        onFocus={pause}
+        onBlur={resume}
         dir={isRTL ? 'rtl' : 'ltr'}
       >
         <div className="s-add-product-toast__progress">
@@ -339,8 +349,6 @@ export function AddProductToast() {
             <i className="sicon-cancel" aria-hidden="true" />
           </button>
         </div>
-
-        <div className="s-add-product-toast__divider" />
 
         <div className="s-add-product-toast__body">
           <Link to={product.url} className="s-add-product-toast__image" onClick={close}>

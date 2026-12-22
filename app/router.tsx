@@ -29,6 +29,7 @@ import {
   KamuiPromoBanner,
 } from './components/home';
 import { Blog } from './components/home/Blog';
+import { FlashDiscount } from './components/home/FlashDiscount';
 import {
   FeaturedProductsSpecialOffer,
   FeaturedProductsWithSpecialProduct,
@@ -83,6 +84,7 @@ registerHomeComponents({
   'slider-products-with-header': SliderProductsWithHeader,
   'enhanced-square-banners': EnhancedSquareBanners,
   blog: Blog,
+  'flash-discount': FlashDiscount,
   // Kamui Store blocks — each one is a Theme Editor component in twilight.json.
   'kamui-hero-banner': KamuiHeroBanner,
   'kamui-section-stage': KamuiSectionStageBlock,
@@ -92,43 +94,54 @@ registerHomeComponents({
   'kamui-promo-banner': KamuiPromoBanner,
 });
 
+/** A heading and one row of product cards. */
+const PRODUCT_ROW_HEIGHT = 'clamp(349px, 248px + 29.6vw, 515px)';
+
 // Wrapper `<section>` classes for `featured-products` — the engine only styles
 // the literal `styleN` values; this covers the semantic `view_style`s too.
-// `custom-testimonials` gets `s-block--full-bg` so the gray band runs edge-to-edge.
+// The heights reserve the space of blocks that mount late, close to their rendered size.
 registerHomeComponentConfig({
   'featured-products': featuredProductsConfig,
   'featured-products-special-offer': featuredProductsConfig,
   'featured-products-special-product': featuredProductsConfig,
-  // Gray band edge to edge; the height is a card plus the heading and controls.
   blog: {
     className: 's-block s-block--blog s-block--full-bg',
-    height: 'clamp(480px, 45vw, 660px)',
+    height: 'clamp(420px, 390px + 9vw, 500px)',
   },
   'custom-testimonials': {
     className: 's-block s-block--custom-testimonials s-block--full-bg',
+    height: '270px',
   },
+  testimonial: { height: '285px' },
+  'products-slider': { height: PRODUCT_ROW_HEIGHT },
+  'flash-discount': { height: PRODUCT_ROW_HEIGHT },
+  'slider-products-with-header': { height: 'clamp(470px, 393px + 22.5vw, 666px)' },
+  brands: { height: 'clamp(153px, 97px + 8vw, 193px)' },
+  'store-features': { height: 'clamp(93px, 560px - 60vw, 300px)' },
+  'parallax-background': { height: 'clamp(240px, 36.7vw - 10px, 462px)' },
+  youtube: { height: 'calc((min(100vw, 1280px) - 28px) * 0.5625)' },
   // Kamui blocks: `kamui-block` drives the shared section rhythm (kamui-settings.scss).
   // The first three blocks render on the server; the heights below are the
   // reservations for lazily mounted ones, close to their rendered size.
   'kamui-hero-banner': {
     className: 's-block s-block--kamui-hero s-block--full-bg kamui-block',
-    height: 'clamp(300px, 33.4vw, 420px)',
+    height: 'clamp(260px, 33.3vw, 420px)',
   },
   'kamui-section-stage': {
     className: 's-block s-block--kamui-stage s-block--full-bg kamui-block',
-    height: 'clamp(420px, 44vw, 640px)',
+    height: 'clamp(320px, 62vw, 800px)',
   },
   'kamui-category-banner': {
     className: 's-block s-block--kamui-category s-block--full-bg kamui-block',
-    height: 'clamp(180px, 23vw, 315px)',
+    height: 'clamp(180px, 49vw, 630px)',
   },
   'kamui-ex-carousel': {
     className: 's-block s-block--kamui-ex s-block--full-bg kamui-block',
-    height: 'clamp(300px, 30vw, 420px)',
+    height: 'clamp(330px, 58vw, 760px)',
   },
   'kamui-product-rail': {
     className: 's-block s-block--kamui-rail s-block--full-bg kamui-block',
-    height: 'clamp(380px, 34vw, 470px)',
+    height: 'clamp(390px, 38vw, 500px)',
   },
   'kamui-promo-banner': {
     className: 's-block s-block--kamui-promo s-block--full-bg kamui-block',
@@ -146,11 +159,12 @@ registerHomeComponentConfig({
       `s-block s-block--enhanced-slider${data.in_container ? ' s-block--enhanced-slider-boxed' : ''}`,
   },
   'main-links': {
-    height: '112px',
+    height: 'clamp(175px, 144px + 8vw, 209px)',
     placeholder: <SliderSkeleton />,
     // Keeps the engine entry's merge classes; theme config replaces, not merges.
     className: (data) => {
-      const mergeWithTop = data.merge_links_with_top_component;
+      // The Theme Editor's switch first, then the name the engine's own block uses.
+      const mergeWithTop = data.merge_with_top_component ?? data.merge_links_with_top_component;
       return [
         's-block',
         's-block--main-links',
@@ -162,7 +176,7 @@ registerHomeComponentConfig({
     },
   },
   'square-links': {
-    height: '144px', // .slide--cat-entry h-36 cards (square-links keeps the card look)
+    height: '200px',
     placeholder: <SliderSkeleton />,
   },
   // The centred banner (--stage-w in home-blocks.scss, at the usual 1.7 shape)

@@ -32,8 +32,7 @@ export const CARD_RADII = ['theme', 'none', 'small', 'large'] as const;
 export const DISCOUNT_STYLES = ['badge', 'outline', 'hidden'] as const;
 export const GRID_COLUMNS_DESKTOP = ['auto', '3', '4', '5'] as const;
 export const GRID_COLUMNS_MOBILE = ['1', '2'] as const;
-export const CHAR_FILTER_STYLES = ['circle', 'rounded', 'square'] as const;
-export const CHAR_FILTER_SIZES = ['small', 'medium', 'large'] as const;
+export const FILTER_STYLES = ['side', 'strip'] as const;
 export const VARIANTS_LAYOUTS = ['default', 'compact', 'list'] as const;
 export const SPECS_LAYOUTS = ['grid', 'list', 'table'] as const;
 export const BUY_BAR_STYLES = ['default', 'compact'] as const;
@@ -54,8 +53,6 @@ export interface KamuiCardSettings {
   radius: (typeof CARD_RADII)[number];
   showWishlist: boolean;
   showAddButton: boolean;
-  /** Quick-peek exists only on the Kamui OPBR demo cards, not on Salla's card. */
-  showQuickPeek: boolean;
   layout: (typeof CARD_LAYOUTS)[number];
 }
 
@@ -72,9 +69,10 @@ export interface KamuiListingSettings {
   columnsMobile: (typeof GRID_COLUMNS_MOBILE)[number];
   showToolbar: boolean;
   showBreadcrumbs: boolean;
-  charFilterStyle: (typeof CHAR_FILTER_STYLES)[number];
-  charFilterSize: (typeof CHAR_FILTER_SIZES)[number];
-  showFilterThumbs: boolean;
+  /** `side`: the Kamui filter column. `strip`: the character strip and Salla's own filters. */
+  filterStyle: (typeof FILTER_STYLES)[number];
+  /** The EX characters, in either of them. */
+  showExPicker: boolean;
 }
 
 export interface KamuiPdpSettings {
@@ -126,11 +124,10 @@ export function readKamuiProductSettings(
   return {
     card: {
       style: readChoice(get(s, 'kamui_card_style'), CARD_STYLES, 'elevated'),
-      imageFit: readChoice(get(s, 'kamui_card_image_fit'), CARD_IMAGE_FITS, 'cover'),
+      imageFit: readChoice(get(s, 'kamui_card_image_fit'), CARD_IMAGE_FITS, 'contain'),
       radius: readChoice(get(s, 'kamui_card_radius'), CARD_RADII, 'theme'),
       showWishlist: readBool(get(s, 'kamui_card_show_wishlist'), true),
       showAddButton: readBool(get(s, 'kamui_card_show_add_button'), true),
-      showQuickPeek: readBool(get(s, 'kamui_card_show_quick_peek'), true),
       layout: readChoice(get(s, 'product_card_layout'), CARD_LAYOUTS, 'vertical'),
     },
     price: {
@@ -144,9 +141,8 @@ export function readKamuiProductSettings(
       columnsMobile: readChoice(get(s, 'kamui_grid_columns_mobile'), GRID_COLUMNS_MOBILE, '2'),
       showToolbar: readBool(get(s, 'kamui_listing_show_toolbar'), true),
       showBreadcrumbs: readBool(get(s, 'product_index_show_breadcrumbs'), true),
-      charFilterStyle: readChoice(get(s, 'kamui_char_filter_style'), CHAR_FILTER_STYLES, 'rounded'),
-      charFilterSize: readChoice(get(s, 'kamui_char_filter_size'), CHAR_FILTER_SIZES, 'medium'),
-      showFilterThumbs: readBool(get(s, 'kamui_filter_show_thumbs'), true),
+      filterStyle: readChoice(get(s, 'kamui_listing_filter_style'), FILTER_STYLES, 'side'),
+      showExPicker: readBool(get(s, 'kamui_listing_show_ex'), true),
     },
     pdp: {
       variantsLayout: readChoice(get(s, 'kamui_variants_layout'), VARIANTS_LAYOUTS, 'default'),
@@ -199,18 +195,16 @@ export function priceStyle(price: KamuiPriceSettings): CSSProperties | undefined
 }
 
 /**
- * Attributes for any root that holds product cards (Salla's card wrapper, the
- * Kamui catalog, the Kamui product page with its related rail).
+ * Attributes for any root that holds product cards.
  */
 export function cardAttrs(card: KamuiCardSettings, price: KamuiPriceSettings): KamuiAttrs {
   return attrs(
     [
       ['data-kamui-card-style', card.style, 'elevated'],
-      ['data-kamui-card-fit', card.imageFit, 'cover'],
+      ['data-kamui-card-fit', card.imageFit, 'contain'],
       ['data-kamui-card-radius', card.radius, 'theme'],
       ['data-kamui-card-wishlist', onOff(card.showWishlist), 'on'],
       ['data-kamui-card-add', onOff(card.showAddButton), 'on'],
-      ['data-kamui-card-peek', onOff(card.showQuickPeek), 'on'],
       ...priceEntries(price),
     ],
     priceStyle(price)
@@ -235,15 +229,6 @@ export function listingAttrs(listing: KamuiListingSettings): KamuiAttrs {
   return attrs([
     ['data-kamui-grid-desktop', listing.columnsDesktop, 'auto'],
     ['data-kamui-grid-mobile', listing.columnsMobile, '2'],
-  ]);
-}
-
-/** The Kamui catalog's filter panel (sidebar and the mobile sheet, which is portalled). */
-export function filterAttrs(listing: KamuiListingSettings): KamuiAttrs {
-  return attrs([
-    ['data-kamui-char-style', listing.charFilterStyle, 'rounded'],
-    ['data-kamui-char-size', listing.charFilterSize, 'medium'],
-    ['data-kamui-filter-thumbs', onOff(listing.showFilterThumbs), 'on'],
   ]);
 }
 
