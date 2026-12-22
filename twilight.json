@@ -1,11 +1,11 @@
 {
   "type": "react",
   "name": {
-    "ar": "كاموي ستور | Kamui Store",
-    "en": "Kamui Store"
+    "ar": "كاموي",
+    "en": "Kamui"
   },
-  "repository": "https://github.com/SallaApp/theme-raed-react",
-  "author_email": "support@salla.sa",
+  "repository": "https://github.com/atoali1/kamui-store-theme",
+  "author_email": "Kamui.bounty@gmail.com",
   "features": [
     "mega-menu",
     "fonts",
@@ -8010,9 +8010,9 @@
       ]
     }
   ],
-  "support_url": "https://salla.com/",
+  "support_url": "https://wa.me/966560569948",
   "description": {
-    "ar": "مجموعة كبيرة من المزايا لدعم تجارتك وتقديم تجربة تسوق مثيرة لعملائك",
-    "en": "A wide range of features to support your business and provide an exciting shopping experience for your customers"
+    "ar": "ثيم خاص بمتجر كاموي لحسابات باونتي راش: رئيسية بصور فنية وبطاقات أقسام فوقها، ومعرض لشخصيات الإكستريم، وبطاقات منتجات واضحة، وصفحة منتج وسلة مريحة على الجوال، مع وضع فاتح وداكن وتلقائي وكل مميزات سلة الأساسية.",
+    "en": "A private theme for the Kamui store (Bounty Rush accounts): an artwork-led homepage with category cards, an Extreme character gallery, clear product cards, a mobile-first product page and cart, light, dark and system modes, and all core Salla features."
   }
 }
