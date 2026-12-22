@@ -1,6 +1,14 @@
 {
   "version": "1.0.0",
   "assetBase": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui",
+  "hero": {
+    "image": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@c8632db/assets/hero-desktop.webp",
+    "mobileImage": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@c8632db/assets/hero-mobile.webp",
+    "width": 1920,
+    "height": 800,
+    "mobileWidth": 1080,
+    "mobileHeight": 900
+  },
   "whatsapp": {
     "number": "966560569948",
     "display": "+966 56 056 9948",
@@ -25,9 +33,25 @@
     "search": "search?q="
   },
   "rails": {
-    "latest": { "source": "latest", "fallbackSource": "offers", "limit": 10, "viewAll": "offers" },
-    "featured": { "source": "sales", "productIds": [], "fallbackSource": "offers", "limit": 10, "viewAll": "exAll" },
-    "offers": { "source": "offers", "fallbackSource": null, "limit": 10, "viewAll": "offers" }
+    "latest": {
+      "source": "latest",
+      "fallbackSource": "offers",
+      "limit": 10,
+      "viewAll": "offers"
+    },
+    "featured": {
+      "source": "sales",
+      "productIds": [],
+      "fallbackSource": "offers",
+      "limit": 10,
+      "viewAll": "exAll"
+    },
+    "offers": {
+      "source": "offers",
+      "fallbackSource": null,
+      "limit": 10,
+      "viewAll": "offers"
+    }
   },
   "features": {
     "darkMode": true,
