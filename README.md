@@ -23,9 +23,9 @@ node tools/build.mjs
 
 ## الأصول (Assets)
 - صور التصميم: `https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui/` (مثبتة على commit).
-- صور البانر المعتمدة (WebP): `https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@c8632db/assets/hero-desktop.webp` و`hero-mobile.webp`.
+- صور الرئيسية (الهيرو، بانرات الأقسام، بطاقات الفئات): `homeImages` في `kamui.config.json` = `https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@d61f1d5/assets/home-v2`. النص والزر جزء من الصورة نفسها، ونفس الملف للوضعين الفاتح والداكن. تتولد من `../kamui-store-images/generate.py`.
 - كل الروابط HTTPS ومثبتة على commit، فلا تتغير بتحديث المستودع. لم يتم توليد أي صور جديدة.
-- بديل مستقبلي: رفع الصور إلى مكتبة وسائط سلة وتعديل `assetBase` و`hero` في `kamui.config.json` ثم إعادة البناء واللصق.
+- بديل مستقبلي: رفع الصور إلى مكتبة وسائط سلة وتعديل `assetBase` و`homeImages` في `kamui.config.json` ثم إعادة البناء واللصق.
 
 ## الأمان
 - لا أسرار ولا مفاتيح في الكود. كل النصوص الديناميكية تُدرج كنص (`textContent`) لا كـ HTML.
