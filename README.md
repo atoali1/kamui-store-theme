@@ -1,0 +1,32 @@
+# Kamui Store — تخصيص مباشر لثيم رائد (Twig) في سلة
+
+نقل تصميم كاموي إلى ثيم **رائد Twig** عبر محرري CSS وJavaScript الرسميين في سلة فقط — بدون تعديل ملفات الثيم.
+
+| الملف | الوصف |
+|---|---|
+| `kamui.css` | الكود الجاهز للصق في «تخصيص باستخدام CSS» |
+| `kamui.js` | الكود الجاهز للصق في «تخصيص باستخدام JavaScript» (بدون وسم `<script>`) |
+| `kamui.config.json` | الروابط، مصادر أشرطة المنتجات، واتساب، صور البانر، تشغيل/إيقاف الأقسام |
+| `INSTALL.md` | خطوات التثبيت والتفعيل |
+| `ROLLBACK.md` | التراجع |
+| `COMPATIBILITY.md` | تقرير التوافق والقيود |
+| `screenshots/` | لقطات المعاينة النهائية |
+| `src/` | المصدر (css/js مقسمة حسب الوحدة) |
+| `tools/build.mjs` | يبني `kamui.css` و`kamui.js` من `src/` |
+| `tools/publish-cdn.sh` | يرفع البناء إلى فرع `salla-direct-customization` ويطبع روابط jsDelivr |
+| `docs/CONVENTIONS.md` | محددات DOM لرائد Twig وقواعد الكود |
+
+## البناء
+```bash
+node tools/build.mjs
+```
+
+## الأصول (Assets)
+- صور التصميم: `https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui/` (مثبتة على commit).
+- صور البانر المعتمدة (WebP): `https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@c8632db/assets/hero-desktop.webp` و`hero-mobile.webp`.
+- كل الروابط HTTPS ومثبتة على commit، فلا تتغير بتحديث المستودع. لم يتم توليد أي صور جديدة.
+- بديل مستقبلي: رفع الصور إلى مكتبة وسائط سلة وتعديل `assetBase` و`hero` في `kamui.config.json` ثم إعادة البناء واللصق.
+
+## الأمان
+- لا أسرار ولا مفاتيح في الكود. كل النصوص الديناميكية تُدرج كنص (`textContent`) لا كـ HTML.
+- كل الأنماط محصورة تحت `html:not(.kamui-off)`، وكل العناصر المحقونة تحمل `data-kamui-injected`.
