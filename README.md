@@ -23,8 +23,10 @@ node tools/build.mjs
 
 ## الأصول (Assets)
 - صور التصميم: `https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui/` (مثبتة على commit).
-- صور الرئيسية (الهيرو، بانرات الأقسام، بطاقات الفئات): `homeImages` في `kamui.config.json` = `https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@d61f1d5/assets/home-v2`. النص والزر جزء من الصورة نفسها، ونفس الملف للوضعين الفاتح والداكن. تتولد من `../kamui-store-images/generate.py`.
-- كل الروابط HTTPS ومثبتة على commit، فلا تتغير بتحديث المستودع. لم يتم توليد أي صور جديدة.
+- صور الرئيسية (الهيرو، خلفيات الأقسام، بطاقات الفئات): `homeImages` في `kamui.config.json` = `https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@2e0fc75/assets/home-v2`. النص جزء من الصورة نفسها، ونفس الملف للوضعين الفاتح والداكن. تتولد من `../kamui-store-images/generate.py` بتركيب صور الشخصيات الأصلية (تكبير وقص فقط، بدون أي تغيير على شكل الشخصية وبدون توليد بالذكاء الاصطناعي).
+  - `bg-section-*-stage.webp` و`-stage-mobile.webp`: خلفيات الأقسام؛ البطاقات تتراكب على جزئها السفلي.
+  - `cat-*-tile.webp`: بطاقات العدد على الجوال (3 أعمدة).
+- كل الروابط HTTPS ومثبتة على commit، فلا تتغير بتحديث المستودع.
 - بديل مستقبلي: رفع الصور إلى مكتبة وسائط سلة وتعديل `assetBase` و`homeImages` في `kamui.config.json` ثم إعادة البناء واللصق.
 
 ## الأمان
