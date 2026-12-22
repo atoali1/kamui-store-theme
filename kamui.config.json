@@ -1,7 +1,7 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "assetBase": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui",
-  "homeImages": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@d61f1d5/assets/home-v2",
+  "homeImages": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@2e0fc75/assets/home-v2",
   "whatsapp": {
     "number": "966560569948",
     "display": "+966 56 056 9948",
