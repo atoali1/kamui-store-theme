@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "assetBase": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui",
   "homeImages": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@066378b/assets/home-v2",
   "whatsapp": {
@@ -7,6 +7,7 @@
     "display": "+966 56 056 9948",
     "message": "مرحباً متجر كاموي، أحتاج مساعدة بخصوص حساب"
   },
+  "coupon": "EO",
   "links": {
     "products": "offers",
     "offers": "offers",
