@@ -1,5 +1,5 @@
 {
-  "version": "1.10.2",
+  "version": "1.11.0",
   "assetBase": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui",
   "homeImages": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@066378b/assets/home-v2",
   "whatsapp": {
@@ -9,6 +9,7 @@
   },
   "coupon": "EO",
   "links": {
+    "all": "latest-products",
     "products": "offers",
     "offers": "offers",
     "gemsAndroid": "حسابات-جواهر-للاندرويد/c869516291",
@@ -86,6 +87,7 @@
     "productPage": true,
     "listing": true,
     "sideFilter": true,
+    "lazyList": true,
     "reveal": true,
     "hideNativeHomeSections": true,
     "previewLinks": true
