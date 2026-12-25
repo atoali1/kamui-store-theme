@@ -1,5 +1,5 @@
 {
-  "version": "1.12.4",
+  "version": "1.12.5",
   "assetBase": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui",
   "homeImages": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@066378b/assets/home-v2",
   "whatsapp": {
@@ -16,8 +16,8 @@
     "gemsAndroid": "حسابات-جواهر-للاندرويد/c869516291",
     "gemsIphone": "حسابات-جواهر-للايفون/c1185620079",
     "gemsAll": "حسابات-جواهر/c987540127",
-    "gemsPlainAndroid": "حسابات-جواهر-للاندرويد/c869516291",
-    "gemsPlainIphone": "حسابات-جواهر-للايفون/c1185620079",
+    "gemsPlainAndroid": "جواهر-اندرويد/c1427402504",
+    "gemsPlainIphone": "جواهر-ايفون/c234925163",
     "ex1to10": "حسابات-1-10-اكستريم/c635022831",
     "ex11to20": "حسابات-11-20-اكسريم/c1099164649",
     "ex21plus": "حسابات-21-اكستريم/c325585642",
