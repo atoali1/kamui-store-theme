@@ -1,5 +1,5 @@
 {
-  "version": "1.12.1",
+  "version": "1.12.2",
   "assetBase": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@fba2b85/public/assets/kamui",
   "homeImages": "https://cdn.jsdelivr.net/gh/atoali1/kamui-store-theme@066378b/assets/home-v2",
   "whatsapp": {
@@ -7,7 +7,7 @@
     "display": "+966 56 056 9948",
     "message": "مرحباً متجر كاموي، أحتاج مساعدة بخصوص حساب"
   },
-  "coupon": { "code": "EO", "percent": 7, "until": "2027-04-01T12:00:00+03:00", "owner": { "ar": "اسكانور", "en": "Escanor" } },
+  "coupon": { "code": "EO", "until": "2027-04-01T12:00:00+03:00", "owner": { "ar": "اسكانور", "en": "Escanor" } },
   "cashback": { "percent": 5, "max": 10, "until": "2027-02-01T12:00:00+03:00" },
   "links": {
     "all": "latest-products",
